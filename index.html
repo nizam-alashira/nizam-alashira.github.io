@@ -44,8 +44,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);box
 .btn.sm{min-height:34px;padding:0 12px;font-size:14px;border-radius:10px}
 .btn.danger{background:var(--badb);color:var(--bad)}
 .btn:disabled{opacity:.55}
-.links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;width:100%;max-width:420px}
-.links .btn{min-height:44px;font-size:14px;padding:0 8px}
+.alt{width:100%;max-width:420px;margin-top:18px}
+.alt .first{text-align:center;margin:0 0 18px;color:var(--mut)}
+.lnk{background:none;border:0;padding:0;color:var(--red);font-weight:700;cursor:pointer;font-size:inherit}
+#alt-back{text-align:center}
+.sep{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:0 0 12px}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
 .msg{margin-top:12px;padding:10px 12px;border-radius:12px;font-weight:600;font-size:14px}
 .msg.err{background:var(--badb);color:var(--bad)}
 .msg.ok{background:var(--okb);color:var(--ok)}
@@ -113,11 +117,22 @@ td{overflow-wrap:anywhere}
 .rh-title{background:var(--redb);color:var(--red);border-radius:10px;padding:6px 12px;font-weight:700;margin:14px 0 4px}
 .mrow{padding:10px 0;border-bottom:1px solid var(--line)}
 .mrow .nm{font-weight:700;margin-bottom:6px;overflow-wrap:anywhere}
+.req{color:var(--red);font-weight:700}
+.opt{color:var(--mut);font-weight:400;font-size:12px}
+.pr{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;color:var(--mut)}
+.pr li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pr li::before{content:"";width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.pr.chk li:not(.ok){color:var(--bad)}
+.pr li.ok{color:var(--ok)}
+.pr li.ok::before{background:currentColor;box-shadow:inset 0 0 0 2px #fff}
+.mdl{position:fixed;inset:0;z-index:60;background:rgba(28,27,31,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.mdl .box{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:420px}
+.mdl .box p{margin:0 0 16px;font-weight:600;font-size:17px;text-align:center}
 .ann-imgs img{display:block;width:100%;border-radius:12px;margin:8px 0}
 .prev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .prev img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
 .honor .it b{width:22px;color:var(--red)}
-@media (max-width:360px){.row.wrap{flex-wrap:wrap}.row.wrap>*{flex-basis:100%}.links{grid-template-columns:1fr}}
+@media (max-width:360px){.row.wrap{flex-wrap:wrap}.row.wrap>*{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -141,14 +156,17 @@ td{overflow-wrap:anywhere}
   <div id="v-activate" class="panel hidden">
     <h2>تفعيل حسابي</h2>
     <p class="muted">للأعضاء المسجلين في سجل العشيرة. أدخل بياناتك كما هي في السجل.</p>
-    <label for="a-num">رقم العضوية</label>
+    <label for="a-num">رقم العضوية <span class="req">*</span></label>
     <input id="a-num" inputmode="numeric" maxlength="4" placeholder="0030" dir="ltr">
-    <label for="a-phone">رقم الهاتف</label>
+    <label for="a-phone">رقم الهاتف <span class="req">*</span></label>
     <input id="a-phone" inputmode="tel" placeholder="07xxxxxxxx" dir="ltr">
-    <label for="a-dob">تاريخ الميلاد</label>
+    <label for="a-dob">تاريخ الميلاد <span class="req">*</span></label>
     <input id="a-dob" type="date">
-    <label for="a-pass">كلمة سر جديدة (6 خانات على الأقل)</label>
-    <input id="a-pass" type="password" dir="ltr">
+    <label for="a-nid">الرقم الوطني <span class="req">*</span></label>
+    <input id="a-nid" inputmode="numeric" maxlength="14" dir="ltr" placeholder="10 أرقام">
+    <label for="a-pass">كلمة سر جديدة</label>
+    <input id="a-pass" type="password" dir="ltr" autocomplete="new-password">
+    <ul class="pr" id="a-rules" aria-live="polite"><li data-r="len">8 أحرف أو أكثر</li><li data-r="up">حرف كبير A-Z</li><li data-r="lo">حرف صغير a-z</li><li data-r="sp">رمز خاص !@#$</li></ul>
     <label for="a-pass2">تأكيد كلمة السر</label>
     <input id="a-pass2" type="password" dir="ltr">
     <button class="btn block" id="b-activate">تفعيل</button>
@@ -157,34 +175,36 @@ td{overflow-wrap:anywhere}
 
   <div id="v-apply" class="panel hidden">
     <h2>طلب انتساب للعشيرة</h2>
-    <label for="p-name">الاسم الرباعي</label><input id="p-name">
-    <label for="p-phone">رقم الهاتف</label><input id="p-phone" inputmode="tel" dir="ltr">
-    <label for="p-dob">تاريخ الميلاد</label><input id="p-dob" type="date">
-    <label for="p-uni">الجامعة</label><input id="p-uni">
-    <label for="p-major">التخصص</label><input id="p-major">
-    <label for="p-year">السنة الدراسية</label>
+    <p class="muted">الحقول المعلّمة بـ <span class="req">*</span> إجبارية.</p>
+    <label for="p-name">الاسم الرباعي <span class="req">*</span></label><input id="p-name" required>
+    <label for="p-nid">الرقم الوطني <span class="req">*</span></label><input id="p-nid" inputmode="numeric" maxlength="14" dir="ltr" required>
+    <label for="p-phone">رقم الهاتف <span class="req">*</span></label><input id="p-phone" inputmode="tel" dir="ltr" placeholder="07xxxxxxxx" required>
+    <label for="p-dob">تاريخ الميلاد <span class="req">*</span></label><input id="p-dob" type="date" required>
+    <label for="p-uni">الجامعة <span class="opt">(اختياري)</span></label><input id="p-uni">
+    <label for="p-major">التخصص <span class="opt">(اختياري)</span></label><input id="p-major">
+    <label for="p-year">السنة الدراسية <span class="opt">(اختياري)</span></label>
     <select id="p-year"><option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option><option>الخامسة</option><option>خريج</option></select>
-    <label for="p-city">مكان السكن</label><input id="p-city">
-    <label for="p-s1">المهارة الأساسية</label><input id="p-s1">
-    <label for="p-s2">مهارة إضافية</label><input id="p-s2">
+    <label for="p-city">مكان السكن <span class="opt">(اختياري)</span></label><input id="p-city">
+    <label for="p-s1">المهارة الأساسية <span class="opt">(اختياري)</span></label><input id="p-s1">
+    <label for="p-s2">مهارة إضافية <span class="opt">(اختياري)</span></label><input id="p-s2">
     <button class="btn block" id="b-apply">إرسال الطلب</button>
     <div id="m-apply"></div>
   </div>
 
   <div id="v-status" class="panel hidden">
     <h2>متابعة طلب الانتساب</h2>
-    <label for="s-phone">رقم الهاتف</label><input id="s-phone" inputmode="tel" dir="ltr">
+    <label for="s-nid">الرقم الوطني</label><input id="s-nid" inputmode="numeric" maxlength="14" dir="ltr">
     <label for="s-dob">تاريخ الميلاد</label><input id="s-dob" type="date">
     <button class="btn block" id="b-status">عرض حالة الطلب</button>
     <div id="m-status"></div>
   </div>
 
-  <div class="links">
-    <button class="btn ghost hidden" data-go="v-login">تسجيل الدخول</button>
-    <button class="btn ghost" data-go="v-activate">أول مرة؟ فعّل حسابك</button>
-    <button class="btn ghost" data-go="v-apply">طلب انتساب جديد</button>
-    <button class="btn ghost" data-go="v-status">متابعة طلبي</button>
+  <div class="alt" id="alt-login">
+    <p class="first">أول مرة تدخل؟ <button class="lnk" data-go="v-activate">فعّل حسابك</button></p>
+    <div class="sep"><span>لست عضواً بعد؟</span></div>
+    <div class="row"><button class="btn soft" data-go="v-apply">طلب انتساب</button><button class="btn ghost" data-go="v-status">متابعة طلبي</button></div>
   </div>
+  <div class="alt hidden" id="alt-back"><button class="lnk" data-go="v-login">→ الرجوع لتسجيل الدخول</button></div>
 </section>
 
 <!-- ======== التطبيق ======== -->
@@ -259,10 +279,21 @@ async function sha(text){
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-// مفتاح التفعيل = بصمة (رقم العضوية | آخر 9 أرقام من الهاتف | تاريخ الميلاد)
-const activationKey = (num, phone, dob) => sha(`${pad4(num)}|${normPhone(phone)}|${dob}`);
-const statusKey = (phone, dob) => sha(`${normPhone(phone)}|${dob}`);
+const normNid = n => String(n||"").replace(/\D/g,"");
+const validNid = n => /^\d{6,14}$/.test(normNid(n));
+// مفتاح التفعيل = بصمة (رقم العضوية | آخر 9 أرقام من الهاتف | تاريخ الميلاد | الرقم الوطني)
+const activationKey = (num, phone, dob, nid) => sha(`${pad4(num)}|${normPhone(phone)}|${dob}|${normNid(nid)}`);
+const statusKey = (nid, dob) => sha(`${normNid(nid)}|${dob}`);
 
+// نافذة تأكيد بدل نوافذ المتصفح
+function ask(text, okLabel="تأكيد", danger=true){
+  return new Promise(res=>{
+    const w=document.createElement("div"); w.className="mdl";
+    w.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>${esc(text)}</p><div class="row"><button class="btn ghost" data-a="0">إلغاء</button><button class="btn ${danger?"":""}" data-a="1">${esc(okLabel)}</button></div></div>`;
+    w.onclick=e=>{const a=e.target.dataset?.a; if(a!==undefined||e.target===w){w.remove();res(a==="1");}};
+    document.body.append(w); w.querySelector('[data-a="1"]').focus();
+  });
+}
 function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.append(d); setTimeout(()=>d.remove(),2200); }
 function msg(id, text, ok=false){ $(id).innerHTML = text ? `<div class="msg ${ok?"ok":"err"}">${text}</div>` : ""; }
 async function audit(action, detail=""){
@@ -309,7 +340,7 @@ const pct = v => v==null ? "—" : Math.round(v*100)+"%";
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
   ["v-login","v-activate","v-apply","v-status"].forEach(v=>$("#"+v).classList.add("hidden"));
   $("#"+b.dataset.go).classList.remove("hidden"); window.scrollTo(0,0);
-  document.querySelectorAll("[data-go]").forEach(x=>x.classList.toggle("hidden",x.dataset.go===b.dataset.go));
+  $("#alt-login").classList.toggle("hidden",b.dataset.go!=="v-login"); $("#alt-back").classList.toggle("hidden",b.dataset.go==="v-login");
 });
 
 $("#b-login").onclick = async () => {
@@ -320,15 +351,16 @@ $("#b-login").onclick = async () => {
 };
 
 $("#b-activate").onclick = async () => {
-  const num=pad4($("#a-num").value), phone=$("#a-phone").value, dob=$("#a-dob").value, p1=$("#a-pass").value, p2=$("#a-pass2").value;
-  if(!$("#a-num").value||!phone||!dob) return msg("#m-activate","أكمل كل الحقول");
-  if(p1.length<6) return msg("#m-activate","كلمة السر 6 خانات على الأقل");
+  const num=pad4($("#a-num").value), phone=$("#a-phone").value, dob=$("#a-dob").value, nid=$("#a-nid").value, p1=$("#a-pass").value, p2=$("#a-pass2").value;
+  if(!$("#a-num").value||!phone||!dob||!nid) return msg("#m-activate","أكمل كل الحقول");
+  if(!validNid(nid)) return msg("#m-activate","تأكد من الرقم الوطني");
+  if(!pwOk(p1)){ $("#a-rules").classList.add("chk"); return msg("#m-activate","كلمة السر لا تحقق الشروط المطلوبة"); }
   if(p1!==p2) return msg("#m-activate","كلمتا السر غير متطابقتين");
   $("#b-activate").disabled=true;
   try{
-    const key=await activationKey(num,phone,dob);
+    const key=await activationKey(num,phone,dob,nid);
     const a=await getDoc(doc(db,"activations",key));
-    if(!a.exists()) { $("#b-activate").disabled=false; return msg("#m-activate","البيانات لا تطابق سجل العشيرة. تأكد من رقم العضوية ورقم الهاتف وتاريخ الميلاد، أو راجع أمين السر."); }
+    if(!a.exists()) { $("#b-activate").disabled=false; return msg("#m-activate","البيانات لا تطابق سجل العشيرة. تأكد من رقم العضوية ورقم الهاتف وتاريخ الميلاد والرقم الوطني، أو راجع أمين السر."); }
     S.activating=true;
     const cred=await createUserWithEmailAndPassword(auth, emailFor(num), p1);
     await setDoc(doc(db,"users",cred.user.uid),{memberNumber:num,name:a.data().name||"",roles:[],key,createdAt:serverTimestamp()});
@@ -342,27 +374,31 @@ $("#b-activate").onclick = async () => {
 
 $("#b-apply").onclick = async () => {
   const v=id=>$(id).value.trim();
-  if(v("#p-name").length<6||!v("#p-phone")||!v("#p-dob")) return msg("#m-apply","الاسم ورقم الهاتف وتاريخ الميلاد مطلوبة");
+  if(v("#p-name").split(/\s+/).length<3||!v("#p-phone")||!v("#p-dob")||!v("#p-nid")) return msg("#m-apply","أكمل الحقول الإجبارية: الاسم (ثلاثي على الأقل)، الرقم الوطني، الهاتف، تاريخ الميلاد");
+  if(!validNid(v("#p-nid"))) return msg("#m-apply","تأكد من الرقم الوطني");
   $("#b-apply").disabled=true;
   try{
-    const sk=await statusKey(v("#p-phone"),v("#p-dob"));
-    await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),university:v("#p-uni"),
+    const sk=await statusKey(v("#p-nid"),v("#p-dob"));
+    await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),university:v("#p-uni"),
       major:v("#p-major"),studyYear:v("#p-year"),city:v("#p-city"),skill1:v("#p-s1"),skill2:v("#p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
-    msg("#m-apply","تم إرسال طلبك ✅ تابع حالته من «متابعة طلبي» برقم هاتفك وتاريخ ميلادك.",true);
+    msg("#m-apply","تم إرسال طلبك ✅ تابع حالته من «متابعة طلبي» برقمك الوطني وتاريخ ميلادك.",true);
   }catch(e){ $("#b-apply").disabled=false; msg("#m-apply","تعذّر الإرسال: "+esc(e.message)); }
 };
 
 $("#b-status").onclick = async () => {
-  const phone=$("#s-phone").value, dob=$("#s-dob").value;
-  if(!phone||!dob) return msg("#m-status","أدخل رقم الهاتف وتاريخ الميلاد");
-  const s=await getDoc(doc(db,"applicationStatus",await statusKey(phone,dob)));
+  const nid=$("#s-nid").value, dob=$("#s-dob").value;
+  if(!nid||!dob) return msg("#m-status","أدخل الرقم الوطني وتاريخ الميلاد");
+  const s=await getDoc(doc(db,"applicationStatus",await statusKey(nid,dob)));
   if(!s.exists()) return msg("#m-status","طلبك قيد المراجعة، أو البيانات غير مطابقة لطلب مُرسل.",true);
   const d=s.data();
   if(d.status==="approved") msg("#m-status",`تم قبول انتسابك 🎉 رقم عضويتك: <b dir="ltr">#${esc(d.number)}</b><br>فعّل حسابك الآن من «أول مرة؟ فعّل حسابك».`,true);
   else msg("#m-status","نعتذر، لم يُقبل الطلب حالياً. للتفاصيل تواصل مع أمين السر.");
 };
 
-$("#b-logout").onclick = () => signOut(auth);
+$("#b-logout").onclick = async () => { if(await ask("تسجيل الخروج من هذا الجهاز؟","تسجيل الخروج")) signOut(auth); };
+const PWR={len:p=>p.length>=8, up:p=>/[A-Z]/.test(p), lo:p=>/[a-z]/.test(p), sp:p=>/[^A-Za-z0-9]/.test(p)};
+const pwOk=p=>Object.values(PWR).every(f=>f(p));
+$("#a-pass").addEventListener("input",e=>{const p=e.target.value; document.querySelectorAll("#a-rules li").forEach(li=>li.classList.toggle("ok",PWR[li.dataset.r](p)));});
 
 // ================= بدء الجلسة =================
 onAuthStateChanged(auth, async user => {
@@ -639,20 +675,20 @@ async apps(){
   const s=await getDocs(query(collection(db,"applications"),where("status","==","pending")));
   const list=s.docs.map(d=>({id:d.id,...d.data()}));
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">طلبات الانتساب</h2>${list.length?list.map(a=>`<div class="card">
-    <h3>${esc(a.name)}</h3><p class="muted" style="margin:0 0 8px">${esc(a.phone)} · ${esc(a.dob)} · ${esc(a.university)} – ${esc(a.major)} (${esc(a.studyYear)}) · ${esc(a.city)} · ${esc(a.skill1)} ${a.skill2?"، "+esc(a.skill2):""}</p>
+    <h3>${esc(a.name)}</h3><p class="muted" style="margin:0 0 8px">${esc(a.phone)} · ${esc(a.dob)} · و: <span dir="ltr">${esc(a.nationalId||"")}</span> · ${esc(a.university)} – ${esc(a.major)} (${esc(a.studyYear)}) · ${esc(a.city)} · ${esc(a.skill1)} ${a.skill2?"، "+esc(a.skill2):""}</p>
     <label>الرهط</label><select data-raht="${a.id}">${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select>
     <div class="row" style="margin-top:10px"><button class="btn" data-ok="${a.id}">اعتماد وتوليد رقم</button><button class="btn danger" data-no="${a.id}">رفض</button></div></div>`).join("")
     :'<p class="empty">لا طلبات جديدة.</p>'}`;
   $("#main").querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{
     b.disabled=true; const a=list.find(x=>x.id===b.dataset.ok); const raht=$(`[data-raht="${a.id}"]`).value;
-    const num=await createMember({name:a.name,phone:a.phone,dob:a.dob,university:a.university,major:a.major,studyYear:a.studyYear,city:a.city,skill1:a.skill1,skill2:a.skill2,raht,status:"مستجد"});
+    const num=await createMember({name:a.name,phone:a.phone,dob:a.dob,nationalId:a.nationalId||"",university:a.university,major:a.major,studyYear:a.studyYear,city:a.city,skill1:a.skill1,skill2:a.skill2,raht,status:"مستجد"});
     const batch=writeBatch(db);
     batch.update(doc(db,"applications",a.id),{status:"approved",number:num});
     batch.set(doc(db,"applicationStatus",a.statusKey),{status:"approved",number:num});
     await batch.commit(); audit("اعتماد انتساب",`${num} ${a.name}`); toast(`تم الاعتماد: #${num}`); LEAD.apps();
   });
   $("#main").querySelectorAll("[data-no]").forEach(b=>b.onclick=async()=>{
-    if(!confirm("رفض الطلب؟")) return; const a=list.find(x=>x.id===b.dataset.no);
+    if(!await ask("رفض طلب الانتساب؟","رفض")) return; const a=list.find(x=>x.id===b.dataset.no);
     await updateDoc(doc(db,"applications",a.id),{status:"rejected"}); await setDoc(doc(db,"applicationStatus",a.statusKey),{status:"rejected"});
     audit("رفض انتساب",a.name); LEAD.apps();
   });
@@ -692,7 +728,7 @@ async announce(){
     $("#an-save").disabled=true;
     await addDoc(collection(db,"announcements"),{title:t,body:b,images:imgs,target:$("#an-g").value,date:today(),by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
     audit("إعلان",t); toast("تم النشر"); LEAD.announce();};
-  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("حذف الإعلان؟")){await deleteDoc(doc(db,"announcements",b.dataset.del));LEAD.announce();}});
+  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف الإعلان؟","حذف")){await deleteDoc(doc(db,"announcements",b.dataset.del));LEAD.announce();}});
 },
 
 // ---------- الخطة ----------
@@ -706,7 +742,7 @@ async plan(){
   $("#pl-save").onclick=async()=>{const t=$("#pl-t").value.trim(),d=$("#pl-d").value; if(!t||!d) return toast("أدخل التاريخ والعنوان");
     await addDoc(collection(db,"plan"),{date:d,type:$("#pl-y").value,title:t,axes:$("#pl-a").value,assignment:$("#pl-c").value,by:S.user.uid});
     audit("خطة",t); LEAD.plan();};
-  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("حذف من الخطة؟")){await deleteDoc(doc(db,"plan",b.dataset.del));LEAD.plan();}});
+  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف من الخطة؟","حذف")){await deleteDoc(doc(db,"plan",b.dataset.del));LEAD.plan();}});
 },
 
 // ---------- المتابعة ----------
@@ -814,32 +850,34 @@ function compressImage(file,max=1100,q=0.72){
 
 // إضافة عضو أو تعديل بياناته (أمين السر)
 function memberForm(edit, list=[]){
-  const f=[["name","الاسم"],["phone","رقم الهاتف","tel"],["dob","تاريخ الميلاد","date"],["university","الجامعة"],["major","التخصص"],["studyYear","السنة الدراسية"],["city","مكان السكن"],["skill1","المهارة الأساسية"],["skill2","مهارة إضافية"]];
+  const f=[["name","الاسم"],["nationalId","الرقم الوطني","nid"],["phone","رقم الهاتف","tel"],["dob","تاريخ الميلاد","date"],["university","الجامعة"],["major","التخصص"],["studyYear","السنة الدراسية"],["city","مكان السكن"],["skill1","المهارة الأساسية"],["skill2","مهارة إضافية"]];
   const used=new Set(list.map(m=>m.num));
   const free=Array.from({length:RESERVED},(_,i)=>pad4(i+1)).filter(n=>!used.has(n));
   const v=k=>esc(edit?.[k]||"");
   $("#main").innerHTML=`<button class="back" onclick="window.__go('lead','members')">→ رجوع للأعضاء</button>
   <h2 class="sec">${edit?`تعديل بيانات <span dir="ltr">#${edit.num}</span>`:"إضافة عضو"}</h2><div class="card">
   ${!edit?`<label for="mf-num">رقم العضوية</label><select id="mf-num"><option value="">الرقم التالي تلقائياً</option>${free.map(n=>`<option value="${n}">#${n} (محجوز للقيادة)</option>`).join("")}</select>`:""}
-  ${f.map(([k,l,t])=>`<label for="mf-${k}">${l}</label><input id="mf-${k}" ${t?`type="${t}"`:""} value="${v(k)}" ${t==="tel"?'dir="ltr"':""}>`).join("")}
+  ${f.map(([k,l,t])=>`<label for="mf-${k}">${l}${["name","nationalId","phone","dob"].includes(k)?' <span class="req">*</span>':""}</label><input id="mf-${k}" ${t&&t!=="nid"?`type="${t}"`:""} value="${v(k)}" ${t==="tel"||t==="nid"?'dir="ltr" inputmode="numeric"':""}>`).join("")}
   <label for="mf-raht">الرهط</label><select id="mf-raht"><option value="">— قيادة / بلا رهط —</option>${S.settings.rahts.map(r=>`<option ${edit?.raht===r?"selected":""}>${esc(r)}</option>`).join("")}</select>
   <label for="mf-status">حالة العضوية</label><select id="mf-status">${MEMBER_STATUS.map(s=>`<option ${edit?.status===s?"selected":""}>${s}</option>`).join("")}</select>
   <button class="btn block" id="mf-save">${edit?"حفظ التعديلات":"حفظ وتوليد رقم عضوية"}</button></div>`;
   $("#mf-save").onclick=async()=>{
     const data=Object.fromEntries(f.map(([k])=>[k,$("#mf-"+k).value.trim()])); data.raht=$("#mf-raht").value; data.status=$("#mf-status").value;
-    if(!data.name||!data.phone||!data.dob) return toast("الاسم والهاتف وتاريخ الميلاد مطلوبة");
+    if(!data.name||!data.phone||!data.dob||!data.nationalId) return toast("الاسم والرقم الوطني والهاتف وتاريخ الميلاد مطلوبة");
+    if(!validNid(data.nationalId)) return toast("تأكد من الرقم الوطني");
+    data.nationalId=normNid(data.nationalId);
     $("#mf-save").disabled=true;
     try{
       if(edit){
-        const oldKey=edit.phone&&edit.dob?await activationKey(edit.num,edit.phone,edit.dob):null;
-        const newKey=await activationKey(edit.num,data.phone,data.dob);
+        const oldKey=edit.phone&&edit.dob?await activationKey(edit.num,edit.phone,edit.dob,edit.nationalId):null;
+        const newKey=await activationKey(edit.num,data.phone,data.dob,data.nationalId);
         const b=writeBatch(db); b.set(doc(db,"members",edit.num),data,{merge:true});
         if(oldKey&&oldKey!==newKey) b.delete(doc(db,"activations",oldKey));
         b.set(doc(db,"activations",newKey),{number:edit.num,name:data.name}); await b.commit();
         audit("تعديل عضو",`${edit.num} ${data.name}`); toast("تم الحفظ"); return go("lead","members");
       }
       const num=await createMember(data, $("#mf-num").value||null); audit("إضافة عضو",`${num} ${data.name}`);
-      $("#main").innerHTML=`<div class="card" style="text-align:center"><h3>تمت الإضافة ✅</h3><div class="big" style="color:var(--red)" dir="ltr">#${num}</div><p>يفعّل العضو حسابه برقم العضوية وهاتفه وتاريخ ميلاده.</p><button class="btn" onclick="window.__go('lead','members')">رجوع</button></div>`;
+      $("#main").innerHTML=`<div class="card" style="text-align:center"><h3>تمت الإضافة ✅</h3><div class="big" style="color:var(--red)" dir="ltr">#${num}</div><p>يفعّل العضو حسابه برقم العضوية وهاتفه وتاريخ ميلاده ورقمه الوطني.</p><button class="btn" onclick="window.__go('lead','members')">رجوع</button></div>`;
     }catch(e){ $("#mf-save").disabled=false; toast("تعذّر الحفظ: "+e.message); }
   };
 }
@@ -847,7 +885,7 @@ function memberForm(edit, list=[]){
 async function createMember(data, fixedNum){
   if(fixedNum){
     const ex=await getDoc(doc(db,"members",fixedNum)); if(ex.exists()) throw new Error("الرقم مستخدم");
-    const key=await activationKey(fixedNum,data.phone,data.dob); const b=writeBatch(db);
+    const key=await activationKey(fixedNum,data.phone,data.dob,data.nationalId); const b=writeBatch(db);
     b.set(doc(db,"members",fixedNum),{...data,joinDate:today(),createdAt:serverTimestamp()});
     b.set(doc(db,"activations",key),{number:fixedNum,name:data.name}); await b.commit(); return fixedNum;
   }
@@ -855,7 +893,7 @@ async function createMember(data, fixedNum){
     const ref=doc(db,"meta","counters"); const c=await tx.get(ref);
     const next=Math.max(RESERVED, c.exists()?(c.data().lastNumber||0):0)+1; tx.set(ref,{lastNumber:next},{merge:true}); return pad4(next);
   });
-  const key=await activationKey(num,data.phone,data.dob);
+  const key=await activationKey(num,data.phone,data.dob,data.nationalId);
   const batch=writeBatch(db);
   batch.set(doc(db,"members",num),{...data,joinDate:today(),createdAt:serverTimestamp()});
   batch.set(doc(db,"activations",key),{number:num,name:data.name});
