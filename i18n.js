@@ -97,7 +97,7 @@ const EN = {
   "أدخل المبلغ والبند": "Enter the amount and item",
   // الانتساب والأعضاء
   "الرهط": "Patrol", "اعتماد وتوليد رقم": "Approve & assign number", "لا طلبات جديدة.": "No new applications.",
-  "رفض طلب الانتساب؟": "Reject this application?", "و:": "ID:", "بحث بالاسم أو الرقم": "Search by name or number", "+ إضافة عضو يدوياً": "+ Add a member",
+  "رفض طلب الانتساب؟": "Reject this application?", "اعتماد": "Approve", "إضافة صور": "Add photos", "ملاحظة جديدة": "New note", "لا عمليات مسجلة بعد.": "No activity yet.", "و:": "ID:", "بحث بالاسم أو الرقم": "Search by name or number", "+ إضافة عضو يدوياً": "+ Add a member",
   "مستمر": "Active", "مستجد": "New", "مجمّد مؤقتاً": "On hold", "منقطع": "Inactive", "منسحب": "Withdrawn", "مفصول": "Dismissed", "منتقل للقيادة": "Moved to leadership",
   "الاسم": "Name", "الرقم التالي تلقائياً": "Next number automatically", "— قيادة / بلا رهط —": "— Leadership / no patrol —",
   "حالة العضوية": "Membership status", "حفظ التعديلات": "Save changes", "حفظ وتوليد رقم عضوية": "Save & assign number",
