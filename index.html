@@ -435,7 +435,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219235600";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220000450";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1480,9 +1480,20 @@ async meetings(){
   <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${data.filter(d=>d.meta.date).length}</div><div class="l">لقاءات محددة الموعد</div></div>
     <div class="kpi"><div class="v">${avgAll==null?"—":avgAll.toFixed(1)+" / 5"}</div><div class="l">متوسط التقييم (${allR.length})</div></div></div>
   <div class="card list">${data.filter(d=>MT()[d.m-1]!=="توقف").map(d=>{const c=k=>d.rsvp.filter(r=>r.status===k).length; const av=d.ratings.length?d.ratings.reduce((a,r)=>a+r.stars,0)/d.ratings.length:null;
-    return `<div class="it" style="display:block"><div class="between"><b>${MONTHS[d.m-1]} <span class="muted">· ${MT()[d.m-1]}</span></b>${d.meta.date?`<span class="muted" dir="ltr">${esc(d.meta.date)} ${esc(d.meta.start||"")}</span>`:'<span class="muted">بلا موعد</span>'}</div>
+    return `<div class="it" style="display:block"><div class="between"><b>${MONTHS[d.m-1]} <span class="muted">· ${MT()[d.m-1]}</span></b><span style="display:flex;align-items:center;gap:6px">${d.meta.date?`<span class="muted" dir="ltr">${esc(d.meta.date)} ${esc(d.meta.start||"")}</span>${can?`<button class="edbtn" data-med="${d.m}" aria-label="تعديل أو حذف موعد ${MONTHS[d.m-1]}">✎</button>`:""}`:'<span class="muted">بلا موعد</span>'}</span></div>
     ${d.rsvp.length?`<div class="chips"><span class="rvt حاضر">سيحضر ${c("حاضر")}</span><span class="rvt متأخر">سيتأخر ${c("متأخر")}</span><span class="rvt معتذر">معتذر ${c("معتذر")}</span></div>`:""}
     ${av!=null?`<button class="rowbtn" data-rt="${d.m}" style="border:0;padding:8px 0 0;display:flex;align-items:center;gap:8px">${stars(av)}<b style="font-size:14px">${av.toFixed(1)}</b><span class="muted">(${d.ratings.length} تقييم) · عرض التقييمات</span></button><div id="rtd-${d.m}" class="hidden"></div>`:""}</div>`}).join("")}</div>`;
+  // تعديل الموعد أو حذفه (الحذف بيمسح الموعد والإحصاء المسبق، وتسجيلات الحضور إن وُجدت بعد التأكيد)
+  $("#main").querySelectorAll("[data-med]").forEach(b=>b.onclick=()=>{ const d=data[+b.dataset.med-1], ref=doc(db,"attendance",d.k);
+    editSheet({title:`موعد ${MONTHS[d.m-1]} ${viewYear()}`,fields:[{k:"date",label:"التاريخ",type:"date",value:d.meta.date},{k:"start",label:"البداية",type:"time",value:d.meta.start||S.settings.defaultStart},{k:"end",label:"النهاية",type:"time",value:d.meta.end||S.settings.defaultEnd||"19:00"}],
+      onSave:async v=>{ if(!v.date||!v.start||!v.end){ toast("حدّد التاريخ ووقت البداية والنهاية"); return false; } if(v.end<=v.start){ toast("وقت النهاية يجب أن يكون بعد البداية"); return false; }
+        if(+v.date.slice(5,7)!==d.m && !(MT()[d.m-1]==="مؤتمر" && +v.date.slice(5,7)===11)){ toast("التاريخ ليس في هذا الشهر"); return false; }
+        await updateDoc(ref,v); toast("تم تعديل الموعد"); LEAD.meetings(); },
+      delLabel:"حذف الموعد",
+      onDelete:async()=>{ const [rec,rv]=await Promise.all([getDocs(collection(db,"attendance",d.k,"records")),getDocs(collection(db,"attendance",d.k,"rsvp"))]);
+        if(rec.size && !await ask(`في ${rec.size} تسجيل حضور على هاد اللقاء، ورح ينحذفوا كمان. متأكد؟`,"حذف الكل")) return;
+        const b=writeBatch(db); rec.docs.forEach(x=>b.delete(x.ref)); rv.docs.forEach(x=>b.delete(x.ref)); b.set(ref,{type:MT()[d.m-1]}); await b.commit();
+        toast("انحذف الموعد"); LEAD.meetings(); }}); });
   $("#main").querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{ const d=data[+b.dataset.rt-1]; const box=$("#rtd-"+d.m);
     box.innerHTML=[...d.ratings].sort((a,b)=>b.stars-a.stars||a.num.localeCompare(b.num)).map(r=>`<div class="note"><div class="between"><b>${esc(nameOf(r.num)||"عضو")} <span class="muted" dir="ltr">#${esc(r.num)}</span></b>${stars(r.stars)}</div>${r.comment?`<p data-notr style="margin-top:4px">${esc(r.comment)}</p>`:'<p class="muted" style="margin:2px 0 0">بدون ملاحظة</p>'}</div>`).join("");
     box.classList.toggle("hidden"); });
@@ -1655,7 +1666,12 @@ async notes(){
   <label for="nt-t">الملاحظة</label><textarea id="nt-t"></textarea>
   <label for="nt-v">من يراها؟</label><select id="nt-v"><option value="internal">القيادة فقط (داخلية)</option><option value="member">العضو والقيادة</option></select>
   <button class="btn block" id="nt-save">حفظ الملاحظة</button></div>
-  <div class="card list">${s.docs.map(d=>{const n=d.data();return `<div class="it"><div class="grow"><b>${esc(name(n.num))}</b> <span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date)} · ${esc(n.byName||"")}</div></div></div>`}).join("")||'<p class="muted">لا ملاحظات.</p>'}</div>`;
+  <div class="card list">${s.docs.map(d=>{const n=d.data();return `<div class="it"><div class="grow"><b>${esc(name(n.num))}</b> <span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date)} · ${esc(n.byName||"")}</div></div>${has("admin")||n.by===S.user.uid?`<button class="edbtn" data-ned="${d.id}" aria-label="تعديل الملاحظة أو حذفها">✎</button>`:""}</div>`}).join("")||'<p class="muted">لا ملاحظات.</p>'}</div>`;
+  // تعديل الملاحظة أو حذفها (لكاتبها أو لمدير النظام)
+  $("#main").querySelectorAll("[data-ned]").forEach(b=>b.onclick=()=>{ const d=s.docs.find(x=>x.id===b.dataset.ned), n=d.data();
+    editSheet({title:`ملاحظة على ${name(n.num)}`,fields:[{k:"text",label:"الملاحظة",type:"textarea",value:n.text},{k:"visibility",label:"من يراها؟",type:"select",value:n.visibility,options:[["internal","القيادة فقط (داخلية)"],["member","العضو والقيادة"]]}],
+      onSave:async v=>{ if(!v.text){ toast("اكتب الملاحظة"); return false; } await updateDoc(d.ref,v); toast("تم التعديل"); LEAD.notes(); },
+      onDelete:async()=>{ await deleteDoc(d.ref); toast("تم الحذف"); LEAD.notes(); }}); });
   $("#nt-save").onclick=async()=>{const t=$("#nt-t").value.trim(); if(!t) return toast("اكتب الملاحظة");
     await addDoc(collection(db,"notes"),{num:$("#nt-m").value,text:t,visibility:$("#nt-v").value,date:today(),by:S.user.uid,byName:S.profile.name||""});
     toast("تم الحفظ"); LEAD.notes();};
@@ -1901,7 +1917,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219235600";
+const BUILD="20261220000450";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
