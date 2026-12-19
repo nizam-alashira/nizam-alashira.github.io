@@ -114,6 +114,7 @@ service cloud.firestore {
         allow get: if hasUser() && (myNum() == num || anyRole());
         allow list: if anyRole();
         allow write: if role('attendance');
+        allow delete: if role('training');
       }
       // الإحصاء المسبق: كل عضو يعلن حضوره أو تأخره أو اعتذاره مع ملاحظة
       match /rsvp/{num} {
@@ -123,7 +124,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['status','note','at'])
           && request.resource.data.status in ['حاضر','متأخر','معتذر']
           && request.resource.data.note is string && request.resource.data.note.size() <= 200;
-        allow delete: if (hasUser() && myNum() == num) || role('attendance');
+        allow delete: if (hasUser() && myNum() == num) || role('attendance') || role('training');
       }
       // تقييم اللقاء: لمن حضره فقط، مرة واحدة
       match /ratings/{num} {
@@ -134,7 +135,8 @@ service cloud.firestore {
           && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
           && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
           && get(/databases/$(db)/documents/attendance/$(month)/records/$(num)).data.status in ['حاضر','متأخر','مغادرة مبكرة'];
-        allow delete: if role('admin');
+        // تنحذف مع حذف اللقاء
+        allow delete: if role('attendance') || role('training');
       }
     }
 

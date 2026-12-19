@@ -237,6 +237,9 @@ nav.tabs button{position:relative}
 .sk{display:flex;flex-direction:column;gap:12px}.sk i{display:block;height:110px;border-radius:18px;background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s linear infinite}.sk i.s{height:60px}
 @keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.sk i,#main.stale::before{animation:none}}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--track);color:var(--mut);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.ok{background:var(--okb);color:var(--ok)}.badge.wait{background:var(--warnb);color:var(--warn)}.badge.no{background:var(--badb);color:var(--bad)}
 a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}a.btn svg{width:20px;height:20px;flex:none}
 .edbtn{border:0;background:var(--card);color:var(--mut);width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font-size:16px}
 .edbtn:hover{color:var(--ink)}
@@ -436,7 +439,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220000529";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220001428";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -709,7 +712,7 @@ $("#b-apply").onclick = async () => {
     await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),university:v("#p-uni"),
       major:v("#p-major"),studyYear:v("#p-year"),city:v("#p-city"),skill1:getSkill("p-s1"),skill2:getSkill("p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
     await setDoc(doc(db,"applicationStatus",sk),{status:"pending",at:serverTimestamp()});
-    msg("#m-apply","تم إرسال طلبك ✅ تابع حالته من «متابعة طلبي» برقمك الوطني وتاريخ ميلادك.",true);
+    msg("#m-apply","تم إرسال طلبك. تابع حالته من «متابعة طلبي» برقمك الوطني وتاريخ ميلادك.",true);
   }catch(e){ $("#b-apply").disabled=false; msg("#m-apply","تعذّر الإرسال: "+esc(e.message)); }
 };
 
@@ -722,12 +725,12 @@ $("#b-status").onclick = async () => {
     const s=await getDoc(doc(db,"applicationStatus",await statusKey(nid,dob)));
     if(!s.exists()) return msg("#m-status",`لا يوجد طلب انتساب بهذه البيانات. تأكد إن الرقم الوطني وتاريخ الميلاد نفس اللي كتبتهم بالطلب.${goBtn("v-apply","تقديم طلب انتساب")}`);
     const d=s.data();
-    if(d.status==="pending") return $("#m-status").innerHTML='<div class="msg info">⏳ طلبك وصل وهو <b>قيد المراجعة</b> عند أمين السر. رح يظهر هون أول ما يتم اعتماده.</div>';
+    if(d.status==="pending") return $("#m-status").innerHTML='<div class="msg info"><span class="badge wait">قيد المراجعة</span><br>طلبك وصل وهو <b>قيد المراجعة</b> عند أمين السر. رح يظهر هون أول ما يتم اعتماده.</div>';
     if(d.status==="rejected") return msg("#m-status","نعتذر، لم يُقبل الطلب حالياً. للتفاصيل تواصل مع أمين السر.");
     const n=esc(d.number), info=await numInfo(d.number);
-    if(info?.state==="active") msg("#m-status",`✅ تم قبول انتسابك وحسابك <b>مفعّل</b>.<br>رقم عضويتك: <b dir="ltr">#${n}</b>. ادخل برقم عضويتك وكلمة السر.${goBtn("v-login","تسجيل الدخول",d.number)}`,true);
+    if(info?.state==="active") msg("#m-status",`<span class="badge ok">مقبول ومفعّل</span><br>تم قبول انتسابك وحسابك <b>مفعّل</b>.<br>رقم عضويتك: <b dir="ltr">#${n}</b>. ادخل برقم عضويتك وكلمة السر.${goBtn("v-login","تسجيل الدخول",d.number)}`,true);
     else if(info?.state==="reset") msg("#m-status",`تم قبول انتسابك، وحسابك <b dir="ltr">#${n}</b> مُعاد تعيينه. فعّله من جديد بكلمة سر جديدة.${goBtn("v-activate","تفعيل حسابي",d.number)}`,true);
-    else $("#m-status").innerHTML=`<div class="msg info">🎉 تم قبول انتسابك! رقم عضويتك: <b dir="ltr">#${n}</b><br>حسابك <b>غير مفعّل بعد</b>. فعّله الآن ببياناتك واختر كلمة سر.${goBtn("v-activate","تفعيل حسابي",d.number)}</div>`;
+    else $("#m-status").innerHTML=`<div class="msg info"><span class="badge wait">مقبول، غير مفعّل</span><br>تم قبول انتسابك. رقم عضويتك: <b dir="ltr">#${n}</b><br>حسابك <b>غير مفعّل بعد</b>. فعّله الآن ببياناتك واختر كلمة سر.${goBtn("v-activate","تفعيل حسابي",d.number)}</div>`;
   }catch(e){ msg("#m-status","تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة ثانية."); }
   finally{ $("#b-status").disabled=false; }
 };
@@ -925,7 +928,7 @@ async function viewAccount(){
     if(n!==n2) return msg("#m-cp","كلمتا السر غير متطابقتين");
     $("#cp-save").disabled=true;
     try{ await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email,o));
-      await updatePassword(auth.currentUser,n); msg("#m-cp","تم تغيير كلمة السر ✅",true); ["#cp-old","#cp-new","#cp-new2"].forEach(x=>$(x).value=""); }
+      await updatePassword(auth.currentUser,n); msg("#m-cp","تم تغيير كلمة السر",true); ["#cp-old","#cp-new","#cp-new2"].forEach(x=>$(x).value=""); }
     catch(e){ msg("#m-cp", e.code==="auth/invalid-credential"||e.code==="auth/wrong-password" ? "كلمة السر الحالية غير صحيحة" : "تعذّر التغيير: "+esc(e.message)); }
     $("#cp-save").disabled=false;
   };
@@ -1022,7 +1025,7 @@ async function renderMeetingCard(plan){
       box.querySelectorAll("#rv [data-v]").forEach(x=>x.classList.toggle("on",x===b));
       if(pick==="حاضر") return save(""); $("#rv-more").classList.remove("hidden"); $("#rv-note").focus(); });
     $("#rv-send")&&($("#rv-send").onclick=()=>{ const n=$("#rv-note").value.trim(); if(!n) return toast("اكتب السبب ليعرفه قائد الحضور"); save(n); });
-    const save=async note=>{ try{ const d={status:pick,note,at:serverTimestamp()}; await setDoc(doc(db,"attendance",mt.id,"rsvp",num),d); mine=d; toast("وصل ردّك لقائد الحضور ✅"); draw(false); }catch(e){ toast("تعذّر الإرسال: "+e.message); } };
+    const save=async note=>{ try{ const d={status:pick,note,at:serverTimestamp()}; await setDoc(doc(db,"attendance",mt.id,"rsvp",num),d); mine=d; toast("وصل ردّك لقائد الحضور"); draw(false); }catch(e){ toast("تعذّر الإرسال: "+e.message); } };
   };
   draw(false);
 }
@@ -1491,9 +1494,11 @@ async meetings(){
         if(+v.date.slice(5,7)!==d.m && !(MT()[d.m-1]==="مؤتمر" && +v.date.slice(5,7)===11)){ toast("التاريخ ليس في هذا الشهر"); return false; }
         await updateDoc(ref,v); toast("تم تعديل الموعد"); LEAD.meetings(); },
       delLabel:"حذف الموعد",
-      onDelete:async()=>{ const [rec,rv]=await Promise.all([getDocs(collection(db,"attendance",d.k,"records")),getDocs(collection(db,"attendance",d.k,"rsvp"))]);
-        if(rec.size && !await ask(`في ${rec.size} تسجيل حضور على هاد اللقاء، ورح ينحذفوا كمان. متأكد؟`,"حذف الكل")) return;
-        const b=writeBatch(db); rec.docs.forEach(x=>b.delete(x.ref)); rv.docs.forEach(x=>b.delete(x.ref)); b.set(ref,{type:MT()[d.m-1]}); await b.commit();
+      // حذف اللقاء بكل اللي بيخصه: الموعد، الإحصاء المسبق، الحضور، والتقييمات
+      onDelete:async()=>{ const [rec,rv,rt]=await Promise.all(["records","rsvp","ratings"].map(c=>getDocs(collection(db,"attendance",d.k,c))));
+        const parts=[rec.size&&`${rec.size} تسجيل حضور`,rv.size&&`${rv.size} رد على الإحصاء`,rt.size&&`${rt.size} تقييم`].filter(Boolean);
+        if(parts.length && !await ask(`مع اللقاء رح ينحذف: ${parts.join("، ")}. متأكد؟`,"حذف الكل")) return;
+        const b=writeBatch(db); [rec,rv,rt].forEach(q=>q.docs.forEach(x=>b.delete(x.ref))); b.set(ref,{type:MT()[d.m-1]}); await b.commit();
         toast("انحذف الموعد"); LEAD.meetings(); }}); });
   $("#main").querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{ const d=data[+b.dataset.rt-1]; const box=$("#rtd-"+d.m);
     box.innerHTML=[...d.ratings].sort((a,b)=>b.stars-a.stars||a.num.localeCompare(b.num)).map(r=>`<div class="note"><div class="between"><b>${esc(nameOf(r.num)||"عضو")} <span class="muted" dir="ltr">#${esc(r.num)}</span></b>${stars(r.stars)}</div>${r.comment?`<p data-notr style="margin-top:4px">${esc(r.comment)}</p>`:'<p class="muted" style="margin:2px 0 0">بدون ملاحظة</p>'}</div>`).join("");
@@ -1542,6 +1547,7 @@ async fund(){
   let type="in"; $("#fd-type").querySelectorAll("button").forEach(b=>b.onclick=()=>{type=b.dataset.t;$("#fd-type").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
   $("#fd-save").onclick=async()=>{
     const amount=+$("#fd-a").value, item=$("#fd-i").value.trim(); if(!(amount>0)||!item) return toast("أدخل المبلغ والبند");
+    if($("#fd-save").disabled) return; $("#fd-save").disabled=true;   // منع الحفظ المكرر لو انكبس الزر أكثر من مرة
     await addDoc(collection(db,"fund"),{type,amount,item,date:$("#fd-d").value,ref:$("#fd-r").value,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
     audit("صندوق",`${type==="in"?"وارد":"صادر"} ${amount} ${item}`); toast("تم الحفظ"); LEAD.fund();
   };
@@ -1622,6 +1628,7 @@ async plan(){
   <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${esc(p.date)} · ${esc(p.type)}${p.assignment?" · التكليف: "+esc(p.assignment):""}</div></div><button class="edbtn" data-ped="${d.id}" aria-label="تعديل">✎</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||`<p class="muted">خطة ${yr} فارغة. ضيف أول بند من فوق.</p>`}</div>`;
   $("#pl-save").onclick=async()=>{const t=$("#pl-t").value.trim(),d=$("#pl-d").value; if(!t||!d) return toast("أدخل التاريخ والعنوان");
     if(!d.startsWith(yr+"-")) return toast(`التاريخ لازم يكون بسنة ${yr}، أو غيّر السنة من فوق`);
+    if($("#pl-save").disabled) return; $("#pl-save").disabled=true;
     await addDoc(collection(db,"plan"),{date:d,type:$("#pl-y").value,title:t,axes:$("#pl-a").value,assignment:$("#pl-c").value,by:S.user.uid});
     audit("خطة",t); LEAD.plan();};
   $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف من الخطة؟","حذف")){await deleteDoc(doc(db,"plan",b.dataset.del));audit("حذف من الخطة",b.dataset.del);LEAD.plan();}});
@@ -1673,7 +1680,7 @@ async notes(){
     editSheet({title:`ملاحظة على ${name(n.num)}`,fields:[{k:"text",label:"الملاحظة",type:"textarea",value:n.text},{k:"visibility",label:"من يراها؟",type:"select",value:n.visibility,options:[["internal","القيادة فقط (داخلية)"],["member","العضو والقيادة"]]}],
       onSave:async v=>{ if(!v.text){ toast("اكتب الملاحظة"); return false; } await updateDoc(d.ref,v); toast("تم التعديل"); LEAD.notes(); },
       onDelete:async()=>{ await deleteDoc(d.ref); toast("تم الحذف"); LEAD.notes(); }}); });
-  $("#nt-save").onclick=async()=>{const t=$("#nt-t").value.trim(); if(!t) return toast("اكتب الملاحظة");
+  $("#nt-save").onclick=async()=>{const t=$("#nt-t").value.trim(); if(!t) return toast("اكتب الملاحظة"); if($("#nt-save").disabled) return; $("#nt-save").disabled=true;
     await addDoc(collection(db,"notes"),{num:$("#nt-m").value,text:t,visibility:$("#nt-v").value,date:today(),by:S.user.uid,byName:S.profile.name||""});
     toast("تم الحفظ"); LEAD.notes();};
 },
@@ -1799,7 +1806,7 @@ function memberForm(edit, list=[]){
     <button class="btn block ghost" id="mf-reset">إعادة تعيين كلمة السر</button></div>`:""}`;
   if(!edit) getDoc(doc(db,"meta","counters")).then(c=>{ const n=pad4(Math.max(RESERVED,c.exists()?(c.data().lastNumber||0):0)+1); const o=$("#mf-next"); if(o) o.textContent=`رقم جديد تلقائياً: #${n}`; }).catch(()=>{});
   if(edit){
-    numInfo(edit.num).then(i=>{ const e=$("#mf-acc"); if(e) e.textContent=!i?"غير معروف":i.state==="active"?"مفعّل ✅":i.state==="reset"?"بانتظار إعادة التفعيل":"غير مفعّل بعد"; });
+    numInfo(edit.num).then(i=>{ const e=$("#mf-acc"); if(e) e.innerHTML=!i?'<span class="badge">غير معروف</span>':i.state==="active"?'<span class="badge ok">مفعّل</span>':i.state==="reset"?'<span class="badge wait">بانتظار إعادة التفعيل</span>':'<span class="badge no">غير مفعّل</span>'; });
     $("#mf-reset").onclick=()=>resetAccount(edit);
   }
   $("#mf-save").onclick=async()=>{
@@ -1818,7 +1825,7 @@ function memberForm(edit, list=[]){
         audit("تعديل عضو",`${edit.num} ${data.name}`); toast("تم الحفظ"); return go("lead","members");
       }
       const num=await createMember(data, $("#mf-num").value||null); audit("إضافة عضو",`${num} ${data.name}`);
-      $("#main").innerHTML=`<div class="card" style="text-align:center"><h3>تمت الإضافة ✅</h3><div class="big" style="color:var(--red)" dir="ltr">#${num}</div><p>يفعّل العضو حسابه برقم العضوية وهاتفه وتاريخ ميلاده ورقمه الوطني.</p><button class="btn" onclick="window.__go('lead','members')">رجوع</button></div>`;
+      $("#main").innerHTML=`<div class="card" style="text-align:center"><h3>تمت الإضافة</h3><div class="big" style="color:var(--red)" dir="ltr">#${num}</div><p>يفعّل العضو حسابه برقم العضوية وهاتفه وتاريخ ميلاده ورقمه الوطني.</p><button class="btn" onclick="window.__go('lead','members')">رجوع</button></div>`;
     }catch(e){ $("#mf-save").disabled=false; toast("تعذّر الحفظ: "+e.message); }
   };
 }
@@ -1836,8 +1843,8 @@ async function resetAccount(m){
     b.set(doc(db,"numbers",m.num),{state:"reset",gen:(info?.gen||0)+1,keepRoles:has("admin")?roles:[],keepRaht:has("admin")?fr:"",at:serverTimestamp()});
     b.set(doc(db,"activations",await activationKey(m.num,m.phone,m.dob,m.nationalId)),{number:m.num,name:m.name});
     await b.commit(); audit("إعادة تعيين حساب",`${m.num} ${m.name}`);
-    const e=$("#mf-acc"); if(e) e.textContent="بانتظار إعادة التفعيل";
-    toast("تمت إعادة التعيين. بلّغ العضو يفعّل حسابه من جديد");
+    
+    const ea=$("#mf-acc"); if(ea) ea.innerHTML='<span class="badge wait">بانتظار إعادة التفعيل</span>'; toast("تمت إعادة التعيين. بلّغ العضو يفعّل حسابه من جديد");
   }catch(e){ toast("تعذّرت إعادة التعيين: "+e.message); }
 }
 // ---------- الرسوم البيانية (لون واحد للمقدار، وألوان الحالات للتوزيع) ----------
@@ -1918,7 +1925,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220000529";
+const BUILD="20261220001428";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
