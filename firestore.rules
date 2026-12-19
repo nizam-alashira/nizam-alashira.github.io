@@ -1,0 +1,131 @@
+rules_version = '2';
+// قواعد حماية قاعدة بيانات نظام العشيرة
+// تُلصق في Firebase Console ← Firestore Database ← Rules
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ---------- أدوات ----------
+    function signedIn() { return request.auth != null; }
+    function userDoc() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    function hasUser() { return signedIn() && exists(userDoc()); }
+    function me() { return get(userDoc()).data; }
+    function myNum() { return me().memberNumber; }
+    function roles() { return me().roles; }
+    // admin يملك كل الأدوار
+    function role(r) { return hasUser() && (r in roles() || 'admin' in roles()); }
+    function staff() {
+      return hasUser() && roles().hasAny(['admin','attendance','finance','secretary','media','training']);
+    }
+    function follower() { return hasUser() && 'follower' in roles(); }
+    function anyRole() { return staff() || follower(); }
+    function settings() { return get(/databases/$(db)/documents/settings/main).data; }
+    function emailFor(num) { return 'm' + num + '@wefaq-rovers.app'; }
+
+    // ---------- الإعدادات ----------
+    match /settings/{id} {
+      allow read: if hasUser();
+      allow write: if role('admin');
+    }
+
+    // عدّاد أرقام العضوية
+    match /meta/{id} {
+      allow read: if anyRole();
+      allow write: if role('secretary');
+    }
+
+    // ---------- الأعضاء ----------
+    match /members/{num} {
+      allow get: if hasUser() && (myNum() == num || staff()
+                    || (follower() && resource.data.raht == me().followRaht));
+      allow list: if staff() || (follower() && resource.data.raht == me().followRaht);
+      allow write: if role('secretary');
+    }
+
+    // ---------- الحسابات والأدوار ----------
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || role('admin'));
+      allow list: if role('admin');
+      // التفعيل: العضو ينشئ حسابه بلا أدوار، ويجب أن يطابق مفتاح التفعيل رقمه
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['memberNumber','name','roles','key','createdAt'])
+        && request.resource.data.roles == []
+        && exists(/databases/$(db)/documents/activations/$(request.resource.data.key))
+        && get(/databases/$(db)/documents/activations/$(request.resource.data.key)).data.number
+             == request.resource.data.memberNumber
+        && request.auth.token.email == emailFor(request.resource.data.memberNumber);
+      allow update, delete: if role('admin');
+    }
+
+    // مفاتيح التفعيل: تُقرأ بالمفتاح فقط (بصمة رقم العضوية والهاتف وتاريخ الميلاد)
+    match /activations/{key} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if role('secretary');
+    }
+
+    // ---------- الانتساب ----------
+    match /applications/{id} {
+      allow create: if request.resource.data.status == 'pending'
+        && request.resource.data.name is string && request.resource.data.name.size() > 2
+        && request.resource.data.name.size() < 80
+        && request.resource.data.keys().hasOnly(['name','phone','dob','university','major',
+             'studyYear','city','skill1','skill2','statusKey','status','createdAt']);
+      allow read, update, delete: if role('secretary');
+    }
+    match /applicationStatus/{key} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if role('secretary');
+    }
+
+    // ---------- الحضور ----------
+    match /attendance/{month} {
+      allow read: if hasUser();
+      allow write: if role('attendance');
+      match /records/{num} {
+        allow get: if hasUser() && (myNum() == num || anyRole());
+        allow list: if anyRole();
+        allow write: if role('attendance');
+      }
+    }
+
+    // ---------- المالية ----------
+    match /payments/{id} {
+      allow read: if role('finance') || follower()
+                  || (hasUser() && resource.data.num == myNum());
+      allow write: if role('finance');
+    }
+    match /fund/{id} {
+      allow read: if role('finance') || (hasUser() && settings().fundPublic == true);
+      allow write: if role('finance');
+    }
+
+    // ---------- الإعلانات والخطة ----------
+    match /announcements/{id} {
+      allow read: if hasUser();
+      allow write: if role('media');
+    }
+    match /plan/{id} {
+      allow read: if hasUser();
+      allow write: if role('training');
+    }
+    match /public/{id} {
+      allow read: if hasUser();
+      allow write: if anyRole();
+    }
+
+    // ---------- الملاحظات ----------
+    match /notes/{id} {
+      allow read: if anyRole()
+        || (hasUser() && resource.data.num == myNum() && resource.data.visibility == 'member');
+      allow create: if anyRole() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if role('admin') || (anyRole() && resource.data.by == request.auth.uid);
+    }
+
+    // ---------- سجل العمليات ----------
+    match /audit/{id} {
+      allow create: if anyRole() && request.resource.data.by == request.auth.uid;
+      allow read: if role('admin');
+    }
+  }
+}
