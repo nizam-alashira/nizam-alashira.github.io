@@ -148,7 +148,16 @@ td{overflow-wrap:anywhere}
 .empty{text-align:center;color:var(--mut);padding:24px 0}
 .rh-title{background:var(--redb);color:var(--red);border-radius:10px;padding:6px 12px;font-weight:700;margin:14px 0 4px}
 .mrow{padding:10px 0;border-bottom:1px solid var(--line)}
-.mrow .nm{font-weight:700;margin-bottom:6px;overflow-wrap:anywhere}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sess{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.sess:empty{display:none}
+.sess>div{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+.sess span{display:block;font-size:12px}.sess b{font-size:17px}
+.tm{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+.tm svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.scanok{margin-top:12px;border-radius:14px;padding:14px;background:var(--okb);color:var(--ok);display:flex;flex-direction:column;gap:2px;text-align:center}
+.scanok b{font-size:18px}.scanok.late{background:var(--warnb);color:var(--warn)}
+.mrow .nm{font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;min-width:0}
 .pw{position:relative}
 .pw input{padding-inline-end:48px}
 .pw .eye{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:10px}
@@ -313,7 +322,7 @@ const DEFAULT_SETTINGS = {
   rahts: ["رهط 1","رهط 2","رهط 3","رهط 4","رهط 5"],
   thresholds: { excellent:1, committed:0.8, follow:0.6, warn:0.5 },
   alerts: { absent:3, late:3, early:2 },
-  defaultStart: "17:00", fundPublic: false
+  defaultStart: "17:00", defaultEnd: "19:00", grace: 10, fundPublic: false
 };
 
 // ================= حالة =================
@@ -503,6 +512,8 @@ const ICONS = {
   roles: I('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
   settings: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'),
   audit: I('<path d="M5 6h14M5 12h14M5 18h9"/>'),
+  scan: I('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>'),
+  clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
   globe: I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
   look: I('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>'),
@@ -602,10 +613,10 @@ async function viewAccount(){
 }
 
 // سجل حضور عضو واحد لكل الأشهر
-async function myRecords(num){
+async function myRecords(num, times){ /* times[m] = {time, leave} */
   const r={};
   await Promise.all(Array.from({length:12},(_,i)=>i+1).map(async m=>{
-    try{ const d=await getDoc(doc(db,"attendance",monthKey(m),"records",num)); if(d.exists()) r[m]=d.data().status; }catch(e){}
+    try{ const d=await getDoc(doc(db,"attendance",monthKey(m),"records",num)); if(d.exists()){ r[m]=d.data().status; if(times) times[m]={time:d.data().time||"",leave:d.data().leave||""}; } }catch(e){}
   }));
   return r;
 }
@@ -678,11 +689,11 @@ async function renderHonor(){
 // ================= سجلي =================
 async function viewRecord(){
   const num=S.profile.memberNumber;
-  const [recs,pays]=await Promise.all([myRecords(num),myPayments(num)]);
+  const tms={}; const [recs,pays]=await Promise.all([myRecords(num,tms),myPayments(num)]);
   const types=S.settings.monthTypes;
   $("#main").innerHTML=`<h2 class="sec">سجلي الشهري</h2>
-  <div class="card"><div class="tbl-wrap"><table><tr><th>الشهر</th><th>النوع</th><th>الحضور</th></tr>
-  ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(types[i]==="توقف"?"توقف":"—");return `<tr><td>${mn} (${i+1})</td><td>${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td></tr>`}).join("")}
+  <div class="card"><div class="tbl-wrap"><table><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
+  ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(types[i]==="توقف"?"توقف":"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn} (${i+1})</td><td>${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
   </table></div></div>
   <div class="card"><h3>دفعاتي</h3>${pays.length?`<table><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th></tr>${pays.sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(p=>`<tr><td>${esc(p.date)}</td><td>${fmtMoney(p.amount)}</td><td>${esc(p.note||"")}</td></tr>`).join("")}</table>`:'<p class="muted">لا دفعات مسجلة.</p>'}</div>`;
 }
@@ -734,56 +745,93 @@ function groupByRaht(list){
 const LEAD = {
 // ---------- الحضور ----------
 async attendance(){
-  const m=new Date().getMonth()+1;
-  $("#main").innerHTML=`${backBtn()}<h2 class="sec">الحضور والغياب</h2>
-  <div class="card"><div><label for="at-m" style="margin-top:0">الشهر</label><select id="at-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${x} (${i+1}) – ${S.settings.monthTypes[i]}</option>`).join("")}</select></div>
-  <div class="row"><div><label for="at-d">تاريخ اللقاء</label><input id="at-d" type="date"></div><div><label for="at-t">وقت البداية</label><input id="at-t" type="time"></div></div>
-  <button class="btn block soft" id="at-save">حفظ التاريخ والوقت</button></div>
-  <div class="card"><button class="btn block" id="at-scan">📷 مسح بطاقة QR</button><div id="reader" class="hidden" style="margin-top:10px"></div><div id="at-last"></div></div>
+  const now=new Date(); const m=now.getMonth()+1;
+  const hhmmNow=()=>new Date().toTimeString().slice(0,5);
+  const addMin=(t,n)=>{const [h,mi]=t.split(":").map(Number);const x=h*60+mi+n;return String(Math.floor(x/60)%24).padStart(2,"0")+":"+String(x%60).padStart(2,"0");};
+  $("#main").innerHTML=`
+  <div class="card"><h3>جلسة اللقاء</h3>
+    <label for="at-m" style="margin-top:0">الشهر</label><select id="at-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${x} (${i+1}) – ${S.settings.monthTypes[i]}</option>`).join("")}</select>
+    <label for="at-d">تاريخ اللقاء</label><input id="at-d" type="date">
+    <div class="row"><div><label for="at-t">وقت البداية</label><input id="at-t" type="time"></div><div><label for="at-e">وقت النهاية</label><input id="at-e" type="time"></div></div>
+    <label for="at-g">مهلة التأخير (دقائق)</label><input id="at-g" type="number" min="0" max="60" inputmode="numeric">
+    <div class="sess" id="at-sess"></div>
+    <label style="margin-top:16px">نوع المسح</label>
+    <div class="seg two" id="at-mode"><button data-md="in" class="on">مسح الحضور</button><button data-md="out">مسح المغادرة</button></div>
+    <button class="btn block" id="at-scan">${ICONS.scan} بدء المسح</button>
+    <div id="reader" class="hidden" style="margin-top:12px"></div><div id="at-last"></div></div>
   <div class="card"><div class="between"><h3 style="margin:0">قائمة الأعضاء</h3><span class="muted" id="at-count"></span></div><div id="at-list"></div></div>`;
   let members=(await allMembers()).filter(x=>!INACTIVE.has(x.status)); let recs={}; let meta={};
+  const cutoff=()=>addMin($("#at-t").value||S.settings.defaultStart, Math.max(0,+$("#at-g").value||0));
+  let mode="in";
+  const sess=()=>{ const st=$("#at-t").value, en=$("#at-e").value;
+    $("#at-sess").innerHTML = st ? `<div><span class="muted">البداية</span><b dir="ltr">${st}</b></div><div><span class="muted">متأخر بعد</span><b dir="ltr">${cutoff()}</b></div><div><span class="muted">النهاية</span><b dir="ltr">${en||"—"}</b></div>` : ""; };
+  $("#at-mode").querySelectorAll("button").forEach(b=>b.onclick=()=>{ mode=b.dataset.md; $("#at-mode").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
   const load=async()=>{
     const mm=+$("#at-m").value; const md=await getDoc(doc(db,"attendance",monthKey(mm)));
-    meta=md.exists()?md.data():{}; $("#at-d").value=meta.date||""; $("#at-t").value=meta.start||S.settings.defaultStart;
-    recs=await monthRecords(mm); draw();
+    meta=md.exists()?md.data():{};
+    const isThisMonth = mm===m && S.settings.year===now.getFullYear();
+    $("#at-d").value=meta.date||(isThisMonth?today():""); $("#at-t").value=meta.start||S.settings.defaultStart; $("#at-e").value=meta.end||S.settings.defaultEnd||"";
+    $("#at-g").value=meta.grace ?? (S.settings.grace ?? 10);
+    recs=await monthRecords(mm); draw(); sess();
   };
   const draw=()=>{
     const g=groupByRaht(members); const done=members.filter(x=>recs[x.num]).length;
     $("#at-count").textContent=`سُجّل ${done} من ${members.length}`;
-    $("#at-list").innerHTML=Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="rh-title">${esc(r)}</div>`+l.map(x=>`
-      <div class="mrow"><div class="nm">${esc(x.name)} <span class="muted" dir="ltr">#${x.num}</span></div>
-      <div class="seg">${STATUSES.map(s=>`<button data-n="${x.num}" data-s="${s}" class="${recs[x.num]?.status===s?"on":""}">${s}</button>`).join("")}</div></div>`).join("")).join("");
-    $("#at-list").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>setStatus(b.dataset.n,b.dataset.s));
+    $("#at-list").innerHTML=Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="rh-title">${esc(r)}</div>`+l.map(x=>{const rc=recs[x.num]||{};
+      return `<div class="mrow"><div class="between"><div class="nm">${esc(x.name)} <span class="muted" dir="ltr">#${x.num}</span></div>${rc.time?`<span class="tm" title="وقت الحضور">${ICONS.clock}<span dir="ltr">${rc.time}</span>${rc.leave?` → <span dir="ltr">${rc.leave}</span>`:""}</span>`:""}</div>
+      <div class="seg">${STATUSES.map(s=>`<button data-n="${x.num}" data-s="${s}" class="${rc.status===s?"on":""}">${s}</button>`).join("")}</div></div>`}).join("")).join("");
+    $("#at-list").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>setStatus(b.dataset.n,b.dataset.s,true));
   };
-  const setStatus=async(num,status,time=null)=>{
+  const saveSession=async()=>{
+    const mm=+$("#at-m").value, d=$("#at-d").value, st=$("#at-t").value, en=$("#at-e").value;
+    if(!d||!st||!en){ toast("حدّد تاريخ اللقاء ووقت البداية والنهاية أولاً"); return false; }
+    if(en<=st){ toast("وقت النهاية يجب أن يكون بعد البداية"); return false; }
+    if(+d.slice(5,7)!==mm && !(S.settings.monthTypes[mm-1]==="مؤتمر" && +d.slice(5,7)===11)){ toast("التاريخ ليس في هذا الشهر"); return false; }
+    await setDoc(doc(db,"attendance",monthKey(mm)),{date:d,start:st,end:en,grace:Math.max(0,+$("#at-g").value||0),type:S.settings.monthTypes[mm-1]},{merge:true});
+    return true;
+  };
+  // manual=true: من الأزرار؛ يُسجَّل وقت الحضور (أو المغادرة) تلقائياً إن كان اللقاء اليوم
+  const setStatus=async(num,status,manual=false,time=null,leave=null)=>{
     const mm=+$("#at-m").value;
     if(S.settings.monthTypes[mm-1]==="توقف") return toast("شهر توقف: لا يُسجّل فيه حضور");
-    const rec={status,by:S.user.uid,at:serverTimestamp()}; if(time) rec.time=time;
+    const prev=recs[num]||{}; const live=$("#at-d").value===today();
+    const rec={status,by:S.user.uid,at:serverTimestamp()};
+    if(time) rec.time=time;
+    else if(manual && live && (status==="حاضر"||status==="متأخر")) rec.time=prev.time||hhmmNow();
+    else if(prev.time && COUNTS.has(status)) rec.time=prev.time;
+    if(leave) rec.leave=leave;
+    else if(status==="مغادرة مبكرة"){ if(live) rec.leave=hhmmNow(); }
+    else if(prev.leave && COUNTS.has(status)) rec.leave=prev.leave;
+    if(status==="مغادرة مبكرة" && prev.time) rec.time=prev.time;
     await setDoc(doc(db,"attendance",monthKey(mm),"records",num),rec);
-    recs[num]={status,time}; draw(); audit("حضور",`${num} ${monthKey(mm)} ${status}`);
+    recs[num]={status,time:rec.time,leave:rec.leave}; draw(); audit("حضور",`${num} ${monthKey(mm)} ${status}${rec.time?" "+rec.time:""}`);
   };
-  $("#at-m").onchange=load;
-  $("#at-save").onclick=async()=>{
-    const mm=+$("#at-m").value, d=$("#at-d").value;
-    if(d && +d.slice(5,7)!==mm && !(S.settings.monthTypes[mm-1]==="مؤتمر" && +d.slice(5,7)===11)) return toast("التاريخ ليس في هذا الشهر");
-    await setDoc(doc(db,"attendance",monthKey(mm)),{date:d,start:$("#at-t").value,type:S.settings.monthTypes[mm-1]},{merge:true}); toast("تم الحفظ");
-  };
+  $("#at-m").onchange=load; ["#at-t","#at-e","#at-g","#at-d"].forEach(x=>$(x).addEventListener("input",sess));
   let scanner=null;
+  const stop=async()=>{ if(scanner){ await scanner.stop().catch(()=>{}); scanner=null; } $("#reader").classList.add("hidden"); $("#at-scan").innerHTML=`${ICONS.scan} بدء المسح`; };
   $("#at-scan").onclick=async()=>{
-    const r=$("#reader");
-    if(scanner){ await scanner.stop().catch(()=>{}); scanner=null; r.classList.add("hidden"); $("#at-scan").textContent="📷 مسح بطاقة QR"; return; }
-    r.classList.remove("hidden"); $("#at-scan").textContent="إيقاف المسح";
+    if(scanner) return stop();
+    if(!await saveSession()) return;
+    $("#reader").classList.remove("hidden"); $("#at-scan").innerHTML="إيقاف المسح";
     scanner=new Html5Qrcode("reader"); let lastCode="", lastAt=0;
     await scanner.start({facingMode:"environment"},{fps:10,qrbox:220},async txt=>{
-      if(!txt.startsWith("NZ:")) return; const num=pad4(txt.slice(3)); const now=Date.now();
-      if(num===lastCode && now-lastAt<4000) return; lastCode=num; lastAt=now;
+      if(!txt.startsWith("NZ:")) return; const num=pad4(txt.slice(3)); const t0=Date.now();
+      if(num===lastCode && t0-lastAt<4000) return; lastCode=num; lastAt=t0;
       const mem=members.find(x=>x.num===num); if(!mem){ $("#at-last").innerHTML=`<p class="msg err">#${num} غير موجود في القائمة</p>`; return; }
-      const start=$("#at-t").value||S.settings.defaultStart; const d=new Date(); const hhmm=d.toTimeString().slice(0,5);
-      const st = hhmm>start ? "متأخر" : "حاضر";
-      await setStatus(num,st,hhmm);
-      $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · ${st} (${hhmm})</p>`;
-      if(navigator.vibrate) navigator.vibrate(80);
-    }).catch(e=>{ $("#at-last").innerHTML=`<p class="msg err">تعذّر فتح الكاميرا: ${esc(e)}</p>`; });
+      if(mode==="out"){
+        const rc=recs[num]; if(!rc||!COUNTS.has(rc.status)){ $("#at-last").innerHTML=`<p class="msg err">${esc(mem.name)}: لم يُسجَّل حضوره بعد</p>`; return; }
+        if(rc.leave){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · غادر <span dir="ltr">${rc.leave}</span> · مسجّل مسبقاً</p>`; return; }
+        const hhmm=hhmmNow(); const early=hhmm<$("#at-e").value;
+        await setStatus(num, early?"مغادرة مبكرة":rc.status, false, rc.time||null, hhmm);
+        $("#at-last").innerHTML=`<div class="scanok ${early?"late":""}"><b>${esc(mem.name)}</b><span>${early?"مغادرة مبكرة":"غادر في الموعد"} · <span dir="ltr">${hhmm}</span></span></div>`;
+        if(navigator.vibrate) navigator.vibrate(early?[60,60,60]:80); return;
+      }
+      if(recs[num]?.time){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · ${esc(recs[num].status)} (<span dir="ltr">${recs[num].time}</span>) · مسجّل مسبقاً</p>`; return; }
+      const hhmm=hhmmNow(); const st = hhmm>cutoff() ? "متأخر" : "حاضر";
+      await setStatus(num,st,false,hhmm);
+      $("#at-last").innerHTML=`<div class="scanok ${st==="متأخر"?"late":""}"><b>${esc(mem.name)}</b><span>${st} · <span dir="ltr">${hhmm}</span></span></div>`;
+      if(navigator.vibrate) navigator.vibrate(st==="متأخر"?[60,60,60]:80);
+    }).catch(e=>{ stop(); $("#at-last").innerHTML=`<p class="msg err">تعذّر فتح الكاميرا: ${esc(e)}</p>`; });
   };
   await load();
 },
@@ -977,7 +1025,9 @@ async settings(){
   const st=S.settings;
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">الإعدادات</h2>
   <div class="card"><div class="row wrap"><div><label for="se-y">السنة</label><input id="se-y" type="number" value="${st.year}"></div><div><label for="se-f">الرسوم الشهرية</label><input id="se-f" type="number" step="0.5" value="${st.monthlyFee}"></div></div>
-  <label for="se-s">وقت البداية الافتراضي (بعده يُحسب تأخير)</label><input id="se-s" type="time" value="${st.defaultStart}">
+  <div class="row wrap"><div><label for="se-s">وقت البداية الافتراضي</label><input id="se-s" type="time" value="${st.defaultStart}"></div>
+  <div><label for="se-e">وقت النهاية الافتراضي</label><input id="se-e" type="time" value="${st.defaultEnd||"19:00"}"></div>
+  <div><label for="se-g">مهلة التأخير (دقائق)</label><input id="se-g" type="number" min="0" max="60" value="${st.grace??10}"></div></div>
   <label class="chk"><input type="checkbox" id="se-fp" ${st.fundPublic?"checked":""}> الأعضاء يرون رصيد صندوق العشيرة</label></div>
   <div class="card"><h3>الرهوط</h3>${st.rahts.map((r,i)=>`<input data-rh="${i}" value="${esc(r)}" style="margin-bottom:6px">`).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>${MONTHS.map((m,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${["لقاء","نشاط","مؤتمر","توقف"].map(t=>`<option ${st.monthTypes[i]===t?"selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
@@ -988,7 +1038,7 @@ async settings(){
   <button class="btn block" id="se-save">حفظ الإعدادات</button>`;
   $("#se-addr").onclick=()=>{st.rahts=[...document.querySelectorAll("[data-rh]")].map(i=>i.value);st.rahts.push("رهط جديد");LEAD.settings();};
   $("#se-save").onclick=async()=>{
-    const ns={year:+$("#se-y").value,monthlyFee:+$("#se-f").value,defaultStart:$("#se-s").value,fundPublic:$("#se-fp").checked,
+    const ns={year:+$("#se-y").value,monthlyFee:+$("#se-f").value,defaultStart:$("#se-s").value,defaultEnd:$("#se-e").value,grace:Math.max(0,+$("#se-g").value||0),fundPublic:$("#se-fp").checked,
       rahts:[...document.querySelectorAll("[data-rh]")].map(i=>i.value.trim()).filter(Boolean),
       monthTypes:[...document.querySelectorAll("[data-mt]")].map(s=>s.value),
       thresholds:Object.fromEntries([...document.querySelectorAll("[data-th]")].map(i=>[i.dataset.th,+i.value])),

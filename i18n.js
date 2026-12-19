@@ -75,6 +75,12 @@ const EN = {
   "تاريخ اللقاء": "Meeting date", "وقت البداية": "Start time", "حفظ التاريخ والوقت": "Save date and time", "📷 مسح بطاقة QR": "📷 Scan QR card",
   "إيقاف المسح": "Stop scanning", "قائمة الأعضاء": "Members", "شهر توقف: لا يُسجّل فيه حضور": "Break month: no attendance is recorded",
   "التاريخ ليس في هذا الشهر": "The date isn't in this month",
+  "جلسة اللقاء": "Meeting session", "وقت النهاية": "End time", "مهلة التأخير (دقائق)": "Late grace (minutes)", "البداية": "Start",
+  "متأخر بعد": "Late after", "النهاية": "End", "نوع المسح": "Scan type", "مسح الحضور": "Check-in", "مسح المغادرة": "Check-out",
+  "بدء المسح": "Start scanning", "وقت الحضور": "Arrival time", "مسجّل مسبقاً": "already recorded", "غادر في الموعد": "Left on time",
+  "لم يُسجَّل حضوره بعد": "hasn't checked in yet", "حدّد تاريخ اللقاء ووقت البداية والنهاية أولاً": "Set the meeting date, start and end time first",
+  "وقت النهاية يجب أن يكون بعد البداية": "End time must be after the start", "وقت البداية الافتراضي": "Default start time",
+  "وقت النهاية الافتراضي": "Default end time", "الوقت": "Time",
   // الرسوم والصندوق
   "المحصّل": "Collected", "تسجيل دفعة": "Record a payment", "العضو": "Member", "المبلغ (دينار)": "Amount (JOD)",
   "مثال: رسوم سنوية كاملة": "e.g. full annual fee", "حفظ الدفعة": "Save payment", "حالة الأعضاء": "Members' status", "المدفوع": "Paid",
@@ -143,6 +149,7 @@ const PAT = [
   [/^الأعضاء \((\d+)\)$/, m => `Members (${m[1]})`],
   [/^رسوم الأعضاء (\d{4})$/, m => `Member fees ${m[1]}`],
   [/^تعذّر (التحميل|الحفظ|الإرسال|التفعيل|التغيير|فتح الكاميرا): (.+)$/, m => `${{"التحميل":"Couldn't load","الحفظ":"Couldn't save","الإرسال":"Couldn't send","التفعيل":"Couldn't activate","التغيير":"Couldn't change","فتح الكاميرا":"Couldn't open the camera"}[m[1]]}: ${m[2]}`],
+  [/^غادر (\d\d:\d\d)$/, m => `Left ${m[1]}`],
   [/^– (.+)$/, m => `– ${core(m[1]) || m[1]}`],
   [/^· (.+)$/, m => { const r = core(m[1]); return r == null ? null : `· ${r}`; }]
 ];
