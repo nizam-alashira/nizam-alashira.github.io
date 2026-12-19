@@ -1,0 +1,204 @@
+// الترجمة إلى الإنجليزية: قاموس للنصوص الثابتة + أنماط للنصوص التي فيها أرقام.
+// تُترجم الصفحة تلقائياً عند كل تغيير، وتبقى بيانات الأعضاء (الأسماء والإعلانات والملاحظات) كما كُتبت.
+export const LANG = (() => { try { return localStorage.getItem("nz_lang") || "ar"; } catch (e) { return "ar"; } })();
+
+const MONTHS = { "يناير": "January", "فبراير": "February", "مارس": "March", "أبريل": "April", "مايو": "May", "يونيو": "June",
+  "يوليو": "July", "أغسطس": "August", "سبتمبر": "September", "أكتوبر": "October", "نوفمبر": "November", "ديسمبر": "December" };
+
+const EN = {
+  ...MONTHS,
+  // عام
+  "نظام العشيرة": "Nizam Al-Ashira", "عشيرة الجوالة · مجموعة الوفاق الكشفية": "Rover Crew · Al-Wefaq Scout Group",
+  "عشيرة الجوالة": "Rover Crew", "مجموعة الوفاق الكشفية": "Al-Wefaq Scout Group",
+  "تصميم وتطوير عارف اللبدي": "Designed & built by Aref Al-Labadi", "© 2026 نظام العشيرة": "© 2026 Nizam Al-Ashira", "ع": "A",
+  "جارٍ التحميل…": "Loading…", "رجوع": "Back", "إلغاء": "Cancel", "تأكيد": "Confirm", "حذف": "Delete", "رفض": "Reject",
+  "تم الحفظ": "Saved", "تم التحديث": "Updated", "تم النشر": "Posted", "حسابك": "Your account", "اللغة": "Language",
+  "إظهار كلمة السر": "Show password", "إخفاء كلمة السر": "Hide password", "(اختياري)": "(optional)",
+  // الدخول والتفعيل والانتساب
+  "تسجيل الدخول": "Sign in", "رقم العضوية": "Membership no.", "كلمة السر": "Password", "دخول": "Sign in",
+  "أول مرة تدخل؟": "First time here?", "فعّل حسابك": "Activate your account", "لست عضواً بعد؟": "Not a member yet?",
+  "طلب انتساب": "Apply to join", "متابعة طلبي": "Track application", "→ الرجوع لتسجيل الدخول": "← Back to sign in",
+  "تفعيل حسابي": "Activate my account",
+  "للأعضاء المسجلين في سجل العشيرة. أدخل بياناتك كما هي في السجل.": "For members already in the crew register. Enter your details exactly as registered.",
+  "رقم الهاتف": "Phone number", "تاريخ الميلاد": "Date of birth", "الرقم الوطني": "National ID", "كلمة سر جديدة": "New password",
+  "تأكيد كلمة السر": "Confirm password", "تفعيل": "Activate", "10 أرقام": "10 digits", "مثال: 0030": "e.g. 0030",
+  "8 أحرف أو أكثر": "8+ characters", "حرف كبير A-Z": "Uppercase A-Z", "حرف صغير a-z": "Lowercase a-z", "رمز خاص !@#$": "Symbol !@#$",
+  "طلب انتساب للعشيرة": "Apply to join the crew", "الحقول المعلّمة بـ": "Fields marked", "إجبارية.": "are required.",
+  "الاسم الرباعي": "Full name", "الجامعة": "University", "التخصص": "Major", "السنة الدراسية": "Study year", "مكان السكن": "City",
+  "المهارة الأساسية": "Main skill", "مهارة إضافية": "Extra skill", "إرسال الطلب": "Submit application",
+  "الأولى": "1st year", "الثانية": "2nd year", "الثالثة": "3rd year", "الرابعة": "4th year", "الخامسة": "5th year", "خريج": "Graduate",
+  "متابعة طلب الانتساب": "Application status", "عرض حالة الطلب": "Check status",
+  "أدخل رقم العضوية وكلمة السر": "Enter your membership no. and password",
+  "رقم العضوية أو كلمة السر غير صحيحة. إذا كانت أول مرة، فعّل حسابك أولاً.": "Wrong membership no. or password. If this is your first time, activate your account first.",
+  "أكمل كل الحقول": "Fill in all fields", "تأكد من الرقم الوطني": "Check the national ID",
+  "كلمة السر لا تحقق الشروط المطلوبة": "The password doesn't meet the requirements", "كلمتا السر غير متطابقتين": "Passwords don't match",
+  "البيانات لا تطابق سجل العشيرة. تأكد من رقم العضوية ورقم الهاتف وتاريخ الميلاد والرقم الوطني، أو راجع أمين السر.": "These details don't match the crew register. Check your membership no., phone, date of birth and national ID, or contact the secretary.",
+  "هذا الحساب مفعّل مسبقاً. سجّل الدخول، أو اطلب من أمين السر إعادة تعيين كلمة السر.": "This account is already active. Sign in, or ask the secretary to reset the password.",
+  "أكمل الحقول الإجبارية: الاسم (ثلاثي على الأقل)، الرقم الوطني، الهاتف، تاريخ الميلاد": "Complete the required fields: full name (at least three parts), national ID, phone, date of birth",
+  "تم إرسال طلبك ✅ تابع حالته من «متابعة طلبي» برقمك الوطني وتاريخ ميلادك.": "Application sent ✅ Track it from “Track my application” with your national ID and date of birth.",
+  "أدخل الرقم الوطني وتاريخ الميلاد": "Enter your national ID and date of birth",
+  "طلبك قيد المراجعة، أو البيانات غير مطابقة لطلب مُرسل.": "Your application is under review, or the details don't match a submitted application.",
+  "تم قبول انتسابك 🎉 رقم عضويتك:": "You're accepted 🎉 Your membership no.:",
+  "فعّل حسابك الآن من «أول مرة؟ فعّل حسابك».": "Now activate your account from “Activate your account”.",
+  "نعتذر، لم يُقبل الطلب حالياً. للتفاصيل تواصل مع أمين السر.": "Sorry, the application wasn't accepted for now. Contact the secretary for details.",
+  // التبويبات والعناوين
+  "بطاقتي": "My card", "سجلي": "My record", "الإعلانات": "Announcements", "القيادة": "Leadership", "حسابي": "My account",
+  "نشر إعلان": "New announcement", "خطة العشيرة": "Crew plan", "تعديل عضو": "Edit member", "إضافة عضو": "Add member",
+  // بطاقتي
+  "اعرض هذا الرمز على قائد الحضور": "Show this code to the attendance leader",
+  "متميز": "Excellent", "ملتزم": "Committed", "يحتاج متابعة": "Needs follow-up", "تنبيه": "Warning", "إنذار": "Final warning",
+  "التزام اللقاءات": "Meeting attendance", "المشاركة في الأنشطة": "Activity participation", "غياب": "Absences", "تأخير": "Late arrivals",
+  "نواقصي": "My shortfalls", "لا تنبيهات عليك. استمر 👏": "No warnings. Keep it up 👏", "الرسوم المتبقية": "Fees due",
+  "اللقاء القادم": "Next meeting", "التكليف:": "Assignment:", "ملاحظات القيادة لك": "Notes from the leadership", "🏅 لوحة الشرف": "🏅 Honor board",
+  "غياب متكرر": "Repeated absence", "تأخير متكرر": "Repeated lateness", "مغادرة متكررة": "Repeated early leave",
+  "غياب عن المؤتمر بدون عذر": "Missed the conference without excuse",
+  // سجلي
+  "سجلي الشهري": "Monthly record", "الشهر": "Month", "النوع": "Type", "الحضور": "Attendance",
+  "لقاء": "Meeting", "نشاط": "Activity", "مؤتمر": "Conference", "توقف": "Break", "تطوع": "Volunteering", "دورة تأهيلية": "Training course",
+  "حاضر": "Present", "متأخر": "Late", "مغادرة مبكرة": "Left early", "غائب بعذر": "Excused", "غائب": "Absent", "لم يُمسح": "Not scanned",
+  "دفعاتي": "My payments", "التاريخ": "Date", "المبلغ": "Amount", "ملاحظة": "Note", "لا دفعات مسجلة.": "No payments recorded.",
+  // الإعلانات
+  "لا إعلانات بعد.": "No announcements yet.", "للعشيرة": "Whole crew",
+  // القيادة والأدوار
+  "مدير النظام": "System admin", "قائد الحضور والغياب": "Attendance leader", "قائد المالية": "Finance leader", "أمين السر": "Secretary",
+  "قائد الإعلام": "Media leader", "قائد التطوير والتدريب": "Training leader", "الرائد الأكبر": "Senior rover leader", "رائد رهط": "Patrol leader",
+  "كل الصلاحيات": "Full access", "تسجيل الحضور": "Records attendance", "الرسوم والصندوق": "Fees and fund", "الانتساب والأعضاء": "Applications and members",
+  "الخطة واللقاءات": "Plan and meetings", "متابعة كل الرهوط ورواد الرهوط": "Oversees all patrols and patrol leaders", "متابعة أفراد رهطه": "Follows his patrol",
+  "الحضور والغياب": "Attendance", "مسح البطاقات وتسجيل الحالات": "Scan cards and record status", "رسوم الأعضاء": "Member fees",
+  "تسجيل الدفعات والمتبقي": "Payments and balances", "صندوق العشيرة": "Crew fund", "الوارد والصادر والرصيد": "Income, expenses and balance",
+  "طلبات الانتساب": "Applications", "مراجعة واعتماد": "Review and approve", "الأعضاء": "Members", "البيانات وحالة العضوية": "Details and status",
+  "نشر إعلان جديد": "Post an announcement", "الخطة": "Plan", "اللقاءات والتكاليف": "Meetings and assignments", "المتابعة": "Follow-up",
+  "التزام الأعضاء والتنبيهات": "Commitment and warnings", "الملاحظات": "Notes", "ملاحظة على عضو": "Note on a member", "الأدوار": "Roles",
+  "توزيع الصلاحيات": "Assign permissions", "الإعدادات": "Settings", "السنة والرسوم والرهوط": "Year, fees and patrols", "سجل العمليات": "Activity log",
+  "من عدّل ماذا": "Who changed what",
+  // الحضور
+  "تاريخ اللقاء": "Meeting date", "وقت البداية": "Start time", "حفظ التاريخ والوقت": "Save date and time", "📷 مسح بطاقة QR": "📷 Scan QR card",
+  "إيقاف المسح": "Stop scanning", "قائمة الأعضاء": "Members", "شهر توقف: لا يُسجّل فيه حضور": "Break month: no attendance is recorded",
+  "التاريخ ليس في هذا الشهر": "The date isn't in this month",
+  // الرسوم والصندوق
+  "المحصّل": "Collected", "تسجيل دفعة": "Record a payment", "العضو": "Member", "المبلغ (دينار)": "Amount (JOD)",
+  "مثال: رسوم سنوية كاملة": "e.g. full annual fee", "حفظ الدفعة": "Save payment", "حالة الأعضاء": "Members' status", "المدفوع": "Paid",
+  "المتبقي": "Due", "الحالة": "Status", "مدفوع": "Paid", "جزئي": "Partial", "غير مدفوع": "Unpaid", "غير مُلزَم": "Exempt",
+  "أدخل مبلغاً صحيحاً": "Enter a valid amount", "تم تسجيل الدفعة": "Payment recorded", "الرصيد الحالي": "Current balance",
+  "حركة جديدة": "New entry", "وارد": "Income", "صادر": "Expense", "البند": "Item", "مثال: رسوم شهر يناير، مستلزمات نشاط": "e.g. January fees, activity supplies",
+  "رقم الإيصال أو ملاحظة": "Receipt no. or note", "حفظ الحركة": "Save entry", "الحركات": "Entries", "لا حركات بعد.": "No entries yet.",
+  "أدخل المبلغ والبند": "Enter the amount and item",
+  // الانتساب والأعضاء
+  "الرهط": "Patrol", "اعتماد وتوليد رقم": "Approve & assign number", "لا طلبات جديدة.": "No new applications.",
+  "رفض طلب الانتساب؟": "Reject this application?", "و:": "ID:", "بحث بالاسم أو الرقم": "Search by name or number", "+ إضافة عضو يدوياً": "+ Add a member",
+  "مستمر": "Active", "مستجد": "New", "مجمّد مؤقتاً": "On hold", "منقطع": "Inactive", "منسحب": "Withdrawn", "مفصول": "Dismissed", "منتقل للقيادة": "Moved to leadership",
+  "الاسم": "Name", "الرقم التالي تلقائياً": "Next number automatically", "— قيادة / بلا رهط —": "— Leadership / no patrol —",
+  "حالة العضوية": "Membership status", "حفظ التعديلات": "Save changes", "حفظ وتوليد رقم عضوية": "Save & assign number",
+  "الاسم والرقم الوطني والهاتف وتاريخ الميلاد مطلوبة": "Name, national ID, phone and date of birth are required", "تمت الإضافة ✅": "Added ✅",
+  "يفعّل العضو حسابه برقم العضوية وهاتفه وتاريخ ميلاده ورقمه الوطني.": "The member activates with their membership no., phone, date of birth and national ID.",
+  "الرقم مستخدم": "Number already used",
+  // الإعلانات (القيادة)
+  "العنوان": "Title", "النص": "Text", "صور (اختياري، حتى 3 صور)": "Photos (optional, up to 3)", "موجّه إلى": "Audience", "العشيرة كلها": "Whole crew",
+  "نشر الإعلان": "Post", "الإعلانات المنشورة": "Posted announcements", "لا شيء بعد.": "Nothing yet.", "أكمل العنوان والنص": "Add a title and text",
+  "حذف الإعلان؟": "Delete this announcement?", "الحد 3 صور؛ أخذنا أول 3": "Up to 3 photos; the first 3 were kept",
+  // الخطة
+  "المحاور": "Topics", "التكليف": "Assignment", "إضافة للخطة": "Add to plan", "الخطة فارغة.": "The plan is empty.",
+  "حذف من الخطة؟": "Remove from the plan?", "أدخل التاريخ والعنوان": "Enter the date and title",
+  // المتابعة
+  "الأعضاء الفعّالون": "Active members", "الالتزام العام": "Overall commitment", "عليهم تنبيه": "With warnings", "السنة": "Year",
+  "🏅 تحديث لوحة الشرف للأعضاء": "🏅 Update the honor board", "الالتزام": "Commitment", "التقييم": "Rating", "تنبيهات": "Warnings",
+  "تم تحديث لوحة الشرف": "Honor board updated",
+  // الملاحظات
+  "الملاحظة": "Note", "من يراها؟": "Visible to", "القيادة فقط (داخلية)": "Leadership only (internal)", "العضو والقيادة": "Member and leadership",
+  "حفظ الملاحظة": "Save note", "ظاهرة للعضو": "Visible to member", "داخلية": "Internal", "لا ملاحظات.": "No notes.", "اكتب الملاحظة": "Write the note",
+  // الأدوار والإعدادات
+  "تظهر هنا الحسابات المفعّلة فقط. الشخص يمكن أن يحمل أكثر من دور.": "Only activated accounts appear here. A person can hold more than one role.",
+  "رهطه (لرائد الرهط)": "His patrol (for patrol leader)", "— اختر الرهط —": "— Choose patrol —",
+  "لا يمكنك إزالة دور المدير عن نفسك": "You can't remove your own admin role",
+  "الرسوم الشهرية": "Monthly fee", "وقت البداية الافتراضي (بعده يُحسب تأخير)": "Default start time (after it counts as late)",
+  "الأعضاء يرون رصيد صندوق العشيرة": "Members can see the fund balance", "الرهوط": "Patrols", "+ رهط": "+ Patrol", "نوع كل شهر": "Month types",
+  "حدود التقييم والتنبيهات": "Rating and warning thresholds", "متميز ≥": "Excellent ≥", "ملتزم ≥": "Committed ≥", "يحتاج متابعة ≥": "Needs follow-up ≥",
+  "تنبيه ≥": "Warning ≥", "غيابات": "Absences", "تأخيرات": "Late arrivals", "مغادرات": "Early leaves", "حفظ الإعدادات": "Save settings", "رهط جديد": "New patrol",
+  "الوقت": "Time", "من": "By", "العملية": "Action",
+  // حسابي
+  "بياناتي": "My details", "المهارات": "Skills", "تاريخ الانتساب": "Joined", "لتصحيح أي معلومة تواصل مع أمين السر.": "To correct any detail, contact the secretary.",
+  "المظهر": "Appearance", "تلقائي": "Auto", "فاتح": "Light", "داكن": "Dark", "«تلقائي» يتبع إعداد جهازك.": "“Auto” follows your device setting.",
+  "تغيير كلمة السر": "Change password", "كلمة السر الحالية": "Current password", "كلمة السر الجديدة": "New password",
+  "تأكيد كلمة السر الجديدة": "Confirm new password", "تسجيل الخروج": "Sign out", "تسجيل الخروج من هذا الجهاز؟": "Sign out of this device?",
+  "اكتب كلمة السر الحالية": "Enter your current password", "كلمة السر الجديدة لا تحقق الشروط": "The new password doesn't meet the requirements",
+  "تم تغيير كلمة السر ✅": "Password changed ✅", "كلمة السر الحالية غير صحيحة": "Current password is incorrect"
+};
+
+const money = v => `${v} JOD`;
+const PAT = [
+  [/^([\d.,]+) د\.أ$/, m => money(m[1])],
+  [/^المدفوع من ([\d.,]+) د\.أ$/, m => `Paid of ${money(m[1])}`],
+  [/^المتبقي من ([\d.,]+) د\.أ$/, m => `Due of ${money(m[1])}`],
+  [/^(.+) \((\d{1,2})\)$/, m => MONTHS[m[1]] ? `${MONTHS[m[1]]} (${m[2]})` : null],
+  [/^التزامي (\d{4})$/, m => `My commitment ${m[1]}`],
+  [/^سُجّل (\d+) من (\d+)$/, m => `Recorded ${m[1]} of ${m[2]}`],
+  [/^تم: (\d+) من (\d+)$/, m => `Done: ${m[1]} of ${m[2]}`],
+  [/^آخر تحديث: (.+)$/, m => `Last updated: ${m[1]}`],
+  [/^أدوارك: (.+)$/, m => `Your roles: ${m[1].split("، ").map(x => EN[x] || x).join(", ")}`],
+  [/^⚠ (.+)$/, m => `⚠ ${core(m[1]) || m[1]}`],
+  [/^رهط (\d+)$/, m => `Patrol ${m[1]}`],
+  [/^تم الاعتماد: #(\d+)$/, m => `Approved: #${m[1]}`],
+  [/^#(\d+) \(محجوز للقيادة\)$/, m => `#${m[1]} (reserved for leadership)`],
+  [/^#(\d+) غير موجود في القائمة$/, m => `#${m[1]} is not on the list`],
+  [/^الأعضاء \((\d+)\)$/, m => `Members (${m[1]})`],
+  [/^رسوم الأعضاء (\d{4})$/, m => `Member fees ${m[1]}`],
+  [/^تعذّر (التحميل|الحفظ|الإرسال|التفعيل|التغيير|فتح الكاميرا): (.+)$/, m => `${{"التحميل":"Couldn't load","الحفظ":"Couldn't save","الإرسال":"Couldn't send","التفعيل":"Couldn't activate","التغيير":"Couldn't change","فتح الكاميرا":"Couldn't open the camera"}[m[1]]}: ${m[2]}`],
+  [/^– (.+)$/, m => `– ${core(m[1]) || m[1]}`],
+  [/^· (.+)$/, m => { const r = core(m[1]); return r == null ? null : `· ${r}`; }]
+];
+const SEP = /( · |، |: | – )/;
+const AR = /[\u0600-\u06FF]/;
+function core(k) {
+  if (EN[k] != null) return EN[k];
+  for (const [re, f] of PAT) { const m = k.match(re); if (m) { const r = f(m); if (r != null) return r; } }
+  const parts = k.split(SEP);
+  if (parts.length > 1) {
+    let changed = false;
+    const out = parts.map(p => {
+      if (SEP.test(p) && p.length <= 3) return p === "، " ? ", " : p;
+      const t = p.trim(); if (!t) return p;
+      const r = EN[t] ?? PAT.reduce((acc, [re, f]) => acc ?? (t.match(re) ? f(t.match(re)) : null), null);
+      if (r != null) { changed = true; return p.replace(t, r); }
+      return p;
+    });
+    if (changed) return out.join("");
+  }
+  return null;
+}
+export function t(text) {
+  if (LANG !== "en" || !text || !AR.test(text)) return text;
+  const k = text.replace(/\s+/g, " ").trim(); const r = core(k);
+  return r == null ? text : text.replace(text.trim(), r);
+}
+const ATTRS = ["placeholder", "aria-label", "title", "alt"];
+function skip(n) { return n.closest?.("[data-notr],script,style"); }
+export function translate(root) {
+  if (LANG !== "en") return;
+  const el = root.nodeType === 1 ? root : root.parentElement;
+  if (!el || skip(el)) return;
+  if (root.nodeType === 3) { const v = t(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n = root;
+  while (n) {
+    if (n.nodeType === 1) {
+      if (n.hasAttribute("data-notr") || n.tagName === "SCRIPT" || n.tagName === "STYLE") { n = nextSkip(w, root); continue; }
+      if (n.tagName === "OPTION" && !n.hasAttribute("value")) n.setAttribute("value", n.textContent);
+      for (const a of ATTRS) { const v = n.getAttribute(a); if (v && AR.test(v)) n.setAttribute(a, t(v)); }
+    } else if (n.nodeType === 3 && AR.test(n.nodeValue)) {
+      const v = t(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v;
+    }
+    n = w.nextNode();
+  }
+}
+function nextSkip(w, root) { let n = w.currentNode; while (n && n !== root) { if (n.nextSibling) { w.currentNode = n.nextSibling; return n.nextSibling; } n = n.parentNode; } return null; }
+
+export function startI18n() {
+  const r = document.documentElement;
+  r.lang = LANG === "en" ? "en" : "ar"; r.dir = LANG === "en" ? "ltr" : "rtl";
+  if (LANG !== "en") return;
+  document.title = t(document.title);
+  translate(document.body);
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => translate(n)); })
+    .observe(document.body, { childList: true, subtree: true });
+}
+export function setLang(l) { try { localStorage.setItem("nz_lang", l); } catch (e) {} location.reload(); }

@@ -14,7 +14,7 @@ service cloud.firestore {
     // admin يملك كل الأدوار
     function role(r) { return hasUser() && (r in roles() || 'admin' in roles()); }
     function staff() {
-      return hasUser() && roles().hasAny(['admin','attendance','finance','secretary','media','training']);
+      return hasUser() && roles().hasAny(['admin','attendance','finance','secretary','media','training','senior']);
     }
     function follower() { return hasUser() && 'follower' in roles(); }
     function anyRole() { return staff() || follower(); }
@@ -91,7 +91,7 @@ service cloud.firestore {
 
     // ---------- المالية ----------
     match /payments/{id} {
-      allow read: if role('finance') || follower()
+      allow read: if role('finance') || role('senior') || follower()
                   || (hasUser() && resource.data.num == myNum());
       allow write: if role('finance');
     }
