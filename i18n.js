@@ -180,7 +180,7 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "تعديل حركة": "Edit entry", "النوع": "Type", "وارد": "In", "صادر": "Out", "المبلغ": "Amount", "البند": "Item", "رقم الإيصال أو ملاحظة": "Receipt no. or note",
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "رقم جديد تلقائياً (الرقم التالي)": "New number automatically (next)", "تعديل حركة": "Edit entry", "النوع": "Type", "وارد": "In", "صادر": "Out", "المبلغ": "Amount", "البند": "Item", "رقم الإيصال أو ملاحظة": "Receipt no. or note",
   "تم التعديل": "Updated", "تم الحذف": "Deleted", "حذف": "Delete", "حفظ": "Save", "مسح التسجيل": "Clear record", "حذف هذا التسجيل نهائياً؟": "Delete this record permanently?",
   "اضغط على أي حركة لتعديلها أو حذفها.": "Tap any entry to edit or delete it.", " · تلقائي": " · automatic", "فتح رسوم الأعضاء": "Open member fees",
   "هاي الحركة انضافت تلقائياً من رسوم الأعضاء. عدّلها أو احذفها من صفحة «رسوم الأعضاء» عشان يضل السجلين متطابقين.": "This entry was added automatically from member fees. Edit or delete it on the Member fees page so both records stay in sync.",
@@ -200,6 +200,7 @@ const EN = {
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^رقم جديد تلقائياً: #(\d+)$/, m => `New number automatically: #${m[1]}`],
   [/^سجلي الشهري (\d{4})$/, m => `My monthly record ${m[1]}`],
   [/^الدفعات المسجلة \((\d+)\) – تعديل أو حذف$/, m => `Recorded payments (${m[1]}) – edit or delete`],
   [/^تعديل حضور (.+)$/, m => `Edit attendance: ${m[1]}`],

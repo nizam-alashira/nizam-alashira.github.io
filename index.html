@@ -435,7 +435,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219234323";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219234645";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -497,8 +497,8 @@ document.addEventListener("input", e => { const t=e.target;
 // خانات الأرقام بتصير نصية بلوحة أرقام، لأن خانة «number» بالمتصفح بترفض الأرقام العربية
 document.addEventListener("focusin", e => { const t=e.target; if(t.tagName==="INPUT" && t.type==="number"){ t.type="text"; t.inputMode="decimal"; t.dir="ltr"; } }, true);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pad4 = n => String(n).replace(/\D/g,"").padStart(4,"0").slice(-4);
-const normPhone = p => String(p||"").replace(/\D/g,"").slice(-9);
+const pad4 = n => toEnDigits(n).replace(/\D/g,"").padStart(4,"0").slice(-4);
+const normPhone = p => toEnDigits(p||"").replace(/\D/g,"").slice(-9);
 const monthKey = (m, y=viewYear()) => `${y}-${String(m).padStart(2,"0")}`;
 // يشتغل لسنين بدون تدخل: السنة الفعّالة = الأكبر بين سنة الإعدادات والسنة الحالية، وتتقدم لحالها كل سنة
 // المتابعة لكل سنة لحال: من يناير لديسمبر حسب السنة الحالية
@@ -527,7 +527,7 @@ async function sha(text){
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-const normNid = n => String(n||"").replace(/\D/g,"");
+const normNid = n => toEnDigits(n||"").replace(/\D/g,"");
 const validNid = n => /^\d{6,14}$/.test(normNid(n));
 // مفتاح التفعيل = بصمة (رقم العضوية | آخر 9 أرقام من الهاتف | تاريخ الميلاد | الرقم الوطني)
 const activationKey = (num, phone, dob, nid) => sha(`${pad4(num)}|${normPhone(phone)}|${dob}|${normNid(nid)}`);
@@ -1755,7 +1755,7 @@ function memberForm(edit, list=[]){
   const free=Array.from({length:RESERVED},(_,i)=>pad4(i+1)).filter(n=>!used.has(n));
   const v=k=>esc(edit?.[k]||"");
   $("#main").innerHTML=`<h2 class="sec">${edit?`تعديل بيانات <span dir="ltr">#${edit.num}</span>`:"إضافة عضو"}</h2><div class="card">
-  ${!edit?`<label for="mf-num">رقم العضوية</label><select id="mf-num"><option value="">الرقم التالي تلقائياً</option>${free.map(n=>`<option value="${n}">#${n} (محجوز للقيادة)</option>`).join("")}</select>`:""}
+  ${!edit?`<label for="mf-num">رقم العضوية</label><select id="mf-num"><option value="" id="mf-next">رقم جديد تلقائياً (الرقم التالي)</option>${free.map(n=>`<option value="${n}">#${n} (محجوز للقيادة)</option>`).join("")}</select>`:""}
   ${f.map(([k,l,t])=>`<label for="mf-${k}">${l}${k==="skill2"?' <span class="opt">(اختياري)</span>':' <span class="req">*</span>'}</label>${
     k==="skill1"||k==="skill2" ? skillField("mf-"+k, edit?.[k]||"", k==="skill1")
     : k==="studyYear" ? `<select id="mf-studyYear"><option value="">— اختر —</option>${["الأولى","الثانية","الثالثة","الرابعة","الخامسة","خريج"].map(y=>`<option value="${y}" ${edit?.studyYear===y?"selected":""}>${y}</option>`).join("")}</select>`
@@ -1767,6 +1767,7 @@ function memberForm(edit, list=[]){
   ${edit?`<div class="card"><h3>حساب الدخول</h3><div class="kv"><span>الحالة</span><b id="mf-acc">…</b></div>
     <p class="muted" style="margin:8px 0 0">إذا نسي العضو كلمة السر: أعد تعيين حسابه، ثم يفعّله من جديد ببياناته ويختار كلمة سر جديدة.</p>
     <button class="btn block ghost" id="mf-reset">إعادة تعيين كلمة السر</button></div>`:""}`;
+  if(!edit) getDoc(doc(db,"meta","counters")).then(c=>{ const n=pad4(Math.max(RESERVED,c.exists()?(c.data().lastNumber||0):0)+1); const o=$("#mf-next"); if(o) o.textContent=`رقم جديد تلقائياً: #${n}`; }).catch(()=>{});
   if(edit){
     numInfo(edit.num).then(i=>{ const e=$("#mf-acc"); if(e) e.textContent=!i?"غير معروف":i.state==="active"?"مفعّل ✅":i.state==="reset"?"بانتظار إعادة التفعيل":"غير مفعّل بعد"; });
     $("#mf-reset").onclick=()=>resetAccount(edit);
@@ -1887,7 +1888,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219234323";
+const BUILD="20261219234645";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
