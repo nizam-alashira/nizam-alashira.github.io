@@ -478,7 +478,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220012637";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220013653";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -678,6 +678,13 @@ function showView(id, num){
 }
 document.addEventListener("click",e=>{ const b=e.target.closest?.("#auth [data-go]"); if(b) showView(b.dataset.go, b.dataset.num); });
 // حالة رقم العضوية (عامة بالرقم فقط): new = لم يُفعّل، active = مفعّل، reset = أعاد أمين السر تعيينه
+// الصفة هي الأساس: «رائد رهط» = متابعة رهطه، «رائد أكبر» = الرائد الأكبر. باقي الأدوار من صفحة الأدوار
+const RANK_ROLES=["follower","senior"];
+const rankRoles=m=>m?.rank==="رائد رهط"&&m.raht?["follower"]:m?.rank==="رائد أكبر"?["senior"]:[];
+function applyRankRoles(){
+  S.profile.roles=[...(S.profile.roles||[]).filter(r=>!RANK_ROLES.includes(r)), ...rankRoles(S.member)];
+  S.profile.followRaht=S.profile.roles.includes("follower")?S.member.raht:"";
+}
 // عدد الحسابات المفعّلة فعلياً (من حالة رقم كل عضو، مش من حالة العضوية)
 // لما ينعدّل اسم عضو: كل نسخة من اسمه بتتحدّث (حسابه، ولّي كتبه هو بالنظام)
 async function syncMyName(uid,name){
@@ -834,6 +841,7 @@ onAuthStateChanged(auth, async user => {
   S.profile=p.data();
   try{ const st=await getDoc(doc(db,"settings","main")); if(st.exists()) S.settings={...DEFAULT_SETTINGS,...st.data()}; }catch(e){}
   try{ const m=await getDoc(doc(db,"members",S.profile.memberNumber)); S.member=m.exists()?m.data():{name:S.profile.name}; }catch(e){ S.member={name:S.profile.name}; }
+  applyRankRoles();
   if(S.member.name&&S.member.name!==S.profile.name){ S.profile.name=S.member.name; syncMyName(user.uid,S.member.name); }
   $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden");
   $("#b-av").textContent=initial(); buildTabs(); render(); hideBoot();
@@ -1300,8 +1308,8 @@ async function viewLead(sub){
   const groups=[
     ["المتابعة",[
       has("attendance")&&["attendance","الحضور والغياب","الإحصاء المسبق والمسح والتأكيد"],
-      (has("attendance")||has("senior"))&&["meetings","اللقاءات","المواعيد والإحصاء والتقييمات"],
-      anyRole()&&["overview","المتابعة","التزام الأعضاء والتنبيهات"],
+      has("attendance")&&["meetings","اللقاءات","المواعيد والإحصاء والتقييمات"],
+      (has("senior")||S.profile.roles.includes("follower"))&&["overview","المتابعة",has("senior")?"التزام الأعضاء والتنبيهات":"التزام رهطك والتنبيهات"],
       anyRole()&&["notes","الملاحظات","ملاحظة على عضو"]]],
     ["الأعضاء",[
       has("secretary")&&["apps","طلبات الانتساب","مراجعة واعتماد"],
@@ -1946,7 +1954,8 @@ async notes(){
 // ---------- الأدوار ----------
 async roles(){
   const s=await getDocs(collection(db,"users"));
-  const users=s.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>a.memberNumber.localeCompare(b.memberNumber));
+  const mem=Object.fromEntries((await allMembers()).map(m=>[m.num,m]));
+  const users=s.docs.map(d=>{ const u={uid:d.id,...d.data()}; const m=mem[u.memberNumber]; u.roles=[...(u.roles||[]).filter(r=>!RANK_ROLES.includes(r)),...rankRoles(m)]; u.followRaht=m?.raht||""; u.rank=m?.rank||""; return u; }).sort((a,b)=>a.memberNumber.localeCompare(b.memberNumber));
   const label=u=>`#${u.memberNumber} – ${u.name||""}`;
   $("#main").innerHTML=`
   <div class="card"><h3>اختيار العضو</h3>
@@ -1965,16 +1974,13 @@ async roles(){
     const u=users.find(x=>x.uid===uid); $("#rl-sel").value=uid; $("#rl-q").value=""; $("#rl-hits").innerHTML="";
     if(!u){ $("#rl-ed").innerHTML=""; return; }
     $("#rl-ed").innerHTML=`<div class="card"><div class="acc-head" style="margin-bottom:10px"><span class="av sm" data-notr>${esc((u.name||"؟").charAt(0))}</span><div><b>${esc(u.name||"")}</b><div class="muted" dir="ltr" style="text-align:start">#${u.memberNumber}</div></div></div>
-      ${Object.entries(ROLES).map(([k,r])=>`<label class="chk"><input type="checkbox" data-r="${k}" ${(u.roles||[]).includes(k)?"checked":""}> ${r.t} <span class="muted">– ${r.d}</span></label>`).join("")}
-      <div class="${(u.roles||[]).includes("follower")?"":"hidden"}" id="rl-frbox"><label for="rl-fr">رهطه (لرائد الرهط)</label><select id="rl-fr"><option value="">— اختر الرهط —</option>${S.settings.rahts.map(r=>`<option value="${esc(r)}" ${u.followRaht===r?"selected":""}>${esc(r)}</option>`).join("")}</select></div></div>`;
+      <p class="muted" style="margin:0 0 8px;font-size:13px">صفته: <b>${esc(u.rank||"بلا صفة")}</b>. رائد الرهط والرائد الأكبر بيجوا من الصفة تلقائياً، وبتتغيّر من صفحة العضو.</p>
+      ${Object.entries(ROLES).filter(([k])=>!RANK_ROLES.includes(k)).map(([k,r])=>`<label class="chk"><input type="checkbox" data-r="${k}" ${(u.roles||[]).includes(k)?"checked":""}> ${r.t} <span class="muted">– ${r.d}</span></label>`).join("")}</div>`;
     $("#rl-ed").querySelectorAll("[data-r]").forEach(c=>c.onchange=async()=>{
       const set=new Set(u.roles||[]); c.checked?set.add(c.dataset.r):set.delete(c.dataset.r);
       if(u.uid===S.user.uid && c.dataset.r==="admin" && !c.checked){ c.checked=true; return toast("لا يمكنك إزالة دور المدير عن نفسك"); }
-      if(c.dataset.r==="follower") $("#rl-frbox").classList.toggle("hidden",!c.checked);
-      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles}); audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
-      if(c.dataset.r==="follower" && c.checked && !u.followRaht) toast("اختر رهطه من القائمة");
+      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles.filter(r=>!RANK_ROLES.includes(r))}); audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
     });
-    $("#rl-fr").onchange=async e=>{ u.followRaht=e.target.value; await updateDoc(doc(db,"users",u.uid),{followRaht:u.followRaht}); toast("تم التحديث"); holders(); };
     $("#rl-ed").scrollIntoView({behavior:"smooth",block:"start"});
   };
   $("#rl-q").oninput=()=>{ const q=$("#rl-q").value.trim().replace(/^#/,"");
@@ -2236,7 +2242,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220012637";
+const BUILD="20261220013653";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;

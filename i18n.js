@@ -180,7 +180,7 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "عدد المحاور": "Number of topics", "محور واحد": "One topic", "محورين": "Two topics", "اسم المحور الأول": "First topic name", "اسم المحور الثاني": "Second topic name", "اسم المحور ": "Topic name", "اسم المحور": "Topic name",
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "التزام رهطك والتنبيهات": "Your patrol's commitment and alerts", "صفته:": "Role type:", "عدد المحاور": "Number of topics", "محور واحد": "One topic", "محورين": "Two topics", "اسم المحور الأول": "First topic name", "اسم المحور الثاني": "Second topic name", "اسم المحور ": "Topic name", "اسم المحور": "Topic name",
   "اكتب اسم المحورين": "Write both topic names", "اكتب اسم المحور": "Write the topic name", "المحور الأول": "First topic", "المحور الثاني (اتركه فاضي إذا محور واحد)": "Second topic (leave empty for one topic)", "اكتب اسم المحور الأول": "Write the first topic name",
   "المحاور:": "Topics:", "المحور:": "Topic:", "المحاور بتيجي من الخطة. كل محور فيه تكليف أو أكثر.": "Topics come from the plan. Each topic has one or more assignments.", "هاللقاء ما إله محاور بالخطة. ضيفها من «الخطة» أو اكتب المحور هون.": "This meeting has no topics in the plan. Add them in the plan or type one here.", "خطة اللقاءات والأنشطة": "Meetings and activities plan", "الخطة والتكاليف": "Plan and assignments", "التكاليف": "Assignments", "محاور كل لقاء وتكاليفه ومين أتمّها": "Each meeting's topics, assignments and who completed them", "تكاليفي": "My assignments", "أتممته": "Completed", "ما أتممتها": "not completed", "ما أتممته": "Not completed", "بانتظار التقييم": "Awaiting review",
   "راجع قائد التدريب والتطوير": "See the training & development leader", "تكليف جديد": "New assignment", "اللقاء": "Meeting", "المحور": "Topic", "التكليف": "Assignment", "تفاصيل (اختياري)": "Details (optional)", "تفاصيل": "Details",
@@ -217,6 +217,7 @@ const EN = {
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^\. رائد الرهط والرائد الأكبر بيجوا من الصفة تلقائياً، وبتتغيّر من صفحة العضو\.$/, () => `. Patrol leader and senior leader come from the member's role type automatically; change it on the member's page.`],
   [/^التاريخ لازم يكون بشهر (.+)$/, m => `The date must be in ${m[1]}`],
   [/^(\d+) غير مقروءة$/, m => `${m[1]} unread`],
   [/^(\d+) ما أتممتها$/, m => `${m[1]} not completed`],

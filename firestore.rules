@@ -12,11 +12,23 @@ service cloud.firestore {
     function myNum() { return me().memberNumber; }
     function roles() { return me().roles; }
     // admin يملك كل الأدوار
-    function role(r) { return hasUser() && (r in roles() || 'admin' in roles()); }
-    function staff() {
-      return hasUser() && roles().hasAny(['admin','attendance','finance','secretary','media','training','senior']);
+    // الصفة هي الأساس لرائد الرهط والرائد الأكبر (من بيانات العضو)، وباقي الأدوار من حسابه
+    function myMember() {
+      let p = /databases/$(db)/documents/members/$(myNum());
+      return exists(p) ? get(p).data : {};
     }
-    function follower() { return hasUser() && 'follower' in roles(); }
+    function rankOf() { return myMember().get('rank', ''); }
+    function role(r) {
+      return hasUser() && ('admin' in roles()
+        || (r in roles() && !(r in ['follower', 'senior']))
+        || (r == 'senior' && rankOf() == 'رائد أكبر'));
+    }
+    function staff() {
+      return hasUser() && (roles().hasAny(['admin','attendance','finance','secretary','media','training'])
+                           || rankOf() == 'رائد أكبر');
+    }
+    function follower() { return hasUser() && rankOf() == 'رائد رهط' && myMember().get('raht', '') != ''; }
+    function followRaht() { return myMember().get('raht', ''); }
     function anyRole() { return staff() || follower(); }
     function settings() { return get(/databases/$(db)/documents/settings/main).data; }
     // حالة رقم العضوية: الجيل يزيد مع كل إعادة تعيين، فيتغير بريد الدخول
@@ -47,8 +59,8 @@ service cloud.firestore {
     // ---------- الأعضاء ----------
     match /members/{num} {
       allow get: if hasUser() && (myNum() == num || staff()
-                    || (follower() && resource.data.raht == me().followRaht));
-      allow list: if staff() || (follower() && resource.data.raht == me().followRaht);
+                    || (follower() && resource.data.raht == followRaht()));
+      allow list: if staff() || (follower() && resource.data.raht == followRaht());
       allow write: if role('secretary');
     }
 
