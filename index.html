@@ -478,7 +478,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220011605";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220012240";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -518,7 +518,7 @@ const ROLES = {
   finance:{t:"قائد المالية",d:"الرسوم والصندوق"},
   secretary:{t:"أمين السر",d:"الانتساب والأعضاء"},
   media:{t:"قائد الإعلام",d:"الإعلانات"},
-  training:{t:"قائد التطوير والتدريب",d:"الخطة واللقاءات"},
+  training:{t:"قائد التطوير والتدريب",d:"الخطة والتكاليف"},
   senior:{t:"الرائد الأكبر",d:"متابعة كل الرهوط ورواد الرهوط"},
   follower:{t:"رائد رهط",d:"متابعة أفراد رهطه"}
 };
@@ -1297,7 +1297,7 @@ async function viewLead(sub){
   const groups=[
     ["المتابعة",[
       has("attendance")&&["attendance","الحضور والغياب","الإحصاء المسبق والمسح والتأكيد"],
-      (has("attendance")||has("training")||has("senior"))&&["meetings","اللقاءات","المواعيد والإحصاء والتقييمات"],
+      (has("attendance")||has("senior"))&&["meetings","اللقاءات","المواعيد والإحصاء والتقييمات"],
       anyRole()&&["overview","المتابعة","التزام الأعضاء والتنبيهات"],
       anyRole()&&["notes","الملاحظات","ملاحظة على عضو"]]],
     ["الأعضاء",[
@@ -1308,7 +1308,7 @@ async function viewLead(sub){
       has("finance")&&["fund","صندوق العشيرة","الوارد والصادر والرصيد"]]],
     ["المحتوى",[
       has("media")&&["announce","الإعلانات","نشر إعلان جديد"],
-      has("training")&&["plan","الخطة","اللقاءات والتكاليف"],
+      has("training")&&["plan","الخطة","خطة اللقاءات والأنشطة"],
       has("training")&&["tasks","التكاليف","محاور كل لقاء وتكاليفه ومين أتمّها"]]],
     ["الإدارة",[
       has("admin")&&["roles","الأدوار","توزيع الصلاحيات"],
@@ -1655,7 +1655,7 @@ async fees(){
 
 // ---------- اللقاءات: المواعيد والإحصاء والتقييمات ----------
 async meetings(){
-  const can=has("attendance")||has("training"), canType=has("training");
+  const can=has("attendance"), canType=has("admin");
   const yr=viewYear();
   const mem=await allMembers().catch(()=>[]); const nameOf=n=>mem.find(x=>x.num===n)?.name||"";
   const data=await Promise.all(Array.from({length:12},(_,i)=>i+1).map(async m=>{
@@ -2209,7 +2209,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220011605";
+const BUILD="20261220012240";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;

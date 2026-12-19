@@ -36,8 +36,6 @@ service cloud.firestore {
     match /settings/{id} {
       allow read: if hasUser();
       allow write: if role('admin');
-      // قائد التدريب بيغيّر نوع الشهر بس (إلغاء أو تحويل لقاء لنشاط)
-      allow update: if role('training') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['monthTypesByYear']);
     }
 
     // عدّاد أرقام العضوية
@@ -115,12 +113,11 @@ service cloud.firestore {
     // ---------- الحضور ----------
     match /attendance/{month} {
       allow read: if hasUser();
-      allow write: if role('attendance') || role('training');
+      allow write: if role('attendance');
       match /records/{num} {
         allow get: if hasUser() && (myNum() == num || anyRole());
         allow list: if anyRole();
         allow write: if role('attendance');
-        allow delete: if role('training');
       }
       // الإحصاء المسبق: كل عضو يعلن حضوره أو تأخره أو اعتذاره مع ملاحظة
       match /rsvp/{num} {
@@ -130,7 +127,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['status','note','at'])
           && request.resource.data.status in ['حاضر','متأخر','معتذر']
           && request.resource.data.note is string && request.resource.data.note.size() <= 200;
-        allow delete: if (hasUser() && myNum() == num) || role('attendance') || role('training');
+        allow delete: if (hasUser() && myNum() == num) || role('attendance');
       }
       // تقييم اللقاء: لمن حضره فقط، مرة واحدة
       match /ratings/{num} {
@@ -142,7 +139,7 @@ service cloud.firestore {
           && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
           && get(/databases/$(db)/documents/attendance/$(month)/records/$(num)).data.status in ['حاضر','متأخر','مغادرة مبكرة'];
         // تنحذف مع حذف اللقاء
-        allow delete: if role('attendance') || role('training');
+        allow delete: if role('attendance');
       }
     }
 
