@@ -296,7 +296,7 @@ tr.clk{cursor:pointer}
 .wa svg{width:17px;height:17px;fill:currentColor}
 .prevmsg{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px;font-size:14px;font-weight:400;text-align:start;margin:0 0 14px;max-height:46vh;overflow:auto;direction:rtl}
 /* الرسوم شهراً بشهر */
-.ypick{display:flex;align-items:center;gap:10px;margin:-4px 0 12px}.ypick label{margin:0;flex:none}.ypick select{max-width:140px}
+.ypick{display:flex;align-items:center;gap:10px;margin:-4px 0 12px}.ypick label{margin:0;flex:none}.ypick select{max-width:120px}.ypick .btn{margin-inline-start:auto}
 .myr{display:flex;align-items:center;gap:6px;margin-top:6px}.myr>span{font-size:11px;font-weight:700;color:var(--mut);width:30px;flex:none}
 .mstrip{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
 .mstrip i{display:flex;align-items:center;justify-content:center;height:24px;border-radius:6px;font-style:normal;font-size:11px;font-weight:700;background:var(--track);color:var(--mut)}
@@ -435,7 +435,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219234645";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219235600";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -513,9 +513,18 @@ const typesFor = y => S.settings.monthTypesByYear?.[y] || PLAN_TYPES[y] || S.set
 const MT = () => typesFor(viewYear());
 const viewYear = () => S.year || activeYear();
 // السنوات المتاحة للقيادة: من أول سنة لسنتين قدام (عشان تجهّزوا السنة الجاية)
-const allYears = () => { const a=[]; for(let y=Math.min(+S.settings.firstYear||activeYear(), activeYear()); y<=Math.max(activeYear()+2, 2028); y++) a.push(y); return a; };
+const allYears = () => { const a=[]; for(let y=Math.min(+S.settings.firstYear||activeYear(), activeYear()); y<=Math.max(activeYear()+2, 2028, +S.settings.lastYear||0); y++) a.push(y); return a; };
+// إضافة سنة جديدة (مدير النظام): أنواع أشهرها تنسخ من السنة اللي قبلها، وبتقدر تعدّلها من الإعدادات
+async function addYear(){
+  const ny=allYears().at(-1)+1;
+  if(!await ask(`إضافة سنة ${ny}؟ بتصير متاحة بالخطة والحضور والرسوم، وأنواع أشهرها منسوخة من ${ny-1}.`,"إضافة")) return;
+  const ns={...S.settings,lastYear:ny,monthTypesByYear:{...(S.settings.monthTypesByYear||{}),[ny]:[...typesFor(ny-1)]}};
+  try{ await setDoc(doc(db,"settings","main"),ns); S.settings={...DEFAULT_SETTINGS,...ns}; S.year=ny; S.tyear=ny; PAGE_CACHE.clear(); toast(`انضافت سنة ${ny}`); render(); }
+  catch(e){ toast("تعذّر الحفظ: "+e.message); }
+}
 // اختيار السنة للقيادة فقط؛ العضو بيشوف السنة الحالية بس
-const yearPick = () => !anyRole() ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`;
+const yearPick = () => !anyRole() ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select>${has("admin")?'<button class="btn sm soft" data-addyear>+ سنة جديدة</button>':""}</div>`;
+document.addEventListener("click",e=>{ if(e.target.closest?.("[data-addyear]")) addYear(); });
 document.addEventListener("change",e=>{ if(e.target.id==="yr-pick"){ S.year=+e.target.value; render(); } });
 const fmtMoney = v => `${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
 const today = () => new Date().toISOString().slice(0,10);
@@ -834,7 +843,7 @@ const PAGE_CACHE=new Map(); S.renderToken=0;
 function render(){
   closeUM(); document.querySelectorAll(".mdl").forEach(x=>x.remove());
   let [tab,sub]=(location.hash.slice(1)||"home").split("/");
-  if(!(tab==="lead" && ["overview","attendance","meetings","fees"].includes(sub))) S.year=0;   // باقي الصفحات على السنة الحالية
+  if(!(tab==="lead" && ["overview","attendance","meetings","fees","plan"].includes(sub))) S.year=0;   // باقي الصفحات على السنة الحالية
   if(!["home","rec","ann","lead","account"].includes(tab)||(tab==="lead"&&!anyRole())){ tab="home"; sub=undefined; }
   S.tab=tab; S.sub=sub;
   $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
@@ -1592,13 +1601,15 @@ async announce(){
 
 // ---------- الخطة ----------
 async plan(){
-  const s=await getDocs(query(collection(db,"plan"),orderBy("date")));
-  $("#main").innerHTML=`${backBtn()}<h2 class="sec">خطة العشيرة</h2>
-  <div class="card"><h3>إضافة للخطة</h3><div class="row wrap"><div><label for="pl-d" style="margin-top:0">التاريخ</label><input id="pl-d" type="date"></div><div><label for="pl-y">النوع</label><select id="pl-y"><option>لقاء</option><option>نشاط</option><option>تطوع</option><option>دورة تأهيلية</option><option>مؤتمر</option></select></div></div>
+  const yr=viewYear(); const all=await getDocs(query(collection(db,"plan"),orderBy("date")));
+  const s={docs:all.docs.filter(d=>String(d.data().date||"").startsWith(yr+"-"))};
+  $("#main").innerHTML=`${backBtn()}<h2 class="sec">خطة العشيرة ${yr}</h2>${yearPick()}
+  <div class="card"><h3>إضافة للخطة</h3><div class="row wrap"><div><label for="pl-d" style="margin-top:0">التاريخ</label><input id="pl-d" type="date" min="${yr}-01-01" max="${yr}-12-31"></div><div><label for="pl-y">النوع</label><select id="pl-y"><option>لقاء</option><option>نشاط</option><option>تطوع</option><option>دورة تأهيلية</option><option>مؤتمر</option></select></div></div>
   <label for="pl-t">العنوان</label><input id="pl-t"><label for="pl-a">المحاور</label><textarea id="pl-a"></textarea><label for="pl-c">التكليف</label><input id="pl-c">
   <button class="btn block" id="pl-save">إضافة للخطة</button></div>
-  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${esc(p.date)} · ${esc(p.type)}${p.assignment?" · التكليف: "+esc(p.assignment):""}</div></div><button class="edbtn" data-ped="${d.id}" aria-label="تعديل">✎</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||'<p class="muted">الخطة فارغة.</p>'}</div>`;
+  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${esc(p.date)} · ${esc(p.type)}${p.assignment?" · التكليف: "+esc(p.assignment):""}</div></div><button class="edbtn" data-ped="${d.id}" aria-label="تعديل">✎</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||`<p class="muted">خطة ${yr} فارغة. ضيف أول بند من فوق.</p>`}</div>`;
   $("#pl-save").onclick=async()=>{const t=$("#pl-t").value.trim(),d=$("#pl-d").value; if(!t||!d) return toast("أدخل التاريخ والعنوان");
+    if(!d.startsWith(yr+"-")) return toast(`التاريخ لازم يكون بسنة ${yr}، أو غيّر السنة من فوق`);
     await addDoc(collection(db,"plan"),{date:d,type:$("#pl-y").value,title:t,axes:$("#pl-a").value,assignment:$("#pl-c").value,by:S.user.uid});
     audit("خطة",t); LEAD.plan();};
   $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف من الخطة؟","حذف")){await deleteDoc(doc(db,"plan",b.dataset.del));audit("حذف من الخطة",b.dataset.del);LEAD.plan();}});
@@ -1698,7 +1709,8 @@ async settings(){
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">الإعدادات</h2>
   <div class="card"><h3>المالية</h3><div class="row wrap"><div><label for="se-f">الرسوم الشهرية (د.أ)</label><input id="se-f" type="number" step="0.5" min="0" value="${st.monthlyFee}"></div>
   <div><label for="se-j">رسوم الانتساب للجدد (د.أ)</label><input id="se-j" type="number" step="0.5" min="0" value="${st.joinFee??5}"></div></div>
-  <label for="se-fs">بداية حسبة الرسوم</label><input id="se-fs" type="month" value="${esc(st.feeStart||"2026-12")}">
+  <label for="se-fsm">بداية حسبة الرسوم</label><div class="row"><select id="se-fsm" aria-label="شهر البداية">${MONTHS.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}" ${(st.feeStart||"2026-12").slice(5)===String(i+1).padStart(2,"0")?"selected":""}>${m}</option>`).join("")}</select>
+    <select id="se-fsy" aria-label="سنة البداية">${allYears().map(y=>`<option ${(st.feeStart||"2026-12").startsWith(y+"-")?"selected":""}>${y}</option>`).join("")}</select></div>
   <p class="muted" style="margin:6px 0 0;font-size:13px">كل سنة مطلوب فيها 12 شهر بس (وأول سنة من شهر البداية)، والمتأخرات من كل السنين بتنجمع مع بعض. المتابعة لكل سنة لحال من يناير لديسمبر، والسنة بتتقدم لحالها.</p></div>
   <div class="card"><h3>عام</h3>
   <div class="row wrap"><div><label for="se-s">وقت البداية الافتراضي</label><input id="se-s" type="time" value="${st.defaultStart}"></div>
@@ -1708,6 +1720,7 @@ async settings(){
   <div class="card"><h3>الرهوط</h3>${st.rahts.map((r,i)=>`<input data-rh="${i}" value="${esc(r)}" style="margin-bottom:6px">`).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>
     <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
+    <button class="btn sm soft" data-addyear style="margin-top:8px">+ سنة جديدة</button>
     <p class="muted" style="margin:6px 0 8px;font-size:13px">مأخوذة من خطة العشيرة. المؤتمر يُسجَّل بشهر 12، والتوقف ما بينحسب.</p>
     ${MONTHS.map((m,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${["لقاء","نشاط","مؤتمر","توقف"].map(t=>`<option ${typesFor(S.tyear)[i]===t?"selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
   <div class="card"><h3>صور الإعلانات</h3><label for="se-im" style="margin-top:0">تُحذف الصور تلقائياً بعد (يوم)</label><input id="se-im" type="number" min="0" value="${st.imageDays??90}">
@@ -1720,7 +1733,7 @@ async settings(){
   $("#se-ty").onchange=e=>{ S.tyear=+e.target.value; LEAD.settings(); };
   $("#se-addr").onclick=()=>{st.rahts=[...document.querySelectorAll("[data-rh]")].map(i=>i.value);st.rahts.push("رهط جديد");LEAD.settings();};
   $("#se-save").onclick=async()=>{
-    const ns={...st,year:activeYear(),monthlyFee:+$("#se-f").value,joinFee:Math.max(0,+$("#se-j").value||0),imageDays:Math.max(0,+$("#se-im").value||0),feeStart:$("#se-fs").value||"2026-12",defaultStart:$("#se-s").value,defaultEnd:$("#se-e").value,grace:Math.max(0,+$("#se-g").value||0),fundPublic:$("#se-fp").checked,
+    const ns={...st,year:activeYear(),monthlyFee:+$("#se-f").value,joinFee:Math.max(0,+$("#se-j").value||0),imageDays:Math.max(0,+$("#se-im").value||0),feeStart:`${$("#se-fsy").value}-${$("#se-fsm").value}`,defaultStart:$("#se-s").value,defaultEnd:$("#se-e").value,grace:Math.max(0,+$("#se-g").value||0),fundPublic:$("#se-fp").checked,
       rahts:[...document.querySelectorAll("[data-rh]")].map(i=>i.value.trim()).filter(Boolean),
       monthTypesByYear:{...(st.monthTypesByYear||{}),[S.tyear]:[...document.querySelectorAll("[data-mt]")].map(s=>s.value)},
       thresholds:Object.fromEntries([...document.querySelectorAll("[data-th]")].map(i=>[i.dataset.th,+i.value])),
@@ -1888,7 +1901,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219234645";
+const BUILD="20261219235600";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
