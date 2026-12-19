@@ -171,7 +171,7 @@ table.rec td:nth-child(3){white-space:normal}
 .lhero{background:var(--card);border-radius:18px;padding:16px;margin-bottom:6px;position:relative;overflow:hidden}
 .lhero::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--red2)}
 .lhero .hi{margin:0;font-size:20px;font-weight:700}
-.qk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.qk{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:14px}
 .qk:empty{display:none}
 .qk>div{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
 .qk b{display:block;font-size:20px;font-weight:700}.qk span{font-size:12px;color:var(--mut)}
@@ -468,7 +468,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220004134";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220004338";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -663,6 +663,8 @@ function showView(id, num){
 }
 document.addEventListener("click",e=>{ const b=e.target.closest?.("#auth [data-go]"); if(b) showView(b.dataset.go, b.dataset.num); });
 // حالة رقم العضوية (عامة بالرقم فقط): new = لم يُفعّل، active = مفعّل، reset = أعاد أمين السر تعيينه
+// عدد الحسابات المفعّلة فعلياً (من حالة رقم كل عضو، مش من حالة العضوية)
+async function activatedCount(list){ const r=await Promise.all(list.map(m=>numInfo(m.num))); return r.filter(i=>i?.state==="active").length; }
 async function numInfo(num){ try{ const d=await getDoc(doc(db,"numbers",num)); return d.exists()?d.data():null; }catch(e){ return null; } }
 const goBtn=(view,label,num)=>`<button class="btn ghost" data-go="${view}" ${num?`data-num="${esc(num)}"`:""}>${label}</button>`;
 
@@ -1247,7 +1249,7 @@ async function viewLead(sub){
       isStaff()||S.profile.followRaht?allMembers():Promise.resolve(null),
       has("secretary")?getDocs(query(collection(db,"applications"),where("status","==","pending"))):Promise.resolve(null),
       getDoc(doc(db,"attendance",monthKey(mm))).catch(()=>null)]);
-    if(mem) q.push([mem.filter(x=>!INACTIVE.has(x.status)).length,"الأعضاء الفعّالون"]);
+    if(mem){ q.push([mem.length,"الأعضاء المضافون"]); q.push([await activatedCount(mem),"الحسابات المفعّلة"]); }
     if(apps){ const n=apps.docs.length; q.push([n,"طلبات جديدة"]); const b=$('[data-bdg="apps"]'); if(b&&n){ b.textContent=n; b.classList.remove("hidden"); } }
     const md=meet?.exists?.()?meet.data():null;
     q.push([md?.date?`<span dir="ltr">${md.date.slice(5).split("-").reverse().join("/")}</span>`:"—",`لقاء ${MONTHS[mm-1]}`]);
@@ -1749,11 +1751,13 @@ async overview(){
   const avg=withRate.length? withRate.reduce((a,r)=>a+r.st.rate,0)/withRate.length : null;
   const alerted=active.filter(r=>r.st.alerts.length);
   const g=groupByRaht(rows);
+  activatedCount(members).then(n=>{ const e=$("#ov-act"); if(e) e.textContent=n; });
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">المتابعة</h2>${yearPick()}
-  <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${active.length}</div><div class="l">الأعضاء الفعّالون</div></div>
+  <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${members.length}</div><div class="l">الأعضاء المضافون</div></div>
+  <div class="kpi"><div class="v" id="ov-act">…</div><div class="l">الحسابات المفعّلة</div></div>
   <div class="kpi"><div class="v">${pct(avg)}</div><div class="l">الالتزام العام</div></div>
   <div class="kpi"><div class="v">${alerted.length}</div><div class="l">عليهم تنبيه</div></div>
-  <div class="kpi"><div class="v">${viewYear()}</div><div class="l">السنة</div></div></div>
+</div>
   ${chartsHTML(members.filter(m=>!INACTIVE.has(m.status)),recsByMonth,rows)}
   ${isStaff()?`<button class="btn block soft" id="ov-honor" style="margin:0 0 14px"><span class="ii">${ICONS.award}</span>تحديث لوحة الشرف للأعضاء</button>`:""}
   ${Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="card"><h3>${esc(r)}</h3>
@@ -2066,7 +2070,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220004134";
+const BUILD="20261220004338";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
