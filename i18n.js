@@ -114,7 +114,10 @@ const EN = {
   "حفظ الملاحظة": "Save note", "ظاهرة للعضو": "Visible to member", "داخلية": "Internal", "لا ملاحظات.": "No notes.", "اكتب الملاحظة": "Write the note",
   // الأدوار والإعدادات
   "تظهر هنا الحسابات المفعّلة فقط. الشخص يمكن أن يحمل أكثر من دور.": "Only activated accounts appear here. A person can hold more than one role.",
-  "رهطه (لرائد الرهط)": "His patrol (for patrol leader)", "— اختر الرهط —": "— Choose patrol —",
+  "رهطه (لرائد الرهط)": "His patrol (for patrol leader)", "اختيار العضو": "Choose a member", "بحث بالاسم أو رقم العضوية": "Search by name or membership no.",
+  "مثال: عارف أو 0001": "e.g. Aref or 0001", "أو اختر من القائمة": "Or pick from the list", "— اختر عضواً —": "— Choose a member —",
+  "تظهر الحسابات المفعّلة فقط. الشخص يمكن أن يحمل أكثر من دور.": "Only activated accounts appear. A person can hold more than one role.",
+  "أصحاب الأدوار": "Role holders", "أهلاً": "Hi", "طلبات جديدة": "New applications", "المحتوى": "Content", "الإدارة": "Administration", "المالية": "Finance", "لا أحد يحمل دوراً بعد.": "No one holds a role yet.", "لا نتائج.": "No results.", "اختر رهطه من القائمة": "Choose his patrol from the list", "— اختر الرهط —": "— Choose patrol —",
   "لا يمكنك إزالة دور المدير عن نفسك": "You can't remove your own admin role",
   "الرسوم الشهرية": "Monthly fee", "وقت البداية الافتراضي (بعده يُحسب تأخير)": "Default start time (after it counts as late)",
   "الأعضاء يرون رصيد صندوق العشيرة": "Members can see the fund balance", "الرهوط": "Patrols", "+ رهط": "+ Patrol", "نوع كل شهر": "Month types",
@@ -150,6 +153,7 @@ const PAT = [
   [/^رسوم الأعضاء (\d{4})$/, m => `Member fees ${m[1]}`],
   [/^تعذّر (التحميل|الحفظ|الإرسال|التفعيل|التغيير|فتح الكاميرا): (.+)$/, m => `${{"التحميل":"Couldn't load","الحفظ":"Couldn't save","الإرسال":"Couldn't send","التفعيل":"Couldn't activate","التغيير":"Couldn't change","فتح الكاميرا":"Couldn't open the camera"}[m[1]]}: ${m[2]}`],
   [/^غادر (\d\d:\d\d)$/, m => `Left ${m[1]}`],
+  [/^لقاء (.+)$/, m => MONTHS[m[1]] ? `${MONTHS[m[1]]} meeting` : null],
   [/^– (.+)$/, m => `– ${core(m[1]) || m[1]}`],
   [/^· (.+)$/, m => { const r = core(m[1]); return r == null ? null : `· ${r}`; }]
 ];

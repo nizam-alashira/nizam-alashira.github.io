@@ -157,6 +157,27 @@ td{overflow-wrap:anywhere}
 .tm svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .scanok{margin-top:12px;border-radius:14px;padding:14px;background:var(--okb);color:var(--ok);display:flex;flex-direction:column;gap:2px;text-align:center}
 .scanok b{font-size:18px}.scanok.late{background:var(--warnb);color:var(--warn)}
+.lhero{background:var(--card);border-radius:18px;padding:16px;margin-bottom:6px;position:relative;overflow:hidden}
+.lhero::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--red2)}
+.lhero .hi{margin:0;font-size:20px;font-weight:700}
+.qk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.qk:empty{display:none}
+.qk>div{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.qk b{display:block;font-size:20px;font-weight:700}.qk span{font-size:12px;color:var(--mut)}
+.grp{margin:18px 4px 6px;font-size:13px;font-weight:700;color:var(--mut)}
+.lmenu{padding:4px 14px;margin-bottom:0}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.lrow:last-child{border-bottom:0}
+.lrow .ic{width:40px;height:40px;border-radius:12px;background:var(--redb);color:var(--red);display:flex;align-items:center;justify-content:center;flex:none}
+.lrow .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lrow .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.lrow .tx b{font-size:15px}.lrow .tx small{font-size:12.5px;color:var(--mut)}
+.lrow>svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[dir=ltr] .lrow>svg{transform:scaleX(-1)}
+.bdg{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.rowbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:start;cursor:pointer;padding:10px 0}
+.rowbtn>svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[dir=ltr] .rowbtn>svg{transform:scaleX(-1)}
 .mrow .nm{font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;min-width:0}
 .pw{position:relative}
 .pw input{padding-inline-end:48px}
@@ -512,6 +533,7 @@ const ICONS = {
   roles: I('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
   settings: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'),
   audit: I('<path d="M5 6h14M5 12h14M5 18h9"/>'),
+  chev: I('<path d="M15 5l-7 7 7 7"/>'),
   scan: I('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>'),
   clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
@@ -711,18 +733,46 @@ async function viewAnnouncements(){
 // ================= القيادة =================
 async function viewLead(sub){
   if(sub) return LEAD[sub]();
-  const tiles=[];
-  if(has("attendance")) tiles.push(["attendance",ICONS.attendance,"الحضور والغياب","مسح البطاقات وتسجيل الحالات"]);
-  if(has("finance")) tiles.push(["fees",ICONS.fees,"رسوم الأعضاء","تسجيل الدفعات والمتبقي"],["fund",ICONS.fund,"صندوق العشيرة","الوارد والصادر والرصيد"]);
-  if(has("secretary")) tiles.push(["apps",ICONS.apps,"طلبات الانتساب","مراجعة واعتماد"],["members",ICONS.members,"الأعضاء","البيانات وحالة العضوية"]);
-  if(has("media")) tiles.push(["announce",ICONS.announce,"الإعلانات","نشر إعلان جديد"]);
-  if(has("training")) tiles.push(["plan",ICONS.plan,"الخطة","اللقاءات والتكاليف"]);
-  if(anyRole()) tiles.push(["overview",ICONS.overview,"المتابعة","التزام الأعضاء والتنبيهات"],["notes",ICONS.notes,"الملاحظات","ملاحظة على عضو"]);
-  if(has("admin")) tiles.push(["roles",ICONS.roles,"الأدوار","توزيع الصلاحيات"],["settings",ICONS.settings,"الإعدادات","السنة والرسوم والرهوط"],["audit",ICONS.audit,"سجل العمليات","من عدّل ماذا"]);
-  const myRoles=(S.profile.roles||[]).map(r=>ROLES[r]?.t).filter(Boolean).join("، ");
-  $("#main").innerHTML=`<p class="muted" style="margin-top:0">أدوارك: ${esc(myRoles)}</p>
-  <div class="tiles">${tiles.map(([k,ic,t,d])=>`<button class="tile" data-sub="${k}"><div class="ic">${ic}</div><b>${t}</b><span>${d}</span></button>`).join("")}</div>`;
+  const groups=[
+    ["المتابعة",[
+      has("attendance")&&["attendance","الحضور والغياب","مسح البطاقات وتسجيل الحالات"],
+      anyRole()&&["overview","المتابعة","التزام الأعضاء والتنبيهات"],
+      anyRole()&&["notes","الملاحظات","ملاحظة على عضو"]]],
+    ["الأعضاء",[
+      has("secretary")&&["apps","طلبات الانتساب","مراجعة واعتماد"],
+      has("secretary")&&["members","الأعضاء","البيانات وحالة العضوية"]]],
+    ["المالية",[
+      has("finance")&&["fees","رسوم الأعضاء","تسجيل الدفعات والمتبقي"],
+      has("finance")&&["fund","صندوق العشيرة","الوارد والصادر والرصيد"]]],
+    ["المحتوى",[
+      has("media")&&["announce","الإعلانات","نشر إعلان جديد"],
+      has("training")&&["plan","الخطة","اللقاءات والتكاليف"]]],
+    ["الإدارة",[
+      has("admin")&&["roles","الأدوار","توزيع الصلاحيات"],
+      has("admin")&&["settings","الإعدادات","السنة والرسوم والرهوط"],
+      has("admin")&&["audit","سجل العمليات","من عدّل ماذا"]]]
+  ].map(([t,items])=>[t,items.filter(Boolean)]).filter(([,items])=>items.length);
+  const first=(myName().split(" ")[0])||"";
+  $("#main").innerHTML=`
+  <div class="lhero"><div class="acc-head"><span class="av" data-notr>${esc(initial())}</span><div style="min-width:0">
+    <p class="hi">أهلاً <span data-notr>${esc(first)}</span></p>
+    <div class="chips" style="margin-top:4px">${(S.profile.roles||[]).map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}</span>`).join("")}</div></div></div>
+    <div class="qk" id="lq"></div></div>
+  ${groups.map(([t,items])=>`<p class="grp">${t}</p><div class="card lmenu">${items.map(([k,ti,d])=>`<button class="lrow" data-sub="${k}"><span class="ic">${ICONS[k]}</span><span class="tx"><b>${ti}</b><small>${d}</small></span><span class="bdg hidden" data-bdg="${k}"></span>${ICONS.chev}</button>`).join("")}</div>`).join("")}`;
   $("#main").querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>go("lead",b.dataset.sub));
+  // أرقام سريعة
+  const q=[]; const mm=new Date().getMonth()+1;
+  try{
+    const [mem,apps,meet]=await Promise.all([
+      isStaff()||S.profile.followRaht?allMembers():Promise.resolve(null),
+      has("secretary")?getDocs(query(collection(db,"applications"),where("status","==","pending"))):Promise.resolve(null),
+      getDoc(doc(db,"attendance",monthKey(mm))).catch(()=>null)]);
+    if(mem) q.push([mem.filter(x=>!INACTIVE.has(x.status)).length,"الأعضاء الفعّالون"]);
+    if(apps){ const n=apps.docs.length; q.push([n,"طلبات جديدة"]); const b=$('[data-bdg="apps"]'); if(b&&n){ b.textContent=n; b.classList.remove("hidden"); } }
+    const md=meet?.exists?.()?meet.data():null;
+    q.push([md?.date?`<span dir="ltr">${md.date.slice(5).split("-").reverse().join("/")}</span>`:"—",`لقاء ${MONTHS[mm-1]}`]);
+  }catch(e){}
+  if($("#lq")) $("#lq").innerHTML=q.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
 }
 const backBtn = () => "";
 window.__go = (t,s)=>go(t,s);
@@ -1003,21 +1053,42 @@ async notes(){
 async roles(){
   const s=await getDocs(collection(db,"users"));
   const users=s.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>a.memberNumber.localeCompare(b.memberNumber));
-  $("#main").innerHTML=`${backBtn()}<h2 class="sec">الأدوار والصلاحيات</h2>
-  <p class="muted">تظهر هنا الحسابات المفعّلة فقط. الشخص يمكن أن يحمل أكثر من دور.</p>
-  <input id="rl-q" placeholder="بحث بالاسم أو الرقم" style="margin-bottom:12px"><div id="rl-list"></div>`;
-  const draw=()=>{const q=$("#rl-q").value.trim();
-    $("#rl-list").innerHTML=users.filter(u=>!q||(u.name||"").includes(q)||u.memberNumber.includes(q)).map(u=>`<div class="card"><h3>${esc(u.name)} <span class="muted" dir="ltr">#${u.memberNumber}</span></h3>
-    ${Object.entries(ROLES).map(([k,r])=>`<label class="chk"><input type="checkbox" data-u="${u.uid}" data-r="${k}" ${(u.roles||[]).includes(k)?"checked":""}> ${r.t} <span class="muted">– ${r.d}</span></label>`).join("")}
-    <div class="fr-box ${(u.roles||[]).includes("follower")?"":"hidden"}" data-frbox="${u.uid}"><label>رهطه (لرائد الرهط)</label><select data-fr="${u.uid}"><option value="">— اختر الرهط —</option>${S.settings.rahts.map(r=>`<option ${u.followRaht===r?"selected":""}>${esc(r)}</option>`).join("")}</select></div></div>`).join("");
-    $("#rl-list").querySelectorAll("[data-r]").forEach(c=>c.onchange=async()=>{
-      const u=users.find(x=>x.uid===c.dataset.u); const set=new Set(u.roles||[]); c.checked?set.add(c.dataset.r):set.delete(c.dataset.r);
+  const label=u=>`#${u.memberNumber} – ${u.name||""}`;
+  $("#main").innerHTML=`
+  <div class="card"><h3>اختيار العضو</h3>
+    <label for="rl-q" style="margin-top:0">بحث بالاسم أو رقم العضوية</label><input id="rl-q" placeholder="مثال: عارف أو 0001" autocomplete="off">
+    <div class="list" id="rl-hits"></div>
+    <label for="rl-sel">أو اختر من القائمة</label>
+    <select id="rl-sel"><option value="">— اختر عضواً —</option>${users.map(u=>`<option value="${u.uid}">${esc(label(u))}</option>`).join("")}</select>
+    <p class="muted" style="margin:8px 0 0">تظهر الحسابات المفعّلة فقط. الشخص يمكن أن يحمل أكثر من دور.</p></div>
+  <div id="rl-ed"></div>
+  <div class="card"><h3>أصحاب الأدوار</h3><div class="list" id="rl-holders"></div></div>`;
+  const holders=()=>{ const h=users.filter(u=>(u.roles||[]).length);
+    $("#rl-holders").innerHTML=h.length?h.map(u=>`<button class="it rowbtn" data-pick="${u.uid}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${u.memberNumber}</span>
+      <div class="chips" style="margin-top:4px">${u.roles.map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}${r==="follower"&&u.followRaht?" · "+esc(u.followRaht):""}</span>`).join("")}</div></div>${ICONS.chev}</button>`).join(""):'<p class="muted">لا أحد يحمل دوراً بعد.</p>';
+    $("#rl-holders").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(b.dataset.pick)); };
+  const pick=uid=>{
+    const u=users.find(x=>x.uid===uid); $("#rl-sel").value=uid; $("#rl-q").value=""; $("#rl-hits").innerHTML="";
+    if(!u){ $("#rl-ed").innerHTML=""; return; }
+    $("#rl-ed").innerHTML=`<div class="card"><div class="acc-head" style="margin-bottom:10px"><span class="av sm" data-notr>${esc((u.name||"؟").charAt(0))}</span><div><b>${esc(u.name||"")}</b><div class="muted" dir="ltr" style="text-align:start">#${u.memberNumber}</div></div></div>
+      ${Object.entries(ROLES).map(([k,r])=>`<label class="chk"><input type="checkbox" data-r="${k}" ${(u.roles||[]).includes(k)?"checked":""}> ${r.t} <span class="muted">– ${r.d}</span></label>`).join("")}
+      <div class="${(u.roles||[]).includes("follower")?"":"hidden"}" id="rl-frbox"><label for="rl-fr">رهطه (لرائد الرهط)</label><select id="rl-fr"><option value="">— اختر الرهط —</option>${S.settings.rahts.map(r=>`<option value="${esc(r)}" ${u.followRaht===r?"selected":""}>${esc(r)}</option>`).join("")}</select></div></div>`;
+    $("#rl-ed").querySelectorAll("[data-r]").forEach(c=>c.onchange=async()=>{
+      const set=new Set(u.roles||[]); c.checked?set.add(c.dataset.r):set.delete(c.dataset.r);
       if(u.uid===S.user.uid && c.dataset.r==="admin" && !c.checked){ c.checked=true; return toast("لا يمكنك إزالة دور المدير عن نفسك"); }
-      if(c.dataset.r==="follower") $(`[data-frbox="${u.uid}"]`).classList.toggle("hidden",!c.checked);
-      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles}); audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث");});
-    $("#rl-list").querySelectorAll("[data-fr]").forEach(s=>s.onchange=async()=>{await updateDoc(doc(db,"users",s.dataset.fr),{followRaht:s.value});toast("تم التحديث");});
+      if(c.dataset.r==="follower") $("#rl-frbox").classList.toggle("hidden",!c.checked);
+      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles}); audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
+      if(c.dataset.r==="follower" && c.checked && !u.followRaht) toast("اختر رهطه من القائمة");
+    });
+    $("#rl-fr").onchange=async e=>{ u.followRaht=e.target.value; await updateDoc(doc(db,"users",u.uid),{followRaht:u.followRaht}); toast("تم التحديث"); holders(); };
+    $("#rl-ed").scrollIntoView({behavior:"smooth",block:"start"});
   };
-  $("#rl-q").oninput=draw; draw();
+  $("#rl-q").oninput=()=>{ const q=$("#rl-q").value.trim().replace(/^#/,"");
+    const hits=q?users.filter(u=>(u.name||"").includes(q)||u.memberNumber.includes(q)).slice(0,6):[];
+    $("#rl-hits").innerHTML=q&&!hits.length?'<p class="muted" style="margin:8px 0 0">لا نتائج.</p>':hits.map(u=>`<button class="it rowbtn" data-pick="${u.uid}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${u.memberNumber}</span></div>${ICONS.chev}</button>`).join("");
+    $("#rl-hits").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(b.dataset.pick)); };
+  $("#rl-sel").onchange=e=>pick(e.target.value);
+  holders();
 },
 
 // ---------- الإعدادات ----------
