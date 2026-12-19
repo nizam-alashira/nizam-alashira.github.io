@@ -19,7 +19,18 @@ service cloud.firestore {
     function follower() { return hasUser() && 'follower' in roles(); }
     function anyRole() { return staff() || follower(); }
     function settings() { return get(/databases/$(db)/documents/settings/main).data; }
-    function emailFor(num) { return 'm' + num + '@wefaq-rovers.app'; }
+    // حالة رقم العضوية: الجيل يزيد مع كل إعادة تعيين، فيتغير بريد الدخول
+    function numRef(n) { return /databases/$(db)/documents/numbers/$(n); }
+    function numData(n) { return exists(numRef(n)) ? get(numRef(n)).data : {}; }
+    function validActivation(d) {
+      let n = numData(d.memberNumber);
+      let g = n.get('gen', 0);
+      let aRef = /databases/$(db)/documents/activations/$(d.key);
+      return d.roles == n.get('keepRoles', [])
+        && d.get('followRaht', '') == n.get('keepRaht', '')
+        && request.auth.token.email == 'm' + d.memberNumber + (g == 0 ? '' : 'r' + string(g)) + '@wefaq-rovers.app'
+        && exists(aRef) && get(aRef).data.number == d.memberNumber;
+    }
 
     // ---------- الإعدادات ----------
     match /settings/{id} {
@@ -43,17 +54,29 @@ service cloud.firestore {
 
     // ---------- الحسابات والأدوار ----------
     match /users/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || role('admin'));
-      allow list: if role('admin');
-      // التفعيل: العضو ينشئ حسابه بلا أدوار، ويجب أن يطابق مفتاح التفعيل رقمه
+      allow get: if signedIn() && (request.auth.uid == uid || role('admin') || role('secretary'));
+      allow list: if role('admin') || role('secretary');
+      // التفعيل: العضو ينشئ حسابه بلا أدوار (أو بأدواره المحفوظة إذا أعاد المدير تعيينه)
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['memberNumber','name','roles','key','createdAt'])
-        && request.resource.data.roles == []
-        && exists(/databases/$(db)/documents/activations/$(request.resource.data.key))
-        && get(/databases/$(db)/documents/activations/$(request.resource.data.key)).data.number
-             == request.resource.data.memberNumber
-        && request.auth.token.email == emailFor(request.resource.data.memberNumber);
-      allow update, delete: if role('admin');
+        && request.resource.data.keys().hasOnly(['memberNumber','name','roles','key','createdAt','followRaht'])
+        && validActivation(request.resource.data);
+      allow update: if role('admin');
+      // أمين السر يحذف حساب الدخول عند «إعادة التعيين» للأعضاء بلا أدوار فقط
+      allow delete: if role('admin') || (role('secretary') && resource.data.roles.size() == 0);
+    }
+
+    // حالة كل رقم عضوية (تُقرأ بالرقم فقط): new / active / reset
+    match /numbers/{num} {
+      allow get: if true;
+      allow list: if role('secretary');
+      allow create, update: if role('admin')
+        || (role('secretary') && request.resource.data.get('keepRoles', []).size() == 0
+            && request.resource.data.get('keepRaht', '') == '')
+        || (hasUser() && myNum() == num && request.resource.data.state == 'active'
+            && (resource == null
+                ? request.resource.data.keys().hasOnly(['state','at'])
+                : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','at'])));
+      allow delete: if role('admin');
     }
 
     // مفاتيح التفعيل: تُقرأ بالمفتاح فقط (بصمة رقم العضوية والهاتف وتاريخ الميلاد)
@@ -75,17 +98,43 @@ service cloud.firestore {
     match /applicationStatus/{key} {
       allow get: if true;
       allow list: if false;
-      allow write: if role('secretary');
+      // مُقدّم الطلب يسجّل «قيد المراجعة» فقط، أو يعيد التقديم بعد الرفض
+      allow create: if request.resource.data.keys().hasOnly(['status','at']) && request.resource.data.status == 'pending';
+      allow update: if role('secretary')
+        || (resource.data.status == 'rejected' && request.resource.data.keys().hasOnly(['status','at'])
+            && request.resource.data.status == 'pending');
+      allow delete: if role('secretary');
     }
 
     // ---------- الحضور ----------
     match /attendance/{month} {
       allow read: if hasUser();
-      allow write: if role('attendance');
+      allow write: if role('attendance') || role('training');
       match /records/{num} {
         allow get: if hasUser() && (myNum() == num || anyRole());
         allow list: if anyRole();
         allow write: if role('attendance');
+      }
+      // الإحصاء المسبق: كل عضو يعلن حضوره أو تأخره أو اعتذاره مع ملاحظة
+      match /rsvp/{num} {
+        allow get: if hasUser() && (myNum() == num || anyRole());
+        allow list: if anyRole();
+        allow create, update: if hasUser() && myNum() == num
+          && request.resource.data.keys().hasOnly(['status','note','at'])
+          && request.resource.data.status in ['حاضر','متأخر','معتذر']
+          && request.resource.data.note is string && request.resource.data.note.size() <= 200;
+        allow delete: if (hasUser() && myNum() == num) || role('attendance');
+      }
+      // تقييم اللقاء: لمن حضره فقط، مرة واحدة
+      match /ratings/{num} {
+        allow get: if hasUser() && (myNum() == num || anyRole());
+        allow list: if anyRole();
+        allow create: if hasUser() && myNum() == num
+          && request.resource.data.keys().hasOnly(['stars','comment','at'])
+          && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+          && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
+          && get(/databases/$(db)/documents/attendance/$(month)/records/$(num)).data.status in ['حاضر','متأخر','مغادرة مبكرة'];
+        allow delete: if role('admin');
       }
     }
 
