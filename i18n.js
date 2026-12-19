@@ -1,6 +1,8 @@
 // الترجمة إلى الإنجليزية: قاموس للنصوص الثابتة + أنماط للنصوص التي فيها أرقام.
 // تُترجم الصفحة تلقائياً عند كل تغيير، وتبقى بيانات الأعضاء (الأسماء والإعلانات والملاحظات) كما كُتبت.
-export const LANG = (() => { try { return localStorage.getItem("nz_lang") || "ar"; } catch (e) { return "ar"; } })();
+export let LANG = (() => { try { return localStorage.getItem("nz_lang") || "ar"; } catch (e) { return "ar"; } })();
+// نحفظ النص العربي الأصلي لكل عنصر نترجمه، لنعيده فوراً عند الرجوع للعربية بدون إعادة تحميل
+const ORIG = new WeakMap();
 
 const MONTHS = { "يناير": "January", "فبراير": "February", "مارس": "March", "أبريل": "April", "مايو": "May", "يونيو": "June",
   "يوليو": "July", "أغسطس": "August", "سبتمبر": "September", "أكتوبر": "October", "نوفمبر": "November", "ديسمبر": "December" };
@@ -17,7 +19,7 @@ const EN = {
   // الدخول والتفعيل والانتساب
   "تسجيل الدخول": "Sign in", "رقم العضوية": "Membership no.", "كلمة السر": "Password", "دخول": "Sign in",
   "أول مرة تدخل؟": "First time here?", "فعّل حسابك": "Activate your account", "لست عضواً بعد؟": "Not a member yet?",
-  "طلب انتساب": "Apply to join", "متابعة طلبي": "Track application", "→ الرجوع لتسجيل الدخول": "← Back to sign in",
+  "طلب انتساب": "Apply to join", "متابعة طلبي": "My application", "→ الرجوع لتسجيل الدخول": "← Back to sign in",
   "تفعيل حسابي": "Activate my account",
   "للأعضاء المسجلين في سجل العشيرة. أدخل بياناتك كما هي في السجل.": "For members already in the crew register. Enter your details exactly as registered.",
   "رقم الهاتف": "Phone number", "تاريخ الميلاد": "Date of birth", "الرقم الوطني": "National ID", "كلمة سر جديدة": "New password",
@@ -30,7 +32,7 @@ const EN = {
   "متابعة طلب الانتساب": "Application status", "عرض حالة الطلب": "Check status",
   "أدخل رقم العضوية وكلمة السر": "Enter your membership no. and password",
   "رقم العضوية أو كلمة السر غير صحيحة. إذا كانت أول مرة، فعّل حسابك أولاً.": "Wrong membership no. or password. If this is your first time, activate your account first.",
-  "أكمل كل الحقول": "Fill in all fields", "تأكد من الرقم الوطني": "Check the national ID",
+  "أكمل كل الحقول": "Fill in all fields", "أكمل كل الحقول الإجبارية": "Complete all required fields", "أكمل الحقول الإجبارية: الجامعة، التخصص، مكان السكن، المهارة الأساسية": "Complete the required fields: university, major, city, main skill", "تأكد من الرقم الوطني": "Check the national ID",
   "كلمة السر لا تحقق الشروط المطلوبة": "The password doesn't meet the requirements", "كلمتا السر غير متطابقتين": "Passwords don't match",
   "البيانات لا تطابق سجل العشيرة. تأكد من رقم العضوية ورقم الهاتف وتاريخ الميلاد والرقم الوطني، أو راجع أمين السر.": "These details don't match the crew register. Check your membership no., phone, date of birth and national ID, or contact the secretary.",
   "هذا الحساب مفعّل مسبقاً. سجّل الدخول، أو اطلب من أمين السر إعادة تعيين كلمة السر.": "This account is already active. Sign in, or ask the secretary to reset the password.",
@@ -183,33 +185,48 @@ export function t(text) {
 }
 const ATTRS = ["placeholder", "aria-label", "title", "alt"];
 function skip(n) { return n.closest?.("[data-notr],script,style"); }
+function setText(n, v) { if (v !== n.nodeValue) { if (!ORIG.has(n)) ORIG.set(n, n.nodeValue); n.nodeValue = v; } }
+function setAttr(el, a, v) { const cur = el.getAttribute(a); if (v !== cur) { if (!el.hasAttribute("data-ar-" + a)) el.setAttribute("data-ar-" + a, cur); el.setAttribute(a, v); } }
 export function translate(root) {
   if (LANG !== "en") return;
   const el = root.nodeType === 1 ? root : root.parentElement;
   if (!el || skip(el)) return;
-  if (root.nodeType === 3) { const v = t(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
+  if (root.nodeType === 3) { setText(root, t(root.nodeValue)); return; }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let n = root;
   while (n) {
     if (n.nodeType === 1) {
       if (n.hasAttribute("data-notr") || n.tagName === "SCRIPT" || n.tagName === "STYLE") { n = nextSkip(w, root); continue; }
       if (n.tagName === "OPTION" && !n.hasAttribute("value")) n.setAttribute("value", n.textContent);
-      for (const a of ATTRS) { const v = n.getAttribute(a); if (v && AR.test(v)) n.setAttribute(a, t(v)); }
-    } else if (n.nodeType === 3 && AR.test(n.nodeValue)) {
-      const v = t(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v;
-    }
+      for (const a of ATTRS) { const v = n.getAttribute(a); if (v && AR.test(v)) setAttr(n, a, t(v)); }
+    } else if (n.nodeType === 3 && AR.test(n.nodeValue)) setText(n, t(n.nodeValue));
     n = w.nextNode();
   }
 }
 function nextSkip(w, root) { let n = w.currentNode; while (n && n !== root) { if (n.nextSibling) { w.currentNode = n.nextSibling; return n.nextSibling; } n = n.parentNode; } return null; }
-
-export function startI18n() {
-  const r = document.documentElement;
-  r.lang = LANG === "en" ? "en" : "ar"; r.dir = LANG === "en" ? "ltr" : "rtl";
-  if (LANG !== "en") return;
-  document.title = t(document.title);
-  translate(document.body);
-  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => translate(n)); })
-    .observe(document.body, { childList: true, subtree: true });
+function restore(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n = w.currentNode;
+  while (n) {
+    if (n.nodeType === 3 && ORIG.has(n)) { n.nodeValue = ORIG.get(n); ORIG.delete(n); }
+    else if (n.nodeType === 1) for (const a of ATTRS) { const k = "data-ar-" + a; if (n.hasAttribute(k)) { n.setAttribute(a, n.getAttribute(k)); n.removeAttribute(k); } }
+    n = w.nextNode();
+  }
 }
-export function setLang(l) { try { localStorage.setItem("nz_lang", l); } catch (e) {} location.reload(); }
+let TITLE0 = null;
+function applyDir() { const r = document.documentElement; r.lang = LANG === "en" ? "en" : "ar"; r.dir = LANG === "en" ? "ltr" : "rtl"; }
+export function startI18n() {
+  TITLE0 = document.title; applyDir();
+  new MutationObserver(ms => { if (LANG !== "en") return; for (const m of ms) m.addedNodes.forEach(n => translate(n)); })
+    .observe(document.body, { childList: true, subtree: true });
+  if (LANG === "en") { document.title = t(TITLE0); translate(document.body); }
+}
+// تبديل فوري للغة بدون إعادة تحميل الصفحة
+export function setLang(l) {
+  if (l === LANG) return;
+  try { localStorage.setItem("nz_lang", l); } catch (e) {}
+  LANG = l; applyDir();
+  if (l === "en") { document.title = t(TITLE0); translate(document.body); }
+  else { document.title = TITLE0; restore(document.body); }
+  document.dispatchEvent(new CustomEvent("langchange"));
+}

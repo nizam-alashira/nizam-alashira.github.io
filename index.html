@@ -26,7 +26,7 @@ img,svg{max-width:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 /* ---------- الدخول ---------- */
-.auth{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:32px 16px calc(28px + env(safe-area-inset-bottom))}
+.auth{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:68px 16px calc(28px + env(safe-area-inset-bottom))}
 .auth img.logo{width:92px;height:92px}
 .auth h1{font-size:28px;font-weight:700;margin:10px 0 0}
 .auth .tag{color:var(--mut);font-weight:500;margin:0 0 20px;font-size:14px;text-align:center}
@@ -62,7 +62,10 @@ header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1
 header.top img{width:34px;height:34px;flex:none}
 .hb{width:40px;height:40px;border:0;background:none;color:var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
 [dir=ltr] .hb svg{transform:scaleX(-1)}
-.lgb{position:absolute;top:calc(14px + env(safe-area-inset-top));inset-inline-start:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.topbtns{position:absolute;top:calc(14px + env(safe-area-inset-top));inset-inline-start:16px;display:flex;gap:8px}
+.lgb.ic{width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center}
+.lgb.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lgb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .auth{position:relative}
 .hb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .avb{width:38px;height:38px;border-radius:50%;border:0;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;flex:none}
@@ -86,7 +89,6 @@ header.top img{width:34px;height:34px;flex:none}
 .kv:last-child{border-bottom:0}.kv span{color:var(--mut)}.kv b{font-weight:600;text-align:end;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .sig{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;margin:24px 0 8px;font-size:13px;color:var(--mut);text-align:center}
-.sgm{width:22px;height:22px;border-radius:7px;background:var(--red);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
 header.top .t{font-weight:700;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{padding:16px 16px calc(92px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -206,7 +208,7 @@ td{overflow-wrap:anywhere}
 
 <!-- ======== شاشات الدخول ======== -->
 <section id="auth" class="auth hidden">
-  <button class="lgb" data-lang-toggle data-notr></button>
+  <div class="topbtns"><button class="lgb" data-lang-toggle data-notr></button><button class="lgb ic" data-theme-toggle aria-label="تبديل الوضع الداكن"></button></div>
   <img class="logo" src="logo.svg" alt="شعار نظام العشيرة">
   <h1>نظام العشيرة</h1>
   <p class="tag">عشيرة الجوالة · مجموعة الوفاق الكشفية</p>
@@ -248,12 +250,12 @@ td{overflow-wrap:anywhere}
     <label for="p-nid">الرقم الوطني <span class="req">*</span></label><input id="p-nid" inputmode="numeric" maxlength="14" dir="ltr" required>
     <label for="p-phone">رقم الهاتف <span class="req">*</span></label><input id="p-phone" inputmode="tel" dir="ltr" placeholder="07xxxxxxxx" required>
     <label for="p-dob">تاريخ الميلاد <span class="req">*</span></label><input id="p-dob" type="date" required>
-    <label for="p-uni">الجامعة <span class="opt">(اختياري)</span></label><input id="p-uni">
-    <label for="p-major">التخصص <span class="opt">(اختياري)</span></label><input id="p-major">
-    <label for="p-year">السنة الدراسية <span class="opt">(اختياري)</span></label>
+    <label for="p-uni">الجامعة <span class="req">*</span></label><input id="p-uni" required>
+    <label for="p-major">التخصص <span class="req">*</span></label><input id="p-major" required>
+    <label for="p-year">السنة الدراسية <span class="req">*</span></label>
     <select id="p-year"><option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option><option>الخامسة</option><option>خريج</option></select>
-    <label for="p-city">مكان السكن <span class="opt">(اختياري)</span></label><input id="p-city">
-    <label for="p-s1">المهارة الأساسية <span class="opt">(اختياري)</span></label><input id="p-s1">
+    <label for="p-city">مكان السكن <span class="req">*</span></label><input id="p-city" required>
+    <label for="p-s1">المهارة الأساسية <span class="req">*</span></label><input id="p-s1" required>
     <label for="p-s2">مهارة إضافية <span class="opt">(اختياري)</span></label><input id="p-s2">
     <button class="btn block" id="b-apply">إرسال الطلب</button>
     <div id="m-apply"></div>
@@ -272,7 +274,7 @@ td{overflow-wrap:anywhere}
     <div class="sep"><span>لست عضواً بعد؟</span></div>
     <div class="row"><button class="btn soft" data-go="v-apply">طلب انتساب</button><button class="btn ghost" data-go="v-status">متابعة طلبي</button></div>
   </div>
-  <p class="sig" style="order:9"><span class="sgm" aria-hidden="true">ع</span><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>
+  <p class="sig" style="order:9"><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>
   <div class="alt hidden" id="alt-back"><button class="lnk" data-go="v-login">→ الرجوع لتسجيل الدخول</button></div>
 </section>
 
@@ -298,7 +300,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=2";
-import { startI18n, setLang, LANG } from "./i18n.js?v=1";
+import { startI18n, setLang, LANG } from "./i18n.js?v=2";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -459,6 +461,7 @@ $("#b-activate").onclick = async () => {
 $("#b-apply").onclick = async () => {
   const v=id=>$(id).value.trim();
   if(v("#p-name").split(/\s+/).length<3||!v("#p-phone")||!v("#p-dob")||!v("#p-nid")) return msg("#m-apply","أكمل الحقول الإجبارية: الاسم (ثلاثي على الأقل)، الرقم الوطني، الهاتف، تاريخ الميلاد");
+  if(!v("#p-uni")||!v("#p-major")||!v("#p-city")||!v("#p-s1")) return msg("#m-apply","أكمل الحقول الإجبارية: الجامعة، التخصص، مكان السكن، المهارة الأساسية");
   if(!validNid(v("#p-nid"))) return msg("#m-apply","تأكد من الرقم الوطني");
   $("#b-apply").disabled=true;
   try{
@@ -491,7 +494,20 @@ function addEyes(root=document){ root.querySelectorAll('input[type="password"]')
   w.append(b);
 }); }
 addEyes();
-document.querySelectorAll("[data-lang-toggle]").forEach(b=>{ b.textContent = LANG==="en" ? "العربية" : "English"; b.onclick=()=>setLang(LANG==="en"?"ar":"en"); });
+// أزرار صفحة الدخول: اللغة والوضع الداكن (بدون إعادة تحميل)
+const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON='<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const isDark=()=>{ const m=getMode(); return m==="dark"||(m!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches); };
+function paintToggles(){
+  document.querySelectorAll("[data-lang-toggle]").forEach(b=>b.textContent = LANG==="en" ? "العربية" : "English");
+  document.querySelectorAll("[data-theme-toggle]").forEach(b=>b.innerHTML = isDark()?SUN:MOON);
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===LANG)));
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===getMode())));
+}
+document.querySelectorAll("[data-lang-toggle]").forEach(b=>b.onclick=()=>setLang(LANG==="en"?"ar":"en"));
+document.querySelectorAll("[data-theme-toggle]").forEach(b=>b.onclick=()=>{ applyMode(isDark()?"light":"dark"); paintToggles(); });
+document.addEventListener("langchange",paintToggles);
+paintToggles();
 const doSignOut = async () => { if(await ask("تسجيل الخروج من هذا الجهاز؟","تسجيل الخروج")){ history.replaceState(null,"",location.pathname); signOut(auth); } };
 const PWR={len:p=>p.length>=8, up:p=>/[A-Z]/.test(p), lo:p=>/[a-z]/.test(p), sp:p=>/[^A-Za-z0-9]/.test(p)};
 const pwOk=p=>Object.values(PWR).every(f=>f(p));
@@ -589,8 +605,8 @@ function closeUM(){ const m=$("#um"); if(m && !m.classList.contains("hidden")){ 
 document.addEventListener("click",e=>{
   const t=e.target;
   if(t.closest?.("#b-av")){ $("#um").classList.contains("hidden")?openUM():closeUM(); return; }
-  const lg=t.closest?.("[data-lang]"); if(lg){ if(lg.dataset.lang!==LANG) setLang(lg.dataset.lang); return; }
-  const md=t.closest?.("[data-mode]"); if(md){ applyMode(md.dataset.mode); document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===md.dataset.mode))); return; }
+  const lg=t.closest?.("[data-lang]"); if(lg){ setLang(lg.dataset.lang); paintToggles(); return; }
+  const md=t.closest?.("[data-mode]"); if(md){ applyMode(md.dataset.mode); paintToggles(); return; }
   const um=t.closest?.("[data-um]"); if(um){ closeUM(); if(um.dataset.um==="account") go("account"); else doSignOut(); return; }
   if(!t.closest?.("#um")) closeUM();
 },true);
@@ -618,7 +634,7 @@ async function viewAccount(){
     <label for="cp-new2">تأكيد كلمة السر الجديدة</label><input id="cp-new2" type="password" dir="ltr" autocomplete="new-password">
     <button class="btn block" id="cp-save">تغيير كلمة السر</button><div id="m-cp"></div></div>
   <button class="btn block ghost" id="acc-out">${ICONS.out.replace('<svg','<svg class="ico"')} تسجيل الخروج</button>
-  <p class="sig"><span class="sgm" aria-hidden="true">ع</span><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>`;
+  <p class="sig"><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>`;
   addEyes($("#main")); bindRules("#cp-new","#cp-rules");
   $("#acc-out").onclick=doSignOut;
   $("#cp-save").onclick=async()=>{
@@ -1145,13 +1161,13 @@ function memberForm(edit, list=[]){
   const v=k=>esc(edit?.[k]||"");
   $("#main").innerHTML=`<h2 class="sec">${edit?`تعديل بيانات <span dir="ltr">#${edit.num}</span>`:"إضافة عضو"}</h2><div class="card">
   ${!edit?`<label for="mf-num">رقم العضوية</label><select id="mf-num"><option value="">الرقم التالي تلقائياً</option>${free.map(n=>`<option value="${n}">#${n} (محجوز للقيادة)</option>`).join("")}</select>`:""}
-  ${f.map(([k,l,t])=>`<label for="mf-${k}">${l}${["name","nationalId","phone","dob"].includes(k)?' <span class="req">*</span>':""}</label><input id="mf-${k}" ${t&&t!=="nid"?`type="${t}"`:""} value="${v(k)}" ${t==="tel"||t==="nid"?'dir="ltr" inputmode="numeric"':""}>`).join("")}
+  ${f.map(([k,l,t])=>`<label for="mf-${k}">${l}${k==="skill2"?' <span class="opt">(اختياري)</span>':' <span class="req">*</span>'}</label><input id="mf-${k}" ${t&&t!=="nid"?`type="${t}"`:""} value="${v(k)}" ${t==="tel"||t==="nid"?'dir="ltr" inputmode="numeric"':""}>`).join("")}
   <label for="mf-raht">الرهط</label><select id="mf-raht"><option value="">— قيادة / بلا رهط —</option>${S.settings.rahts.map(r=>`<option ${edit?.raht===r?"selected":""}>${esc(r)}</option>`).join("")}</select>
   <label for="mf-status">حالة العضوية</label><select id="mf-status">${MEMBER_STATUS.map(s=>`<option ${edit?.status===s?"selected":""}>${s}</option>`).join("")}</select>
   <button class="btn block" id="mf-save">${edit?"حفظ التعديلات":"حفظ وتوليد رقم عضوية"}</button></div>`;
   $("#mf-save").onclick=async()=>{
     const data=Object.fromEntries(f.map(([k])=>[k,$("#mf-"+k).value.trim()])); data.raht=$("#mf-raht").value; data.status=$("#mf-status").value;
-    if(!data.name||!data.phone||!data.dob||!data.nationalId) return toast("الاسم والرقم الوطني والهاتف وتاريخ الميلاد مطلوبة");
+    if(["name","nationalId","phone","dob","university","major","studyYear","city","skill1"].some(k=>!data[k])) return toast("أكمل كل الحقول الإجبارية");
     if(!validNid(data.nationalId)) return toast("تأكد من الرقم الوطني");
     data.nationalId=normNid(data.nationalId);
     $("#mf-save").disabled=true;
