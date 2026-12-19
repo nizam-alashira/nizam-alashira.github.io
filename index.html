@@ -448,11 +448,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
   EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where,
-  orderBy, limit, serverTimestamp, runTransaction, writeBatch }
+import { getFirestore, doc, getDoc, getDocs, setDoc as _setDoc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, collection, query, where,
+  orderBy, limit, serverTimestamp, runTransaction as _runTransaction, writeBatch as _writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// أي حفظ أو تعديل أو حذف بيمسح النسخ المحفوظة من الصفحات، عشان ما تنعرض بيانات قديمة بعد التعديل
+var PAGE_CACHE=new Map();
+const dirty = r => { try{ PAGE_CACHE.clear(); }catch(e){} return r; };
+const setDoc = (...a) => _setDoc(...a).then(dirty);
+const addDoc = (...a) => _addDoc(...a).then(dirty);
+const updateDoc = (...a) => _updateDoc(...a).then(dirty);
+const deleteDoc = (...a) => _deleteDoc(...a).then(dirty);
+const runTransaction = (...a) => _runTransaction(...a).then(dirty);
+const writeBatch = db => { const b=_writeBatch(db); const c=b.commit.bind(b); b.commit=()=>c().then(dirty); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220002457";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220002711";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -856,7 +865,7 @@ function buildTabs(){
 // التنقل عبر العنوان (#lead/fees) ليعمل زر الرجوع في الجوال
 function go(tab, sub){ const h="#"+tab+(sub?"/"+sub:""); if(location.hash===h) render(); else location.hash=h; }
 addEventListener("hashchange",()=>{ if(S.user && !$("#app").classList.contains("hidden")) render(); });
-const PAGE_CACHE=new Map(); S.renderToken=0;
+S.renderToken=0;
 function render(){
   closeUM(); document.querySelectorAll(".mdl").forEach(x=>x.remove());
   let [tab,sub]=(location.hash.slice(1)||"home").split("/");
@@ -1958,10 +1967,14 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220002457";
+const BUILD="20261220002711";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
+// لما ترجع للتطبيق بعد ما كان بالخلفية، الصفحة بتتحدّث لحالها (إذا ما في نافذة مفتوحة أو كتابة)
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ hiddenAt=Date.now(); return; }
+  if(S.user && hiddenAt && Date.now()-hiddenAt>20000 && !busy() && !document.querySelector(".mdl") && !S.inner){ PAGE_CACHE.clear(); render(); } });
 async function checkUpdate(onOpen=false){
   try{
     const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
