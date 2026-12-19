@@ -6,6 +6,7 @@
 <title>نظام العشيرة</title>
 <meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* تطبيق الوضع واللغة المحفوظين قبل ظهور أي شيء */try{var _m=localStorage.getItem("nz_mode"),_r=document.documentElement;if(_m==="light"||_m==="dark")_r.dataset.m=_m;if(localStorage.getItem("nz_lang")==="en"){_r.lang="en";_r.dir="ltr";}}catch(e){}</script>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,6 +26,12 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Ple
 img,svg{max-width:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
+#boot{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .25s ease}
+#boot img{width:96px;height:96px;animation:bpulse 1.6s ease-in-out infinite}
+#boot.gone{opacity:0;pointer-events:none}
+.bspin{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--red2);animation:bspin .8s linear infinite}
+@keyframes bpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes bspin{to{transform:rotate(360deg)}}
 /* ---------- الدخول ---------- */
 .auth{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:68px 16px calc(28px + env(safe-area-inset-bottom))}
 .auth img.logo{width:92px;height:92px}
@@ -206,6 +213,7 @@ td{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+<div id="boot" aria-label="جارٍ التحميل" data-notr><img src="logo.svg" alt="" width="96" height="96"><span class="bspin" aria-hidden="true"></span></div>
 
 <!-- ======== شاشات الدخول ======== -->
 <section id="auth" class="auth hidden">
@@ -302,7 +310,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219191730";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219192421";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -315,7 +323,7 @@ const getMode=()=>{ try{ return localStorage.getItem("nz_mode")||"auto"; }catch(
 applyMode(getMode());
 startI18n();
 if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith("ضع")){
-  document.body.innerHTML='<div style="padding:40px;font-family:Cairo,sans-serif;direction:rtl"><h2>نظام العشيرة</h2><p>لم يُربط الموقع بمشروع Firebase بعد. اتبع الخطوات في ملف SETUP.md ثم ضع الإعدادات في config.js.</p></div>';
+  document.getElementById("boot")?.remove(); document.body.innerHTML='<div style="padding:40px;font-family:Cairo,sans-serif;direction:rtl"><h2>نظام العشيرة</h2><p>لم يُربط الموقع بمشروع Firebase بعد. اتبع الخطوات في ملف SETUP.md ثم ضع الإعدادات في config.js.</p></div>';
   throw new Error("config missing");
 }
 const app = initializeApp(FIREBASE_CONFIG);
@@ -530,17 +538,19 @@ bindRules("#a-pass","#a-rules");
 const RULES_HTML='<li data-r="len">8 أحرف أو أكثر</li><li data-r="up">حرف كبير A-Z</li><li data-r="lo">حرف صغير a-z</li><li data-r="sp">رمز خاص !@#$</li>';
 
 // ================= بدء الجلسة =================
+setTimeout(()=>hideBoot(),15000);   // أمان: لا تبقى شاشة التحميل للأبد لو انقطع الاتصال
+function hideBoot(){ const b=$("#boot"); if(!b||b.classList.contains("gone")) return; b.classList.add("gone"); setTimeout(()=>b.remove(),300); }
 onAuthStateChanged(auth, async user => {
-  if(!user){ $("#app").classList.add("hidden"); $("#auth").classList.remove("hidden"); return; }
+  if(!user){ $("#app").classList.add("hidden"); $("#auth").classList.remove("hidden"); hideBoot(); return; }
   if(S.activating) return;   // أثناء التفعيل: ننتظر إنشاء ملف المستخدم ثم نعيد التحميل
   S.user=user;
   const p=await getDoc(doc(db,"users",user.uid));
-  if(!p.exists()){ await signOut(auth); return; }
+  if(!p.exists()){ await signOut(auth); hideBoot(); return; }
   S.profile=p.data();
   try{ const st=await getDoc(doc(db,"settings","main")); if(st.exists()) S.settings={...DEFAULT_SETTINGS,...st.data()}; }catch(e){}
   try{ const m=await getDoc(doc(db,"members",S.profile.memberNumber)); S.member=m.exists()?m.data():{name:S.profile.name}; }catch(e){ S.member={name:S.profile.name}; }
   $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden");
-  $("#b-av").textContent=initial(); buildTabs(); render();
+  $("#b-av").textContent=initial(); buildTabs(); render(); hideBoot();
 });
 
 // ================= التبويبات =================
@@ -1223,7 +1233,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219191730";
+const BUILD="20261219192421";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
