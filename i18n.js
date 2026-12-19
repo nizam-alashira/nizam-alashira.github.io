@@ -180,11 +180,27 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "بداية حسبة الرسوم": "Fees counted from", "السنة الحالية": "Current year", "السنة": "Year", "السنة بتتقدم لحالها كل سنة جديدة، والسنوات السابقة بتضل محفوظة وبتنعرض من اختيار «السنة» بالصفحات.": "The year advances on its own each new year; past years stay saved and can be viewed from the “Year” picker on each page.", "أُلغيت الدفعة وحُذفت من الصندوق": "Payment cancelled and removed from the fund", "تم الحفظ، والصندوق محدّث": "Saved, fund updated", "رسوم الأعضاء تنضاف هون تلقائياً أول ما تتسجل بصفحة «رسوم الأعضاء».": "Member fees are added here automatically when recorded on the Member fees page.", "الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.": "Faded months are covered by an older lump-sum payment.", "تأكيد": "Confirm"
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "المالية": "Finances", "عام": "General", "الرسوم الشهرية (د.أ)": "Monthly fee (JOD)", "رسوم الانتساب للجدد (د.أ)": "Joining fee for new members (JOD)",
+  "كل سنة مطلوب فيها 12 شهر بس (وأول سنة من شهر البداية)، والمتأخرات من كل السنين بتنجمع مع بعض. المتابعة لكل سنة لحال من يناير لديسمبر، والسنة بتتقدم لحالها.": "Each year charges 12 months only (the first year from the start month), and arrears from all years add up. Follow-up is per year, January to December, and the year advances on its own.",
+  "مأخوذة من خطة العشيرة. المؤتمر يُسجَّل بشهر 12، والتوقف ما بينحسب.": "Taken from the clan plan. The conference is recorded in month 12; break months don't count.",
+  "صور الإعلانات": "Announcement images", "تُحذف الصور تلقائياً بعد (يوم)": "Delete images automatically after (days)",
+  "عشان ما تتعبّى مساحة قاعدة البيانات. نص الإعلان بيضل، والصور بس بتنشال. 0 = لا تحذف.": "So the database doesn't fill up. The text stays; only images are removed. 0 = never.",
+  "🖼 انحذفت صور هذا الإعلان تلقائياً لأنه قديم.": "🖼 This announcement's images were removed automatically because it's old.",
+  "المطلوب مني لحد اليوم": "I owe as of today", "أشهر متأخرة": "Overdue months", "رسوم الانتساب": "Joining fee", "للأعضاء الجدد، تُدفع مرة وحدة.": "For new members, paid once.",
+  "مدفوعة ✓": "Paid ✓", "غير مدفوعة": "Unpaid", "+ رسوم انتساب غير مدفوعة": "+ joining fee unpaid", "سُجّلت رسوم الانتساب، وأُضيفت للصندوق": "Joining fee recorded and added to the fund",
+  "المتأخر لحد اليوم (كل السنين)": "Overdue to date (all years)", "بداية حسبة الرسوم": "Fees counted from", "السنة الحالية": "Current year", "السنة": "Year", "كل سنة متابعتها ورسومها لحال. السنة بتتقدم لحالها كل سنة جديدة، والسنوات السابقة بتضل محفوظة وبتنعرض من اختيار «السنة» بالصفحات.": "Each year has its own follow-up and fees. The year advances on its own; past years stay saved and can be viewed from the “Year” picker on each page.", "أُلغيت الدفعة وحُذفت من الصندوق": "Payment cancelled and removed from the fund", "تم الحفظ، والصندوق محدّث": "Saved, fund updated", "رسوم الأعضاء تنضاف هون تلقائياً أول ما تتسجل بصفحة «رسوم الأعضاء».": "Member fees are added here automatically when recorded on the Member fees page.", "الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.": "Faded months are covered by an older lump-sum payment.", "تأكيد": "Confirm"
 };
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^المحصّل من أشهر (\d{4})$/, m => `Collected for ${m[1]} months`],
+  [/^كل أشهر (\d{4}) \((\d+) = (.+)\)$/, m => `All of ${m[1]} (${m[2]} = ${m[3]})`],
+  [/^رسوم الانتساب \((.+)\)$/, m => `Joining fee (${m[1]})`],
+  [/^⚠ رسوم الانتساب: (.+) غير مدفوعة$/, m => `⚠ Joining fee: ${m[1]} unpaid`],
+  [/^عليه رسوم انتساب \((.+)، مرة وحدة\)$/, m => `Owes a joining fee (${m[1]}, once)`],
+  [/^الاشتراك الشهري (.+) \((\d+) شهر بسنة (\d{4}) = (.+)\)، ورسوم الانتساب للجدد (.+)\. المتأخرات من كل السنين بتنجمع مع بعض\.$/, m => `Monthly fee ${m[1]} (${m[2]} months in ${m[3]} = ${m[4]}), joining fee for new members ${m[5]}. Arrears from all years add up.`],
+  [/^الاشتراك الشهري (.+)\. حسبة (\d{4}) من (\S+) (\d{4}) لـ(\S+) (\d{4})، وكل سنة حسبتها لحال\.$/, m => `Monthly fee ${m[1]}. ${m[2]} runs from ${MONTHS[m[3]]||m[3]} ${m[4]} to ${MONTHS[m[5]]||m[5]} ${m[6]}; each year is counted on its own.`],
+  [/^رسوم الأعضاء (\d{4})$/, m => `Member fees ${m[1]}`],
   [/^اللقاءات (\d{4})$/, m => `Meetings ${m[1]}`],
   [/^(\S+) (\d{4}) – دفع (\d+) من (\d+)( \(لم يحن\))?$/, m => `${MONTHS[m[1]]||m[1]} ${m[2]} – ${m[3]} of ${m[4]} paid${m[5]?" (not due)":""}`],
   [/^(\S+) (\d{4}): دفع (\d+) من (\d+) · غير مدفوع (.+)$/, m => `${MONTHS[m[1]]||m[1]} ${m[2]}: ${m[3]} of ${m[4]} paid · unpaid ${m[5]}`],
