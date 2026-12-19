@@ -180,7 +180,9 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "خطة اللقاءات والأنشطة": "Meetings and activities plan", "الخطة والتكاليف": "Plan and assignments", "التكاليف": "Assignments", "محاور كل لقاء وتكاليفه ومين أتمّها": "Each meeting's topics, assignments and who completed them", "تكاليفي": "My assignments", "أتممته": "Completed", "ما أتممتها": "not completed", "ما أتممته": "Not completed", "بانتظار التقييم": "Awaiting review",
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "عدد المحاور": "Number of topics", "محور واحد": "One topic", "محورين": "Two topics", "اسم المحور الأول": "First topic name", "اسم المحور الثاني": "Second topic name", "اسم المحور ": "Topic name", "اسم المحور": "Topic name",
+  "اكتب اسم المحورين": "Write both topic names", "اكتب اسم المحور": "Write the topic name", "المحور الأول": "First topic", "المحور الثاني (اتركه فاضي إذا محور واحد)": "Second topic (leave empty for one topic)", "اكتب اسم المحور الأول": "Write the first topic name",
+  "المحاور:": "Topics:", "المحور:": "Topic:", "المحاور بتيجي من الخطة. كل محور فيه تكليف أو أكثر.": "Topics come from the plan. Each topic has one or more assignments.", "هاللقاء ما إله محاور بالخطة. ضيفها من «الخطة» أو اكتب المحور هون.": "This meeting has no topics in the plan. Add them in the plan or type one here.", "خطة اللقاءات والأنشطة": "Meetings and activities plan", "الخطة والتكاليف": "Plan and assignments", "التكاليف": "Assignments", "محاور كل لقاء وتكاليفه ومين أتمّها": "Each meeting's topics, assignments and who completed them", "تكاليفي": "My assignments", "أتممته": "Completed", "ما أتممتها": "not completed", "ما أتممته": "Not completed", "بانتظار التقييم": "Awaiting review",
   "راجع قائد التدريب والتطوير": "See the training & development leader", "تكليف جديد": "New assignment", "اللقاء": "Meeting", "المحور": "Topic", "التكليف": "Assignment", "تفاصيل (اختياري)": "Details (optional)", "تفاصيل": "Details",
   "إضافة التكليف لكل الأعضاء": "Add assignment for all members", "اللقاء الواحد فيه محور أو محورين، وكل محور فيه تكليف أو أكثر. اكتب نفس اسم المحور لتكليف ثاني بنفس المحور.": "A meeting has one or two topics, each with one or more assignments. Use the same topic name to add another assignment to it.",
   "ما في تكاليف لهاي السنة بعد.": "No assignments this year yet.", "اكتب التكليف": "Write the assignment", "انضاف التكليف لكل الأعضاء": "Assignment added for all members", "مين أتمّ التكليف": "Who completed it", "رجوع للتكاليف": "Back to assignments",
@@ -215,6 +217,7 @@ const EN = {
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^التاريخ لازم يكون بشهر (.+)$/, m => `The date must be in ${m[1]}`],
   [/^(\d+) غير مقروءة$/, m => `${m[1]} unread`],
   [/^(\d+) ما أتممتها$/, m => `${m[1]} not completed`],
   [/^التكاليف (\d{4})$/, m => `Assignments ${m[1]}`],

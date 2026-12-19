@@ -478,7 +478,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220012240";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220012637";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1070,7 +1070,7 @@ async function renderMeetingCard(plan){
   let mt=null; try{ mt=await meetingNear(1); }catch(e){}
   if(mt && mt.date===today() && mt.end && nowHM()>=mt.end) mt=null;   // لقاء اليوم انتهى
   if(!mt){
-    if(plan) box.innerHTML=`<div class="card"><h3>اللقاء القادم</h3><p style="margin:0;font-weight:700" data-notr>${esc(plan.title)}</p><p class="muted">${esc(plan.date)} · ${esc(plan.type||"")}</p>${plan.assignment?`<p><b>التكليف:</b> <span data-notr>${esc(plan.assignment)}</span></p>`:""}<p class="muted">لم يُحدَّد موعد اللقاء بعد.</p></div>`;
+    if(plan) box.innerHTML=`<div class="card"><h3>اللقاء القادم</h3><p style="margin:0;font-weight:700" data-notr>${esc(plan.title)}</p><p class="muted">${esc(plan.date)} · ${esc(plan.type||"")}</p>${axesHTML(plan)}<p class="muted">لم يُحدَّد موعد اللقاء بعد.</p></div>`;
     return;
   }
   const pl = plan && plan.date===mt.date ? plan : null;
@@ -1080,7 +1080,7 @@ async function renderMeetingCard(plan){
     const st=mine?.status;
     box.innerHTML=`<div class="card"><h3>اللقاء القادم</h3>
       <div class="mt-when"><span>${esc(fmtDay(mt.date))}</span>${mt.start?`<span class="muted" dir="ltr">${esc(mt.start)}${mt.end?" – "+esc(mt.end):""}</span>`:""}</div>
-      ${pl?`<p style="margin:6px 0 0;font-weight:600" data-notr>${esc(pl.title)}</p>${pl.assignment?`<p style="margin:4px 0 0"><b>التكليف:</b> <span data-notr>${esc(pl.assignment)}</span></p>`:""}`:`<p class="muted" style="margin:4px 0 0">${esc(mt.type||"لقاء")}</p>`}
+      ${pl?`<p style="margin:6px 0 0;font-weight:600" data-notr>${esc(pl.title)}</p>${axesHTML(pl)}`:`<p class="muted" style="margin:4px 0 0">${esc(mt.type||"لقاء")}</p>`}
       ${started? (st?`<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>`:"") + '<p class="muted" style="margin:8px 0 0">بدأ اللقاء، والتأكيد الآن عند قائد الحضور.</p>'
       : st && !editing ? `<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>${mine.note?`<p class="rvn" style="margin-top:6px" data-notr>${esc(mine.note)}</p>`:""}<div><button class="lnk" id="rv-edit" style="margin-top:8px">تغيير</button></div>`
       : `<p class="rvq">هل ستحضر؟</p><div class="seg rv" id="rv">${Object.entries(RSVP).map(([k,l])=>`<button data-v="${k}" class="${st===k?"on":""}">${l}</button>`).join("")}</div>
@@ -1198,6 +1198,9 @@ async function renderHonor(){
 // ================= التكاليف =================
 // كل تكليف تابع لشهر لقاء ومحور. التكليف لكل الأعضاء، وقائد التدريب بيحدد مين أتمّه.
 const TK_DONE="أتمّ", TK_NOT="لم يتم";
+// محاور بند الخطة: محور أو محورين (البنود القديمة كانت نص)
+const planAxes=p=>Array.isArray(p?.axes)?p.axes.filter(Boolean):String(p?.axes||"").split(/\n|،|,/).map(x=>x.trim()).filter(Boolean);
+const axesHTML=p=>{ const a=planAxes(p); return a.length?`<p style="margin:4px 0 0"><b>${a.length>1?"المحاور":"المحور"}:</b> <span data-notr>${a.map(esc).join(" · ")}</span></p>`:""; };
 async function tasksOfYear(y){ const q=await getDocs(query(collection(db,"tasks"),where("year","==",y))); return q.docs.map(d=>({id:d.id,ref:d.ref,...d.data()})).sort((a,b)=>(a.ym||"").localeCompare(b.ym||"")||(a.axis||"").localeCompare(b.axis||"")||(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)); }
 async function renderMyTasks(){
   const box=$("#tk-card"); if(!box) return; const num=S.profile.memberNumber;
@@ -1825,7 +1828,10 @@ async announce(){
 // ---------- الخطة ----------
 async tasks(){
   const y=viewYear(), types=typesFor(y);
-  const [list,members]=await Promise.all([tasksOfYear(y), allMembers().then(l=>l.filter(m=>!INACTIVE.has(m.status)))]);
+  const [list,members,plan]=await Promise.all([tasksOfYear(y), allMembers().then(l=>l.filter(m=>!INACTIVE.has(m.status))), getDocs(collection(db,"plan")).then(q=>q.docs.map(d=>d.data())).catch(()=>[])]);
+  // محاور اللقاء من الخطة (المؤتمر ممكن يكون تاريخه بالشهر اللي قبله)
+  const planAxesOf=ym=>{ const ty=types[+ym.slice(5)-1]; const prev=`${y}-${String(+ym.slice(5)-1).padStart(2,"0")}`;
+    return [...new Set(plan.filter(p=>p.ym===ym||(!p.ym&&String(p.date||"").startsWith(ym))||(!p.ym&&ty==="مؤتمر"&&p.type==="مؤتمر"&&String(p.date||"").startsWith(prev))).flatMap(planAxes))]; };
   const cnt=await Promise.all(list.map(t=>getDocs(collection(db,"tasks",t.id,"status")).then(q=>{ const o={}; q.docs.forEach(d=>o[d.id]=d.data().state); return o; }).catch(()=>({}))));
   const months=MONTHS.map((n,i)=>[`${y}-${String(i+1).padStart(2,"0")}`,n,types[i]]).filter(([,,t])=>!OFF(t));
   const cur=`${y}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
@@ -1834,16 +1840,19 @@ async tasks(){
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">التكاليف ${y}</h2>${yearPick()}
   <div class="card"><h3>تكليف جديد</h3>
     <label for="tk-m" style="margin-top:0">اللقاء</label><select id="tk-m">${months.map(([k,n,t])=>`<option value="${k}" ${k===cur?"selected":""}>${n} – ${t}</option>`).join("")}</select>
-    <label for="tk-a">المحور</label><input id="tk-a" list="tk-al" placeholder="مثال: المحور الأول – الإسعافات"><datalist id="tk-al"></datalist>
+    <label for="tk-a">المحور</label><div id="tk-aw"></div>
     <label for="tk-t">التكليف</label><input id="tk-t" placeholder="مثال: تلخيص درس الإسعاف">
     <label for="tk-d">تفاصيل (اختياري)</label><textarea id="tk-d" style="min-height:70px"></textarea>
     <button class="btn block" id="tk-save">إضافة التكليف لكل الأعضاء</button>
-    <p class="muted" style="margin:8px 0 0;font-size:13px">اللقاء الواحد فيه محور أو محورين، وكل محور فيه تكليف أو أكثر. اكتب نفس اسم المحور لتكليف ثاني بنفس المحور.</p></div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">المحاور بتيجي من الخطة. كل محور فيه تكليف أو أكثر.</p></div>
   ${Object.keys(byYm).length?Object.entries(byYm).sort().reverse().map(([ym,arr])=>`<p class="grp">${ymLabel(ym)}</p><div class="card list">${arr.map(([t,c])=>{ const d=Object.values(c).filter(x=>x===TK_DONE).length, n=Object.values(c).filter(x=>x===TK_NOT).length;
     return `<button class="it rowbtn" data-tk="${t.id}"><div class="grow">${t.axis?`<span class="muted" style="font-size:12px" data-notr>${esc(t.axis)}</span>`:""}<b style="display:block" data-notr>${esc(t.title)}</b>
       <div class="muted" style="font-size:13px">أتمّ ${d} · لم يتم ${n} · ما تحدّد ${Math.max(0,members.length-d-n)}</div></div>${ICONS.chev}</button>`; }).join("")}</div>`).join("")
     :'<p class="empty">ما في تكاليف لهاي السنة بعد.</p>'}`;
-  const fillAx=()=>{ $("#tk-al").innerHTML=axesOf($("#tk-m").value).map(a=>`<option value="${esc(a)}">`).join(""); }; fillAx(); $("#tk-m").onchange=fillAx;
+  const fillAx=()=>{ const ax=planAxesOf($("#tk-m").value);
+    $("#tk-aw").innerHTML=ax.length?`<select id="tk-a">${ax.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join("")}</select>`
+      :`<input id="tk-a" placeholder="اسم المحور"><p class="muted" style="margin:4px 0 0;font-size:13px">هاللقاء ما إله محاور بالخطة. ضيفها من «الخطة» أو اكتب المحور هون.</p>`; };
+  fillAx(); $("#tk-m").onchange=fillAx;
   $("#tk-save").onclick=async()=>{ const t=$("#tk-t").value.trim(); if(!t) return toast("اكتب التكليف"); const ym=$("#tk-m").value, ax=$("#tk-a").value.trim();
     const axs=axesOf(ym); if(ax&&!axs.includes(ax)&&axs.length>=2&&!await ask(`لقاء ${ymLabel(ym)} فيه محورين. تضيف محور ثالث «${ax}»؟`,"إضافة")) return;
     $("#tk-save").disabled=true;
@@ -1855,19 +1864,37 @@ async plan(){
   const yr=viewYear(); const all=await getDocs(query(collection(db,"plan"),orderBy("date")));
   const s={docs:all.docs.filter(d=>String(d.data().date||"").startsWith(yr+"-"))};
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">خطة العشيرة ${yr}</h2>${yearPick()}
-  <div class="card"><h3>إضافة للخطة</h3><div class="row wrap"><div><label for="pl-d" style="margin-top:0">التاريخ</label><input id="pl-d" type="date" min="${yr}-01-01" max="${yr}-12-31" value="${today().startsWith(yr+"-")?today():yr+"-01-01"}"></div><div><label for="pl-y">النوع</label><select id="pl-y"><option>لقاء</option><option>نشاط</option><option>تطوع</option><option>دورة تأهيلية</option><option>مؤتمر</option></select></div></div>
-  <label for="pl-t">العنوان</label><input id="pl-t"><label for="pl-a">المحاور</label><textarea id="pl-a"></textarea><label for="pl-c">التكليف</label><input id="pl-c">
+  <div class="card"><h3>إضافة للخطة</h3>
+  <label for="pl-m" style="margin-top:0">الشهر</label><select id="pl-m">${MONTHS.map((n,i)=>`<option value="${i+1}" ${OFF(typesFor(yr)[i])?"disabled":""}>${n} – ${typesFor(yr)[i]}</option>`).join("")}</select>
+  <div class="row wrap"><div><label for="pl-d">التاريخ</label><input id="pl-d" type="date"></div><div><label for="pl-y">النوع</label><select id="pl-y"><option>لقاء</option><option>نشاط</option><option>تطوع</option><option>دورة تأهيلية</option><option>مؤتمر</option></select></div></div>
+  <label for="pl-t">العنوان</label><input id="pl-t">
+  <label for="pl-n">عدد المحاور</label><select id="pl-n"><option value="1">محور واحد</option><option value="2">محورين</option></select>
+  <div id="pl-axs"></div>
   <button class="btn block" id="pl-save">إضافة للخطة</button></div>
-  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${esc(p.date)} · ${esc(p.type)}${p.assignment?" · التكليف: "+esc(p.assignment):""}</div></div><button class="edbtn" data-ped="${d.id}" aria-label="تعديل">${ICONS.edit}</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||`<p class="muted">خطة ${yr} فارغة. ضيف أول بند من فوق.</p>`}</div>`;
+  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${p.ym?esc(ymLabel(p.ym))+" · ":""}<span dir="ltr">${esc(p.date)}</span> · ${esc(p.type)}</div>${planAxes(p).length?`<div class="muted" style="font-size:13px" data-notr>${planAxes(p).map((a,i)=>`${i+1}. ${esc(a)}`).join(" · ")}</div>`:""}</div><button class="edbtn" data-ped="${d.id}" aria-label="تعديل">${ICONS.edit}</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||`<p class="muted">خطة ${yr} فارغة. ضيف أول بند من فوق.</p>`}</div>`;
+  const axIn=()=>{ const n=+$("#pl-n").value, old=[...document.querySelectorAll("[data-ax]")].map(i=>i.value);
+    $("#pl-axs").innerHTML=Array.from({length:n},(_,i)=>`<label for="pl-ax${i}">اسم المحور ${n>1?(i?"الثاني":"الأول"):""}</label><input id="pl-ax${i}" data-ax="${i}" value="${esc(old[i]||"")}">`).join(""); };
+  axIn(); $("#pl-n").onchange=axIn;
+  // البند مربوط بشهر من الخطة: نوعه من نوع الشهر، وتاريخه جوّا الشهر (المؤتمر ممكن بالشهر اللي قبله)
+  const mm2=m=>String(m).padStart(2,"0"), lastDay=m=>new Date(yr,m,0).getDate();
+  const pickM=()=>{ const m=+$("#pl-m").value, ty=typesFor(yr)[m-1], d=$("#pl-d");
+    d.min=ty==="مؤتمر"&&m>1?`${yr}-${mm2(m-1)}-01`:`${yr}-${mm2(m)}-01`; d.max=`${yr}-${mm2(m)}-${lastDay(m)}`;
+    if(!d.value||d.value<d.min||d.value>d.max) d.value=today()>=d.min&&today()<=d.max?today():`${yr}-${mm2(m)}-01`;
+    if([...$("#pl-y").options].some(o=>o.value===ty)) $("#pl-y").value=ty; };
+  { const cm=new Date().getMonth()+1, first=[...$("#pl-m").options].find(o=>!o.disabled&&+o.value>=(yr===activeYear()?cm:1))||[...$("#pl-m").options].find(o=>!o.disabled); if(first) $("#pl-m").value=first.value; }
+  pickM(); $("#pl-m").onchange=pickM;
   $("#pl-save").onclick=async()=>{const t=$("#pl-t").value.trim(),d=$("#pl-d").value; if(!t||!d) return toast("أدخل التاريخ والعنوان");
+    const axes=[...document.querySelectorAll("[data-ax]")].map(i=>i.value.trim()); if(axes.some(a=>!a)) return toast(axes.length>1?"اكتب اسم المحورين":"اكتب اسم المحور");
     if(!d.startsWith(yr+"-")) return toast(`التاريخ لازم يكون بسنة ${yr}، أو غيّر السنة من فوق`);
+    const pm=+$("#pl-m").value; if(d<$("#pl-d").min||d>$("#pl-d").max) return toast(`التاريخ لازم يكون بشهر ${MONTHS[pm-1]}`);
     if($("#pl-save").disabled) return; $("#pl-save").disabled=true;
-    await addDoc(collection(db,"plan"),{date:d,type:$("#pl-y").value,title:t,axes:$("#pl-a").value,assignment:$("#pl-c").value,by:S.user.uid});
+    await addDoc(collection(db,"plan"),{date:d,ym:`${yr}-${String(pm).padStart(2,"0")}`,type:$("#pl-y").value,title:t,axes,by:S.user.uid});
     audit("خطة",t); LEAD.plan();};
   $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف من الخطة؟","حذف")){await deleteDoc(doc(db,"plan",b.dataset.del));audit("حذف من الخطة",b.dataset.del);LEAD.plan();}});
   $("#main").querySelectorAll("[data-ped]").forEach(b=>b.onclick=()=>{ const d=s.docs.find(x=>x.id===b.dataset.ped), p=d.data();
-    editSheet({title:"تعديل بند الخطة",fields:[{k:"date",label:"التاريخ",type:"date",value:p.date},{k:"type",label:"النوع",type:"select",value:p.type,options:["لقاء","نشاط","تطوع","دورة تأهيلية","مؤتمر"]},{k:"title",label:"العنوان",value:p.title},{k:"axes",label:"المحاور",type:"textarea",value:p.axes||""},{k:"assignment",label:"التكليف",value:p.assignment||""}],
-      onSave:async v=>{ if(!v.title||!v.date){ toast("أدخل التاريخ والعنوان"); return false; } await updateDoc(d.ref,v); audit("تعديل الخطة",v.title); toast("تم التعديل"); LEAD.plan(); }}); });
+    editSheet({title:"تعديل بند الخطة",fields:[{k:"date",label:"التاريخ",type:"date",value:p.date},{k:"type",label:"النوع",type:"select",value:p.type,options:["لقاء","نشاط","تطوع","دورة تأهيلية","مؤتمر"]},{k:"title",label:"العنوان",value:p.title},{k:"ax1",label:"المحور الأول",value:planAxes(p)[0]||""},{k:"ax2",label:"المحور الثاني (اتركه فاضي إذا محور واحد)",value:planAxes(p)[1]||""}],
+      onSave:async v=>{ if(!v.title||!v.date){ toast("أدخل التاريخ والعنوان"); return false; } if(!v.ax1){ toast("اكتب اسم المحور الأول"); return false; }
+        v.axes=[v.ax1,v.ax2].filter(Boolean); delete v.ax1; delete v.ax2; v.ym=(v.type==="مؤتمر"&&p.ym)?p.ym:v.date.slice(0,7); await updateDoc(d.ref,v); audit("تعديل الخطة",v.title); toast("تم التعديل"); LEAD.plan(); }}); });
 },
 
 // ---------- المتابعة ----------
@@ -2209,7 +2236,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220012240";
+const BUILD="20261220012637";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
