@@ -435,7 +435,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219233939";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219234323";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -488,6 +488,14 @@ const DEFAULT_SETTINGS = {
 // ================= حالة =================
 const S = { user:null, profile:null, member:null, settings:DEFAULT_SETTINGS, tab:"home" };
 const $ = s => document.querySelector(s);
+// الأرقام العربية (٠١٢٣…) والفارسية بتتحوّل لأرقام إنجليزية مباشرة وقت الكتابة أو اللصق
+const toEnDigits = v => String(v).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,".").replace(/٬/g,"");
+document.addEventListener("input", e => { const t=e.target;
+  if(t.tagName!=="INPUT" || !/^(text|tel|search|password|email|)$/.test(t.type)) return;
+  const v=t.value, n=toEnDigits(v); if(v===n) return;
+  const p=t.selectionStart; t.value=n; try{ t.setSelectionRange(p,p); }catch(_){} }, true);
+// خانات الأرقام بتصير نصية بلوحة أرقام، لأن خانة «number» بالمتصفح بترفض الأرقام العربية
+document.addEventListener("focusin", e => { const t=e.target; if(t.tagName==="INPUT" && t.type==="number"){ t.type="text"; t.inputMode="decimal"; t.dir="ltr"; } }, true);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad4 = n => String(n).replace(/\D/g,"").padStart(4,"0").slice(-4);
 const normPhone = p => String(p||"").replace(/\D/g,"").slice(-9);
@@ -1879,7 +1887,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219233939";
+const BUILD="20261219234323";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
