@@ -60,7 +60,11 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['memberNumber','name','roles','key','createdAt','followRaht'])
         && validActivation(request.resource.data);
-      allow update: if role('admin');
+      // الاسم بس: أمين السر لما يعدّل بيانات العضو، أو العضو نفسه ليطابق سجله
+      allow update: if role('admin')
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+            && (role('secretary')
+                || (request.auth.uid == uid && request.resource.data.name == get(/databases/$(db)/documents/members/$(resource.data.memberNumber)).data.name)));
       // أمين السر يحذف حساب الدخول عند «إعادة التعيين» للأعضاء بلا أدوار فقط
       allow delete: if role('admin') || (role('secretary') && resource.data.roles.size() == 0);
     }

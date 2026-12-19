@@ -468,7 +468,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220004338";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220004920";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -664,6 +664,14 @@ function showView(id, num){
 document.addEventListener("click",e=>{ const b=e.target.closest?.("#auth [data-go]"); if(b) showView(b.dataset.go, b.dataset.num); });
 // حالة رقم العضوية (عامة بالرقم فقط): new = لم يُفعّل، active = مفعّل، reset = أعاد أمين السر تعيينه
 // عدد الحسابات المفعّلة فعلياً (من حالة رقم كل عضو، مش من حالة العضوية)
+// لما ينعدّل اسم عضو: كل نسخة من اسمه بتتحدّث (حسابه، ولّي كتبه هو بالنظام)
+async function syncMyName(uid,name){
+  try{ await updateDoc(doc(db,"users",uid),{name}); }catch(e){}
+  const cols=[["notes",true],["announcements",has("media")],["payments",has("finance")],["fund",has("finance")]];
+  for(const [c,ok] of cols){ if(!ok) continue;
+    try{ const q=await getDocs(query(collection(db,c),where("by","==",uid))); const b=writeBatch(db); let n=0;
+      q.docs.forEach(d=>{ if(d.data().byName!==name){ b.update(d.ref,{byName:name}); n++; } }); if(n) await b.commit(); }catch(e){} }
+}
 async function activatedCount(list){ const r=await Promise.all(list.map(m=>numInfo(m.num))); return r.filter(i=>i?.state==="active").length; }
 async function numInfo(num){ try{ const d=await getDoc(doc(db,"numbers",num)); return d.exists()?d.data():null; }catch(e){ return null; } }
 const goBtn=(view,label,num)=>`<button class="btn ghost" data-go="${view}" ${num?`data-num="${esc(num)}"`:""}>${label}</button>`;
@@ -811,6 +819,7 @@ onAuthStateChanged(auth, async user => {
   S.profile=p.data();
   try{ const st=await getDoc(doc(db,"settings","main")); if(st.exists()) S.settings={...DEFAULT_SETTINGS,...st.data()}; }catch(e){}
   try{ const m=await getDoc(doc(db,"members",S.profile.memberNumber)); S.member=m.exists()?m.data():{name:S.profile.name}; }catch(e){ S.member={name:S.profile.name}; }
+  if(S.member.name&&S.member.name!==S.profile.name){ S.profile.name=S.member.name; syncMyName(user.uid,S.member.name); }
   $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden");
   $("#b-av").textContent=initial(); buildTabs(); render(); hideBoot();
   // تأكيد حالة الحساب «مفعّل» (للحسابات القديمة قبل إضافة الحالة)
@@ -1625,6 +1634,9 @@ async meetings(){
 async fund(){
   const s=await getDocs(query(collection(db,"fund"),orderBy("date","desc")));
   const raw=s.docs.map(d=>({id:d.id,...d.data()}));
+  // الاسم دايماً من سجل العضو الحالي، لو انعدّل بعد تسجيل الدفعة
+  try{ const nm=Object.fromEntries((await allMembers()).map(m=>[m.num,m.name]));
+    raw.forEach(r=>{ const n=r.num&&nm[r.num]; if(!n||n===r.name) return; if(r.source==="join") r.item=`رسوم انتساب – ${n}`; else if(r.name&&r.item) r.item=r.item.split(r.name).join(n); r.name=n; }); }catch(e){}
   const bal=raw.reduce((a,r)=>a+(r.type==="in"?1:-1)*(+r.amount||0),0);
   const feesIn=raw.filter(r=>r.source==="fees").reduce((a,r)=>a+(+r.amount||0),0);
   // رسوم العضو الواحد في نفس اليوم تظهر بسطر واحد
@@ -1924,7 +1936,9 @@ function memberForm(edit, list=[]){
         const newKey=await activationKey(edit.num,data.phone,data.dob,data.nationalId);
         const b=writeBatch(db); b.set(doc(db,"members",edit.num),data,{merge:true});
         if(oldKey&&oldKey!==newKey) b.delete(doc(db,"activations",oldKey));
-        b.set(doc(db,"activations",newKey),{number:edit.num,name:data.name}); await b.commit();
+        b.set(doc(db,"activations",newKey),{number:edit.num,name:data.name});
+        if(data.name!==edit.name){ try{ const us=await getDocs(query(collection(db,"users"),where("memberNumber","==",edit.num))); us.docs.forEach(u=>b.update(u.ref,{name:data.name})); }catch(e){} }
+        await b.commit(); if(data.name!==edit.name){ updateHonor().catch(()=>{}); if(edit.num===S.profile.memberNumber){ S.profile.name=data.name; S.member={...S.member,...data}; syncMyName(S.user.uid,data.name); } }
         audit("تعديل عضو",`${edit.num} ${data.name}`); toast("تم الحفظ"); return go("lead","members");
       }
       const num=await createMember(data, $("#mf-num").value||null); audit("إضافة عضو",`${num} ${data.name}`);
@@ -2070,7 +2084,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220004338";
+const BUILD="20261220004920";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
