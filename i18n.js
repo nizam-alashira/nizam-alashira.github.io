@@ -180,11 +180,12 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "بداية حسبة الرسوم": "Fees counted from", "أُلغيت الدفعة وحُذفت من الصندوق": "Payment cancelled and removed from the fund", "تم الحفظ، والصندوق محدّث": "Saved, fund updated", "رسوم الأعضاء تنضاف هون تلقائياً أول ما تتسجل بصفحة «رسوم الأعضاء».": "Member fees are added here automatically when recorded on the Member fees page.", "الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.": "Faded months are covered by an older lump-sum payment.", "تأكيد": "Confirm"
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "بداية حسبة الرسوم": "Fees counted from", "السنة الحالية": "Current year", "السنة": "Year", "السنة بتتقدم لحالها كل سنة جديدة، والسنوات السابقة بتضل محفوظة وبتنعرض من اختيار «السنة» بالصفحات.": "The year advances on its own each new year; past years stay saved and can be viewed from the “Year” picker on each page.", "أُلغيت الدفعة وحُذفت من الصندوق": "Payment cancelled and removed from the fund", "تم الحفظ، والصندوق محدّث": "Saved, fund updated", "رسوم الأعضاء تنضاف هون تلقائياً أول ما تتسجل بصفحة «رسوم الأعضاء».": "Member fees are added here automatically when recorded on the Member fees page.", "الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.": "Faded months are covered by an older lump-sum payment.", "تأكيد": "Confirm"
 };
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^اللقاءات (\d{4})$/, m => `Meetings ${m[1]}`],
   [/^(\S+) (\d{4}) – دفع (\d+) من (\d+)( \(لم يحن\))?$/, m => `${MONTHS[m[1]]||m[1]} ${m[2]} – ${m[3]} of ${m[4]} paid${m[5]?" (not due)":""}`],
   [/^(\S+) (\d{4}): دفع (\d+) من (\d+) · غير مدفوع (.+)$/, m => `${MONTHS[m[1]]||m[1]} ${m[2]}: ${m[3]} of ${m[4]} paid · unpaid ${m[5]}`],
   [/^الاشتراك الشهري (.+)، والحسبة من (\S+) (\d{4})\. كل شهر يُدفع ويُطالَب فيه لحاله\.$/, m => `Monthly fee ${m[1]}, counted from ${MONTHS[m[2]]||m[2]} ${m[3]}. Each month is paid and requested on its own.`],

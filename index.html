@@ -286,6 +286,7 @@ nav.tabs button{position:relative}
 .wa svg{width:17px;height:17px;fill:currentColor}
 .prevmsg{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px;font-size:14px;font-weight:400;text-align:start;margin:0 0 14px;max-height:46vh;overflow:auto;direction:rtl}
 /* الرسوم شهراً بشهر */
+.ypick{display:flex;align-items:center;gap:10px;margin:-4px 0 12px}.ypick label{margin:0;flex:none}.ypick select{max-width:140px}
 .myr{display:flex;align-items:center;gap:6px;margin-top:6px}.myr>span{font-size:11px;font-weight:700;color:var(--mut);width:30px;flex:none}
 .mstrip{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
 .mstrip i{display:flex;align-items:center;justify-content:center;height:24px;border-radius:6px;font-style:normal;font-size:11px;font-weight:700;background:var(--track);color:var(--mut)}
@@ -424,7 +425,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219231703";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219232034";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -466,7 +467,7 @@ const ROLES = {
   follower:{t:"رائد رهط",d:"متابعة أفراد رهطه"}
 };
 const DEFAULT_SETTINGS = {
-  year: 2027, monthlyFee: 1, feeStart: "2026-12",
+  year: 2027, firstYear: 2027, monthlyFee: 1, feeStart: "2026-12",
   monthTypes: ["لقاء","نشاط","لقاء","لقاء","نشاط","توقف","لقاء","لقاء","لقاء","نشاط","لقاء","مؤتمر"],
   rahts: ["رهط 1","رهط 2","رهط 3","رهط 4","رهط 5"],
   thresholds: { excellent:1, committed:0.8, follow:0.6, warn:0.5 },
@@ -480,7 +481,14 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad4 = n => String(n).replace(/\D/g,"").padStart(4,"0").slice(-4);
 const normPhone = p => String(p||"").replace(/\D/g,"").slice(-9);
-const monthKey = (m, y=S.settings.year) => `${y}-${String(m).padStart(2,"0")}`;
+const monthKey = (m, y=viewYear()) => `${y}-${String(m).padStart(2,"0")}`;
+// يشتغل لسنين بدون تدخل: السنة الفعّالة = الأكبر بين سنة الإعدادات والسنة الحالية، وتتقدم لحالها كل سنة
+const activeYear = () => Math.max(+S.settings.year||0, new Date().getFullYear());
+const viewYear = () => S.year || activeYear();
+const allYears = () => { const a=[]; for(let y=Math.min(+S.settings.firstYear||activeYear(), activeYear()); y<=activeYear(); y++) a.push(y); return a; };
+// قائمة اختيار السنة لعرض السنوات السابقة (تظهر لما يصير في أكثر من سنة)
+const yearPick = () => allYears().length<2 ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`;
+document.addEventListener("change",e=>{ if(e.target.id==="yr-pick"){ S.year=+e.target.value; render(); } });
 const fmtMoney = v => `${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
 const today = () => new Date().toISOString().slice(0,10);
 const has = r => !!S.profile && (S.profile.roles||[]).some(x => x===r || x==="admin");
@@ -551,9 +559,9 @@ const feeKey=(num,ym)=>`${ym}-${num}`;
 const ymNow=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
 const ymLabel=ym=>`${MONTHS[+ym.slice(5)-1]} ${ym.slice(0,4)}`;
 // أشهر الرسوم: من شهر بداية الحسبة (افتراضياً ديسمبر 2026) حتى نهاية سنة العشيرة
-function feeMonths(){ const end=`${S.settings.year}-12`; let st=S.settings.feeStart||"2026-12"; if(st>end) st=`${S.settings.year}-01`;
+function feeMonths(){ const end=`${activeYear()}-12`; let st=S.settings.feeStart||"2026-12"; if(st>end) st=`${activeYear()}-01`;
   const out=[]; let [y,m]=st.split("-").map(Number); while(`${y}-${String(m).padStart(2,"0")}`<=end){ out.push(`${y}-${String(m).padStart(2,"0")}`); if(++m>12){ m=1; y++; } } return out; }
-const paymentYm=p=>p.ym || (p.month ? `${p.year||S.settings.year}-${String(p.month).padStart(2,"0")}` : "");
+const paymentYm=p=>p.ym || (p.month ? `${p.year||activeYear()}-${String(p.month).padStart(2,"0")}` : "");
 function paidMonths(pays){
   const set=new Set(), fee=+S.settings.monthlyFee||0, fm=feeMonths(); let credit=0;
   (pays||[]).forEach(p=>{ const ym=paymentYm(p); if(ym){ if(fm.includes(ym)) set.add(ym); } else credit+=(+p.amount||0); });
@@ -564,7 +572,8 @@ function paidMonths(pays){
 // الأشهر المستحقة حتى اليوم
 const dueMonths=()=>feeMonths().filter(ym=>ym<=ymNow());
 const lateOf=pm=>dueMonths().filter(ym=>!pm.has(ym));
-function monthStrip(pm, big){ const now=ymNow(), fm=feeMonths(); const years=[...new Set(fm.map(x=>x.slice(0,4)))];
+function monthStrip(pm, big){ const now=ymNow(), fm=feeMonths(); let years=[...new Set(fm.map(x=>x.slice(0,4)))];
+  if(!big) years=years.filter(y=>+y>=new Date().getFullYear() || fm.some(x=>x.startsWith(y)&&x<=now&&!pm.has(x)));   // البطاقة: السنة الحالية وما عليه متأخرات
   return `<div role="img" aria-label="الأشهر المدفوعة: ${fm.filter(x=>pm.has(x)).map(ymLabel).join("، ")||"لا شيء"}">${years.map(y=>`<div class="myr"><span>${y}</span><div class="mstrip ${big?"big":""}">${fm.filter(x=>x.startsWith(y)).map(ym=>`<i class="${pm.has(ym)?"p":ym<=now?"l":""} ${ym===now?"cur":""}" title="${ymLabel(ym)}" style="grid-column:${+ym.slice(5)}">${+ym.slice(5)}</i>`).join("")}</div></div>`).join("")}</div>`; }
 const monthLegend=()=>'<div class="mlg"><span><i style="background:var(--okb)"></i>مدفوع</span><span><i style="background:var(--badb)"></i>متأخر</span><span><i style="background:var(--track)"></i>لم يحن بعد</span></div>';
 const pct = v => v==null ? "—" : Math.round(v*100)+"%";
@@ -779,6 +788,7 @@ addEventListener("hashchange",()=>{ if(S.user && !$("#app").classList.contains("
 function render(){
   closeUM(); document.querySelectorAll(".mdl").forEach(x=>x.remove());
   let [tab,sub]=(location.hash.slice(1)||"home").split("/");
+  if(!(tab==="rec" || ["overview","attendance","meetings"].includes(sub))) S.year=0;   // باقي الصفحات على السنة الحالية
   if(!["home","rec","ann","lead","account"].includes(tab)||(tab==="lead"&&!anyRole())){ tab="home"; sub=undefined; }
   S.tab=tab; S.sub=sub;
   $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
@@ -887,7 +897,7 @@ async function viewHome(){
   </div>
   <div id="mt-card"></div><div id="rt-card"></div>
   <div class="card" style="margin-top:14px">
-    <h3>التزامي ${S.settings.year}</h3>
+    <h3>التزامي ${viewYear()}</h3>
     <div class="between"><div class="big">${pct(st.rate)}</div><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span></div>
     <div class="bar"><i style="width:${(st.rate||0)*100}%"></i></div>
     <div class="kpis">
@@ -987,7 +997,7 @@ async function memberCard(num, m){
   x.direction="rtl"; x.textAlign="right"; x.textBaseline="alphabetic";
   if(logo) x.drawImage(logo,W-56-104,54,104,104);
   x.fillStyle="#1C1B1F"; x.font=`700 36px ${F}`; x.fillText("نظام العشيرة",W-56-104-20,100);
-  x.fillStyle="#5F6368"; x.font=`500 22px ${F}`; x.fillText("بطاقة عضوية · "+S.settings.year,W-56-104-20,138);
+  x.fillStyle="#5F6368"; x.font=`500 22px ${F}`; x.fillText("بطاقة عضوية · "+activeYear(),W-56-104-20,138);
   const name=(m.name||S.profile.name||""); let fs=46; x.font=`700 ${fs}px ${F}`;
   while(x.measureText(name).width>560 && fs>26){ fs-=2; x.font=`700 ${fs}px ${F}`; }
   x.fillStyle="#1C1B1F"; x.fillText(name,W-56,268);
@@ -1042,7 +1052,7 @@ async function viewRecord(){
   const num=S.profile.memberNumber;
   const tms={}; const [recs,pays]=await Promise.all([myRecords(num,tms),myPayments(num)]);
   const types=S.settings.monthTypes;
-  $("#main").innerHTML=`<h2 class="sec">سجلي الشهري</h2>
+  $("#main").innerHTML=`<h2 class="sec">سجلي الشهري</h2>${yearPick()}
   <div class="card"><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
   ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(types[i]==="توقف"?"توقف":"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
   </table></div></div>
@@ -1156,7 +1166,7 @@ async attendance(){
   const addMin=(t,n)=>{const [h,mi]=t.split(":").map(Number);const x=h*60+mi+n;return String(Math.floor(x/60)%24).padStart(2,"0")+":"+String(x%60).padStart(2,"0");};
   $("#main").innerHTML=`
   <div class="card"><h3>جلسة اللقاء</h3>
-    <label for="at-m" style="margin-top:0">الشهر</label><select id="at-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${x} (${i+1}) – ${S.settings.monthTypes[i]}</option>`).join("")}</select>
+    ${yearPick()}<label for="at-m" style="margin-top:0">الشهر</label><select id="at-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${x} (${i+1}) – ${S.settings.monthTypes[i]}</option>`).join("")}</select>
     <label for="at-d">تاريخ اللقاء</label><input id="at-d" type="date">
     <div class="row"><div><label for="at-t">وقت البداية</label><input id="at-t" type="time"></div><div><label for="at-e">وقت النهاية</label><input id="at-e" type="time"></div></div>
     <label for="at-g">مهلة التأخير (دقائق)</label><input id="at-g" type="number" min="0" max="60" inputmode="numeric">
@@ -1179,7 +1189,7 @@ async attendance(){
   const load=async()=>{
     const mm=+$("#at-m").value; const md=await getDoc(doc(db,"attendance",monthKey(mm)));
     meta=md.exists()?md.data():{};
-    const isThisMonth = mm===m && S.settings.year===now.getFullYear();
+    const isThisMonth = mm===m && viewYear()===now.getFullYear();
     $("#at-d").value=meta.date||(isThisMonth?today():""); $("#at-t").value=meta.start||S.settings.defaultStart; $("#at-e").value=meta.end||S.settings.defaultEnd||"";
     $("#at-g").value=meta.grace ?? (S.settings.grace ?? 10);
     const [r1,r2]=await Promise.all([monthRecords(mm), getDocs(collection(db,"attendance",monthKey(mm),"rsvp")).catch(()=>null)]);
@@ -1233,7 +1243,7 @@ async attendance(){
     await b.commit(); audit("تأكيد لقاء",`${monthKey(mm)}: ${left.length}`); toast("تم تأكيد اللقاء"); draw();
   };
   $("#at-m").onchange=load;
-  try{ const nx=await meetingNear(1); if(nx && nx.id.startsWith(S.settings.year+"-")) $("#at-m").value=+nx.id.slice(5); }catch(e){}
+  try{ const nx=await meetingNear(1); if(nx && nx.id.startsWith(viewYear()+"-")) $("#at-m").value=+nx.id.slice(5); }catch(e){}
  ["#at-t","#at-e","#at-g","#at-d"].forEach(x=>$(x).addEventListener("input",sess));
   let scanner=null;
   const stop=async()=>{ if(scanner){ await scanner.stop().catch(()=>{}); scanner=null; } $("#reader").classList.add("hidden"); $("#at-scan").innerHTML=`${ICONS.scan} بدء المسح`; };
@@ -1284,7 +1294,7 @@ async fees(sel){
   <div class="kpi"><div class="v">${fmtMoney(lateAmt)}</div><div class="l">متأخر حتى الآن</div></div></div>
   <div class="card"><h3>شهر بشهر</h3>
     <label for="f-mo" style="margin-top:0">الشهر</label>
-    <select id="f-mo">${fm.map(ym=>`<option value="${ym}" ${ym===mo?"selected":""}>${ymLabel(ym)} – دفع ${cnt(ym)} من ${rows.length}${ym>now?" (لم يحن)":""}</option>`).join("")}</select>
+    <select id="f-mo">${fm.slice().reverse().map(ym=>`<option value="${ym}" ${ym===mo?"selected":""}>${ymLabel(ym)} – دفع ${cnt(ym)} من ${rows.length}${ym>now?" (لم يحن)":""}</option>`).join("")}</select>
     ${senders.length>1?`<label for="f-as">أرسل المطالبة بصفتي</label><select id="f-as">${senders.map(k=>`<option value="${k}">${esc(SNAME[k])}</option>`).join("")}</select>`:""}
     <div class="bar" style="margin-top:12px"><i id="f-bar"></i></div><p class="muted" id="f-sum" style="margin:6px 0 4px"></p>
     <div class="hbars" id="f-rb" style="margin:4px 0 10px"></div><div id="f-list"></div></div>
@@ -1355,7 +1365,7 @@ async fees(sel){
 // ---------- اللقاءات: المواعيد والإحصاء والتقييمات ----------
 async meetings(){
   const can=has("attendance")||has("training");
-  const yr=S.settings.year;
+  const yr=viewYear();
   const mem=await allMembers().catch(()=>[]); const nameOf=n=>mem.find(x=>x.num===n)?.name||"";
   const data=await Promise.all(Array.from({length:12},(_,i)=>i+1).map(async m=>{
     const k=monthKey(m); const [md,rv,rt]=await Promise.all([getDoc(doc(db,"attendance",k)),getDocs(collection(db,"attendance",k,"rsvp")).catch(()=>null),getDocs(collection(db,"attendance",k,"ratings")).catch(()=>null)]);
@@ -1364,7 +1374,7 @@ async meetings(){
   }));
   const stars=v=>`<span class="stars sm">${[1,2,3,4,5].map(i=>`<i class="${i<=Math.round(v)?"on":""}">${ICONS.star}</i>`).join("")}</span>`;
   const allR=data.flatMap(d=>d.ratings); const avgAll=allR.length?allR.reduce((a,r)=>a+r.stars,0)/allR.length:null;
-  $("#main").innerHTML=`<h2 class="sec">اللقاءات</h2>
+  $("#main").innerHTML=`<h2 class="sec">اللقاءات ${viewYear()}</h2>${yearPick()}
   ${can?`<div class="card"><h3>تحديد موعد لقاء</h3>
     <label for="mt-m" style="margin-top:0">الشهر</label><select id="mt-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${S.settings.monthTypes[i]==="توقف"?"disabled":""}>${x} – ${S.settings.monthTypes[i]}</option>`).join("")}</select>
     <label for="mt-d">التاريخ</label><input id="mt-d" type="date">
@@ -1507,11 +1517,11 @@ async overview(){
   const avg=withRate.length? withRate.reduce((a,r)=>a+r.st.rate,0)/withRate.length : null;
   const alerted=active.filter(r=>r.st.alerts.length);
   const g=groupByRaht(rows);
-  $("#main").innerHTML=`${backBtn()}<h2 class="sec">المتابعة</h2>
+  $("#main").innerHTML=`${backBtn()}<h2 class="sec">المتابعة</h2>${yearPick()}
   <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${active.length}</div><div class="l">الأعضاء الفعّالون</div></div>
   <div class="kpi"><div class="v">${pct(avg)}</div><div class="l">الالتزام العام</div></div>
   <div class="kpi"><div class="v">${alerted.length}</div><div class="l">عليهم تنبيه</div></div>
-  <div class="kpi"><div class="v">${S.settings.year}</div><div class="l">السنة</div></div></div>
+  <div class="kpi"><div class="v">${viewYear()}</div><div class="l">السنة</div></div></div>
   ${chartsHTML(members.filter(m=>!INACTIVE.has(m.status)),recsByMonth,rows)}
   ${isStaff()?'<button class="btn block soft" id="ov-honor" style="margin:0 0 14px">🏅 تحديث لوحة الشرف للأعضاء</button>':""}
   ${Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="card"><h3>${esc(r)}</h3>
@@ -1587,7 +1597,8 @@ async roles(){
 async settings(){
   const st=S.settings;
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">الإعدادات</h2>
-  <div class="card"><div class="row wrap"><div><label for="se-y">السنة</label><input id="se-y" type="number" value="${st.year}"></div><div><label for="se-f">الرسوم الشهرية</label><input id="se-f" type="number" step="0.5" value="${st.monthlyFee}"></div></div>
+  <div class="card"><div class="row wrap"><div><label for="se-y">السنة الحالية</label><input id="se-y" type="number" value="${activeYear()}"></div><div><label for="se-f">الرسوم الشهرية</label><input id="se-f" type="number" step="0.5" value="${st.monthlyFee}"></div></div>
+  <p class="muted" style="margin:6px 0 0;font-size:13px">السنة بتتقدم لحالها كل سنة جديدة، والسنوات السابقة بتضل محفوظة وبتنعرض من اختيار «السنة» بالصفحات.</p>
   <label for="se-fs">بداية حسبة الرسوم</label><input id="se-fs" type="month" value="${esc(st.feeStart||"2026-12")}">
   <div class="row wrap"><div><label for="se-s">وقت البداية الافتراضي</label><input id="se-s" type="time" value="${st.defaultStart}"></div>
   <div><label for="se-e">وقت النهاية الافتراضي</label><input id="se-e" type="time" value="${st.defaultEnd||"19:00"}"></div>
@@ -1750,7 +1761,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219231703";
+const BUILD="20261219232034";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
