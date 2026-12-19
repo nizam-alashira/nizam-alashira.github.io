@@ -52,6 +52,8 @@ function importMembers() {
       importedFrom: 'sheet'
     };
     fsSet('members/' + num, member);
+    // حالة رقم العضوية: «غير مفعّل» لمن ليس له حالة بعد (لا نلمس الحسابات المفعّلة)
+    if (!fsGet('numbers/' + num)) fsSet('numbers/' + num, { state: 'new', gen: 0 });
     if (phone && dob && nid) {
       const key = sha256(`${num}|${normPhone(phone)}|${dob}|${nid}`);
       fsSet('activations/' + key, { number: num, name });
