@@ -248,6 +248,12 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .mc.p{background:var(--okb);border-color:transparent}.mc.p span,.mc.p b{color:var(--ok)}
 .mc.l{background:var(--badb);border-color:transparent}.mc.l span,.mc.l b{color:var(--bad)}
 .mc:disabled{cursor:default}
+.arow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.arow:last-child{border-bottom:0}
+.ast{width:auto;min-width:118px;max-width:132px;min-height:40px;padding:6px 10px;font-size:14px;font-weight:600;flex:none}
+.ast.st-حاضر{color:var(--ok);background:var(--okb);border-color:transparent}.ast.st-متأخر{color:var(--warn);background:var(--warnb);border-color:transparent}
+.ast.st-مغادرة{color:#B85C00;background:var(--warnb);border-color:transparent}.ast.st-غائب{color:var(--bad);background:var(--badb);border-color:transparent}
+/* زر إرسال واتساب: أخضر بأيقونة بيضاء */
+a.btn.wasend{background:#1FA855;border-color:#1FA855;color:#fff}a.btn.wasend svg{fill:#fff;width:20px;height:20px}
 .edbtn{border:0;background:var(--card);color:var(--mut);width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font-size:16px}
 .edbtn:hover{color:var(--ink)}
 tr.clk{cursor:pointer}
@@ -446,7 +452,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220002202";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220002457";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1252,7 +1258,12 @@ async attendance(){
     <button class="btn block" id="at-scan">${ICONS.scan} بدء المسح</button>
     <div id="reader" class="hidden" style="margin-top:12px"></div><div id="at-last"></div></div>
   <div class="card"><h3>الإحصاء المسبق</h3><p class="muted" style="margin:0">ما أعلنه الأعضاء قبل اللقاء. التأكيد الفعلي بالمسح أو بالأزرار.</p><div class="tally" id="at-tally"></div></div>
-  <div class="card"><div class="between"><h3 style="margin:0">قائمة الأعضاء</h3><span class="muted" id="at-count"></span></div><div id="at-list"></div>
+  <div class="card"><div class="between"><h3 style="margin:0">قائمة الأعضاء</h3><span class="muted" id="at-count"></span></div>
+    <input id="at-q" type="search" placeholder="بحث بالاسم أو رقم العضوية" autocomplete="off" style="margin-top:10px">
+    <div class="row" style="margin-top:8px"><select id="at-show" aria-label="عرض">
+      <option value="todo">لم يُسجَّلوا بعد</option><option value="all">كل الأعضاء</option><option value="in">الحاضرون والمتأخرون</option><option value="out">الغائبون</option><option value="exc">أعلنوا اعتذاراً</option></select>
+      <select id="at-raht" aria-label="الرهط"><option value="">كل الرهوط</option>${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select></div>
+    <div id="at-list" class="list"></div>
     <button class="btn block ghost" id="at-close">تأكيد اللقاء: تسجيل من لم يحضر</button></div>`;
   let members=(await allMembers()).filter(x=>!INACTIVE.has(x.status)); let recs={}; let meta={}; let rsvp={};
   const cutoff=()=>addMin($("#at-t").value||S.settings.defaultStart, Math.max(0,+$("#at-g").value||0));
@@ -1274,11 +1285,18 @@ async attendance(){
     $("#at-count").textContent=`سُجّل ${done} من ${members.length}`;
     const cnt=k=>members.filter(x=>rsvp[x.num]?.status===k).length; const none=members.filter(x=>!rsvp[x.num]).length;
     $("#at-tally").innerHTML=`<div class="t-ok"><b>${cnt("حاضر")}</b><span>سيحضر</span></div><div class="t-wa"><b>${cnt("متأخر")}</b><span>سيتأخر</span></div><div class="t-no"><b>${cnt("معتذر")}</b><span>معتذر</span></div><div><b>${none}</b><span>لم يرد</span></div>`;
-    $("#at-list").innerHTML=Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="rh-title">${esc(r)}</div>`+l.map(x=>{const rc=recs[x.num]||{};
-      const rv=rsvp[x.num];
-      return `<div class="mrow"><div class="between"><div class="nm">${esc(x.name)} <span class="muted" dir="ltr">#${x.num}</span> <span class="rvt ${rv?.status||""}">${rv?"أعلن: "+RSVP[rv.status]:"لم يرد"}</span></div><div style="display:flex;align-items:center;gap:6px">${rc.time?`<span class="tm" title="وقت الحضور">${ICONS.clock}<span dir="ltr">${rc.time}</span>${rc.leave?` → <span dir="ltr">${rc.leave}</span>`:""}</span>`:""}${rc.status?`<button class="edbtn" data-ar="${x.num}" aria-label="تعديل تسجيل ${esc(x.name)}">✎</button>`:""}</div></div>
-      ${rv?.note?`<div class="rvn" data-notr>${esc(rv.note)}</div>`:""}<div class="seg">${STATUSES.map(s=>`<button data-n="${x.num}" data-s="${s}" class="${rc.status===s?"on":""}">${s}</button>`).join("")}</div></div>`}).join("")).join("");
-    $("#at-list").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>setStatus(b.dataset.n,b.dataset.s,true));
+    // قائمة مختصرة: بحث + فلتر، وكل عضو بقائمة منسدلة للحالة بدل الأزرار
+    const q=toEnDigits($("#at-q").value).trim().toLowerCase(), show=$("#at-show").value, rf=$("#at-raht").value;
+    let l=members.filter(x=>(!rf||x.raht===rf) && (!q || x.name.toLowerCase().includes(q) || x.num.includes(q.replace(/^#/,""))));
+    if(!q){ if(show==="todo") l=l.filter(x=>!recs[x.num]); else if(show==="in") l=l.filter(x=>COUNTS.has(recs[x.num]?.status)); else if(show==="out") l=l.filter(x=>/غائب/.test(recs[x.num]?.status||"")); else if(show==="exc") l=l.filter(x=>rsvp[x.num]?.status==="معتذر"); }
+    $("#at-list").innerHTML=l.length?l.map(x=>{const rc=recs[x.num]||{}, rv=rsvp[x.num];
+      return `<div class="arow"><div class="grow" style="min-width:0"><b>${esc(x.name)}</b> <span class="muted" dir="ltr">#${x.num}</span>
+        <div class="muted" style="font-size:12.5px">${x.raht?esc(x.raht)+" · ":""}<span class="rvt ${rv?.status||""}">${rv?"أعلن: "+RSVP[rv.status]:"لم يرد"}</span>${rc.time?` · <span dir="ltr">${rc.time}${rc.leave?" → "+rc.leave:""}</span>`:""}</div>
+        ${rv?.note?`<div class="rvn" data-notr>${esc(rv.note)}</div>`:""}</div>
+        <select class="ast ${rc.status?"st-"+rc.status.split(" ")[0]:""}" data-n="${x.num}" aria-label="حالة ${esc(x.name)}"><option value="">— الحالة —</option>${STATUSES.map(s=>`<option ${rc.status===s?"selected":""}>${s}</option>`).join("")}</select>
+        ${rc.status?`<button class="edbtn" data-ar="${x.num}" aria-label="تعديل تسجيل ${esc(x.name)}">✎</button>`:""}</div>`}).join("")
+      : `<p class="empty" style="margin:8px 0">${q?"لا نتائج.":show==="todo"?"كل الأعضاء مسجّلين ✓":"لا أحد."}</p>`;
+    $("#at-list").querySelectorAll("select[data-n]").forEach(sl=>sl.onchange=()=>{ if(sl.value) setStatus(sl.dataset.n,sl.value,true); });
     $("#at-list").querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{ const n=b.dataset.ar, rc=recs[n]||{}, x=members.find(y=>y.num===n), mk=monthKey(+$("#at-m").value);
       editSheet({title:`تعديل حضور ${x?.name||n}`,fields:[{k:"status",label:"الحالة",type:"select",value:rc.status,options:STATUSES},{k:"time",label:"وقت الحضور",type:"time",value:rc.time||""},{k:"leave",label:"وقت المغادرة المبكرة",type:"time",value:rc.leave||""},{k:"excuse",label:"العذر أو ملاحظة",value:rc.excuse||""}],
         onSave:async v=>{ const d={status:v.status,by:S.user.uid,at:serverTimestamp()}; if(v.time) d.time=v.time; if(v.leave) d.leave=v.leave; if(v.excuse) d.excuse=v.excuse;
@@ -1300,7 +1318,7 @@ async attendance(){
     const prev=recs[num]||{}; const live=$("#at-d").value===today();
     const rec={status,by:S.user.uid,at:serverTimestamp()};
     if(time) rec.time=time;
-    else if(manual && live && (status==="حاضر"||status==="متأخر")) rec.time=prev.time||hhmmNow();
+    else if(manual && live && (status==="حاضر"||status==="متأخر")) rec.time=(COUNTS.has(prev.status)&&prev.time)?prev.time:hhmmNow();
     else if(prev.time && COUNTS.has(status)) rec.time=prev.time;
     if(leave) rec.leave=leave;
     else if(status==="مغادرة مبكرة"){ if(live) rec.leave=hhmmNow(); }
@@ -1322,6 +1340,7 @@ async attendance(){
     await b.commit(); audit("تأكيد لقاء",`${monthKey(mm)}: ${left.length}`); toast("تم تأكيد اللقاء"); draw();
   };
   $("#at-m").onchange=load;
+  ["#at-q","#at-show","#at-raht"].forEach(x=>$(x).addEventListener(x==="#at-q"?"input":"change",draw));
   try{ const nx=await meetingNear(1); if(nx && nx.id.startsWith(viewYear()+"-")) $("#at-m").value=+nx.id.slice(5); }catch(e){}
  ["#at-t","#at-e","#at-g","#at-d"].forEach(x=>$(x).addEventListener("input",sess));
   let scanner=null;
@@ -1422,7 +1441,7 @@ async fees(){
     const text=claimText(r,mo,as); const url=`https://wa.me/${waPhone(r.phone)}?text=${encodeURIComponent(text)}`;
     const w=document.createElement("div"); w.className="mdl center";
     w.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="معاينة المطالبة"><h3>مطالبة ${esc(r.name)}</h3><div class="prevmsg" data-notr>${esc(text)}</div>
-      <div class="row"><button class="btn ghost" data-a="0">إلغاء</button><a class="btn" data-a="1" href="${url}" target="_blank" rel="noopener">${ICONS.wa} إرسال</a></div></div>`;
+      <div class="row"><button class="btn ghost" data-a="0">إلغاء</button><a class="btn wasend" data-a="1" href="${url}" target="_blank" rel="noopener">${ICONS.wa}إرسال</a></div></div>`;
     w.onclick=e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="1"){ setTimeout(()=>w.remove(),300); return; } if(a==="0"||e.target===w) w.remove(); };
     document.body.append(w); };
   // ---------- تعديل دفعة أو حذفها ----------
@@ -1939,7 +1958,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220002202";
+const BUILD="20261220002457";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
