@@ -180,7 +180,14 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "المالية": "Finances", "عام": "General", "الرسوم الشهرية (د.أ)": "Monthly fee (JOD)", "رسوم الانتساب للجدد (د.أ)": "Joining fee for new members (JOD)",
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "تعديل حركة": "Edit entry", "النوع": "Type", "وارد": "In", "صادر": "Out", "المبلغ": "Amount", "البند": "Item", "رقم الإيصال أو ملاحظة": "Receipt no. or note",
+  "تم التعديل": "Updated", "تم الحذف": "Deleted", "حذف": "Delete", "حفظ": "Save", "مسح التسجيل": "Clear record", "حذف هذا التسجيل نهائياً؟": "Delete this record permanently?",
+  "اضغط على أي حركة لتعديلها أو حذفها.": "Tap any entry to edit or delete it.", " · تلقائي": " · automatic", "فتح رسوم الأعضاء": "Open member fees",
+  "هاي الحركة انضافت تلقائياً من رسوم الأعضاء. عدّلها أو احذفها من صفحة «رسوم الأعضاء» عشان يضل السجلين متطابقين.": "This entry was added automatically from member fees. Edit or delete it on the Member fees page so both records stay in sync.",
+  "تاريخ الدفع للأشهر الجديدة": "Payment date for new months", "المبلغ (د.أ)": "Amount (JOD)", "دفعة قديمة": "Older payment",
+  "تم التعديل، والصندوق محدّث": "Updated, fund synced", "حُذفت الدفعة ومن الصندوق": "Payment deleted from fees and fund",
+  "وقت الحضور": "Arrival time", "وقت المغادرة المبكرة": "Early leave time", "العذر أو ملاحظة": "Excuse or note", "انحذف التسجيل": "Record cleared",
+  "تعديل الإعلان": "Edit announcement", "تعديل بند الخطة": "Edit plan item", "المحاور": "Topics", "التكليف": "Assignment", "العنوان": "Title", "النص": "Text", "موجّه إلى": "Sent to", "العشيرة كلها": "Whole clan", "المالية": "Finances", "عام": "General", "الرسوم الشهرية (د.أ)": "Monthly fee (JOD)", "رسوم الانتساب للجدد (د.أ)": "Joining fee for new members (JOD)",
   "كل سنة مطلوب فيها 12 شهر بس (وأول سنة من شهر البداية)، والمتأخرات من كل السنين بتنجمع مع بعض. المتابعة لكل سنة لحال من يناير لديسمبر، والسنة بتتقدم لحالها.": "Each year charges 12 months only (the first year from the start month), and arrears from all years add up. Follow-up is per year, January to December, and the year advances on its own.",
   "مأخوذة من خطة العشيرة. المؤتمر يُسجَّل بشهر 12، والتوقف ما بينحسب.": "Taken from the clan plan. The conference is recorded in month 12; break months don't count.",
   "صور الإعلانات": "Announcement images", "تُحذف الصور تلقائياً بعد (يوم)": "Delete images automatically after (days)",
@@ -193,6 +200,9 @@ const EN = {
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^سجلي الشهري (\d{4})$/, m => `My monthly record ${m[1]}`],
+  [/^الدفعات المسجلة \((\d+)\) – تعديل أو حذف$/, m => `Recorded payments (${m[1]}) – edit or delete`],
+  [/^تعديل حضور (.+)$/, m => `Edit attendance: ${m[1]}`],
   [/^المحصّل من أشهر (\d{4})$/, m => `Collected for ${m[1]} months`],
   [/^كل أشهر (\d{4}) \((\d+) = (.+)\)$/, m => `All of ${m[1]} (${m[2]} = ${m[3]})`],
   [/^رسوم الانتساب \((.+)\)$/, m => `Joining fee (${m[1]})`],

@@ -230,6 +230,16 @@ nav.tabs button{position:relative}
 .mdl.center{align-items:center}
 .mdl .box.pop{max-height:84vh;overflow:auto;padding:18px}
 .pop h3{display:flex;align-items:center;gap:8px}
+/* تحميل: هيكل مؤقت بدل «جارٍ التحميل»، والنسخة السابقة تظهر باهتة لحد ما تتحدّث */
+#main.stale{opacity:.55;pointer-events:none;transition:opacity .2s}
+#main.stale::before{content:"";position:fixed;top:0;inset-inline:0;height:3px;background:linear-gradient(90deg,transparent,var(--red2),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:ld 1s linear infinite;z-index:60}
+@keyframes ld{from{background-position:-50% 0}to{background-position:150% 0}}
+.sk{display:flex;flex-direction:column;gap:12px}.sk i{display:block;height:110px;border-radius:18px;background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s linear infinite}.sk i.s{height:60px}
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk i,#main.stale::before{animation:none}}
+.edbtn{border:0;background:var(--card);color:var(--mut);width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font-size:16px}
+.edbtn:hover{color:var(--ink)}
+tr.clk{cursor:pointer}
 .pop .an{border-top:1px solid var(--line);padding:12px 0}
 .pop .an:first-of-type{border-top:0}
 .pop .an b{display:block;font-size:16px;margin-bottom:4px}
@@ -425,7 +435,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219232816";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219233939";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -494,9 +504,10 @@ const PLAN_TYPES = {
 const typesFor = y => S.settings.monthTypesByYear?.[y] || PLAN_TYPES[y] || S.settings.monthTypes;
 const MT = () => typesFor(viewYear());
 const viewYear = () => S.year || activeYear();
-const allYears = () => { const a=[]; for(let y=Math.min(+S.settings.firstYear||activeYear(), activeYear()); y<=activeYear(); y++) a.push(y); return a; };
-// قائمة اختيار السنة لعرض السنوات السابقة (تظهر لما يصير في أكثر من سنة)
-const yearPick = () => allYears().length<2 ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`;
+// السنوات المتاحة للقيادة: من أول سنة لسنتين قدام (عشان تجهّزوا السنة الجاية)
+const allYears = () => { const a=[]; for(let y=Math.min(+S.settings.firstYear||activeYear(), activeYear()); y<=Math.max(activeYear()+2, 2028); y++) a.push(y); return a; };
+// اختيار السنة للقيادة فقط؛ العضو بيشوف السنة الحالية بس
+const yearPick = () => !anyRole() ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`;
 document.addEventListener("change",e=>{ if(e.target.id==="yr-pick"){ S.year=+e.target.value; render(); } });
 const fmtMoney = v => `${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
 const today = () => new Date().toISOString().slice(0,10);
@@ -527,7 +538,7 @@ function toast(t){ const d=document.createElement("div"); d.className="toast"; d
 function msg(id, text, ok=false){ $(id).innerHTML = text ? `<div class="msg ${ok?"ok":"err"}">${text}</div>` : ""; }
 async function audit(action, detail=""){
   if(!anyRole()) return;
-  try{ await addDoc(collection(db,"audit"),{by:S.user.uid,byName:S.profile.name||"",action,detail,at:serverTimestamp()}); }catch(e){}
+  // سجل العمليات أُلغي بطلب الإدارة: ما بنسجّل شي
 }
 
 // ================= الحسابات (نفس قواعد ملف المتابعة) =================
@@ -568,7 +579,7 @@ const feeKey=(num,ym)=>`${ym}-${num}`;
 const ymNow=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
 const ymLabel=ym=>`${MONTHS[+ym.slice(5)-1]} ${ym.slice(0,4)}`;
 // كل أشهر الرسوم من بداية الحسبة لآخر السنة الحالية
-function feeMonthsAll(){ const end=`${activeYear()}-12`; const st=S.settings.feeStart||"2026-12"; const out=[];
+function feeMonthsAll(){ const end=`${Math.max(activeYear(), viewYear())}-12`; const st=S.settings.feeStart||"2026-12"; const out=[];
   let [y,m]=st.split("-").map(Number); while(`${y}-${String(m).padStart(2,"0")}`<=end){ out.push(`${y}-${String(m).padStart(2,"0")}`); if(++m>12){ m=1; y++; } } return out; }
 // أشهر سنة معيّنة
 const feeMonths=(y=viewYear())=>feeMonthsAll().filter(x=>x.startsWith(y+"-"));
@@ -729,7 +740,7 @@ document.querySelectorAll("[data-lang-toggle]").forEach(b=>b.onclick=()=>setLang
 document.querySelectorAll("[data-theme-toggle]").forEach(b=>b.onclick=()=>{ applyMode(isDark()?"light":"dark"); paintToggles(); });
 document.addEventListener("langchange",paintToggles);
 paintToggles();
-const doSignOut = async () => { if(await ask("تسجيل الخروج من هذا الجهاز؟","تسجيل الخروج")){ history.replaceState(null,"",location.pathname); signOut(auth); } };
+const doSignOut = async () => { if(await ask("تسجيل الخروج من هذا الجهاز؟","تسجيل الخروج")){ history.replaceState(null,"",location.pathname); PAGE_CACHE.clear(); signOut(auth); } };
 const PWR={len:p=>p.length>=8, up:p=>/[A-Z]/.test(p), lo:p=>/[a-z]/.test(p), sp:p=>/[^A-Za-z0-9]/.test(p)};
 const pwOk=p=>Object.values(PWR).every(f=>f(p));
 function bindRules(inputSel, listSel){ $(inputSel).addEventListener("input",e=>{const p=e.target.value; document.querySelectorAll(listSel+" li").forEach(li=>li.classList.toggle("ok",PWR[li.dataset.r](p)));}); }
@@ -811,19 +822,28 @@ function buildTabs(){
 // التنقل عبر العنوان (#lead/fees) ليعمل زر الرجوع في الجوال
 function go(tab, sub){ const h="#"+tab+(sub?"/"+sub:""); if(location.hash===h) render(); else location.hash=h; }
 addEventListener("hashchange",()=>{ if(S.user && !$("#app").classList.contains("hidden")) render(); });
+const PAGE_CACHE=new Map(); S.renderToken=0;
 function render(){
   closeUM(); document.querySelectorAll(".mdl").forEach(x=>x.remove());
   let [tab,sub]=(location.hash.slice(1)||"home").split("/");
-  if(!(tab==="rec" || ["overview","attendance","meetings","fees"].includes(sub))) S.year=0;   // باقي الصفحات على السنة الحالية
+  if(!(tab==="lead" && ["overview","attendance","meetings","fees"].includes(sub))) S.year=0;   // باقي الصفحات على السنة الحالية
   if(!["home","rec","ann","lead","account"].includes(tab)||(tab==="lead"&&!anyRole())){ tab="home"; sub=undefined; }
   S.tab=tab; S.sub=sub;
   $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   const inner = !!sub || tab==="account"; $("#main").classList.toggle("inner",inner);
   $("#b-back").classList.toggle("hidden",!inner); $("#h-logo").classList.toggle("hidden",inner);
   $("#h-title").textContent = inner ? (TITLES[sub||tab]||"نظام العشيرة") : "نظام العشيرة";
-  $("#main").innerHTML='<p class="empty">جارٍ التحميل…</p>'; window.scrollTo(0,0);
-  ({home:viewHome,rec:viewRecord,ann:viewAnnouncements,lead:viewLead,account:viewAccount}[tab])(sub).catch(e=>{
-    $("#main").innerHTML=`<div class="card"><p class="msg err">تعذّر التحميل: ${esc(e.message)}</p></div>`;
+  // عرض فوري: آخر نسخة من الصفحة تظهر على طول، والبيانات الجديدة بتتحدّث بالخلفية
+  const key=(S.user?.uid||"")+"|"+location.hash+"|"+viewYear()+"|"+LANG, cached=PAGE_CACHE.get(key), main=$("#main");
+  if(cached){ main.innerHTML=cached; main.classList.add("stale"); }
+  else main.innerHTML='<div class="sk"><i></i><i></i><i class="s"></i><i></i></div>';
+  window.scrollTo(0,0); const token=++S.renderToken;
+  ({home:viewHome,rec:viewRecord,ann:viewAnnouncements,lead:viewLead,account:viewAccount}[tab])(sub).then(()=>{
+    if(token!==S.renderToken) return; main.classList.remove("stale");
+    setTimeout(()=>{ if(token===S.renderToken && !main.classList.contains("stale")) PAGE_CACHE.set(key, main.innerHTML); },1500);
+  }).catch(e=>{
+    if(token!==S.renderToken) return; main.classList.remove("stale");
+    main.innerHTML=`<div class="card"><p class="msg err">تعذّر التحميل: ${esc(e.message)}</p></div>`;
   });
 }
 $("#b-back").onclick=()=>{ if(S.inner){ S.inner=false; return render(); } if(history.length>1) history.back(); else go(S.sub?S.tab:"home"); };
@@ -1079,7 +1099,7 @@ async function viewRecord(){
   const num=S.profile.memberNumber;
   const tms={}; const [recs,pays]=await Promise.all([myRecords(num,tms),myPayments(num)]);
   const types=MT();
-  $("#main").innerHTML=`<h2 class="sec">سجلي الشهري</h2>${yearPick()}
+  $("#main").innerHTML=`<h2 class="sec">سجلي الشهري ${viewYear()}</h2>
   <div class="card"><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
   ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(types[i]==="توقف"?"توقف":"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
   </table></div></div>
@@ -1142,8 +1162,7 @@ async function viewLead(sub){
       has("training")&&["plan","الخطة","اللقاءات والتكاليف"]]],
     ["الإدارة",[
       has("admin")&&["roles","الأدوار","توزيع الصلاحيات"],
-      has("admin")&&["settings","الإعدادات","السنة والرسوم والرهوط"],
-      has("admin")&&["audit","سجل العمليات","من عدّل ماذا"]]]
+      has("admin")&&["settings","الإعدادات","الرسوم والرهوط وأنواع الأشهر"]]]
   ].map(([t,items])=>[t,items.filter(Boolean)]).filter(([,items])=>items.length);
   const first=(myName().split(" ")[0])||"";
   $("#main").innerHTML=`
@@ -1229,9 +1248,14 @@ async attendance(){
     $("#at-tally").innerHTML=`<div class="t-ok"><b>${cnt("حاضر")}</b><span>سيحضر</span></div><div class="t-wa"><b>${cnt("متأخر")}</b><span>سيتأخر</span></div><div class="t-no"><b>${cnt("معتذر")}</b><span>معتذر</span></div><div><b>${none}</b><span>لم يرد</span></div>`;
     $("#at-list").innerHTML=Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="rh-title">${esc(r)}</div>`+l.map(x=>{const rc=recs[x.num]||{};
       const rv=rsvp[x.num];
-      return `<div class="mrow"><div class="between"><div class="nm">${esc(x.name)} <span class="muted" dir="ltr">#${x.num}</span> <span class="rvt ${rv?.status||""}">${rv?"أعلن: "+RSVP[rv.status]:"لم يرد"}</span></div>${rc.time?`<span class="tm" title="وقت الحضور">${ICONS.clock}<span dir="ltr">${rc.time}</span>${rc.leave?` → <span dir="ltr">${rc.leave}</span>`:""}</span>`:""}</div>
+      return `<div class="mrow"><div class="between"><div class="nm">${esc(x.name)} <span class="muted" dir="ltr">#${x.num}</span> <span class="rvt ${rv?.status||""}">${rv?"أعلن: "+RSVP[rv.status]:"لم يرد"}</span></div><div style="display:flex;align-items:center;gap:6px">${rc.time?`<span class="tm" title="وقت الحضور">${ICONS.clock}<span dir="ltr">${rc.time}</span>${rc.leave?` → <span dir="ltr">${rc.leave}</span>`:""}</span>`:""}${rc.status?`<button class="edbtn" data-ar="${x.num}" aria-label="تعديل تسجيل ${esc(x.name)}">✎</button>`:""}</div></div>
       ${rv?.note?`<div class="rvn" data-notr>${esc(rv.note)}</div>`:""}<div class="seg">${STATUSES.map(s=>`<button data-n="${x.num}" data-s="${s}" class="${rc.status===s?"on":""}">${s}</button>`).join("")}</div></div>`}).join("")).join("");
     $("#at-list").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>setStatus(b.dataset.n,b.dataset.s,true));
+    $("#at-list").querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{ const n=b.dataset.ar, rc=recs[n]||{}, x=members.find(y=>y.num===n), mk=monthKey(+$("#at-m").value);
+      editSheet({title:`تعديل حضور ${x?.name||n}`,fields:[{k:"status",label:"الحالة",type:"select",value:rc.status,options:STATUSES},{k:"time",label:"وقت الحضور",type:"time",value:rc.time||""},{k:"leave",label:"وقت المغادرة المبكرة",type:"time",value:rc.leave||""},{k:"excuse",label:"العذر أو ملاحظة",value:rc.excuse||""}],
+        onSave:async v=>{ const d={status:v.status,by:S.user.uid,at:serverTimestamp()}; if(v.time) d.time=v.time; if(v.leave) d.leave=v.leave; if(v.excuse) d.excuse=v.excuse;
+          await setDoc(doc(db,"attendance",mk,"records",n),d); recs[n]=d; audit("تعديل حضور",`${mk} ${n} ${v.status}`); toast("تم التعديل"); draw(); },
+        onDelete:async()=>{ await deleteDoc(doc(db,"attendance",mk,"records",n)); delete recs[n]; audit("حذف حضور",`${mk} ${n}`); toast("انحذف التسجيل"); draw(); }, delLabel:"مسح التسجيل"}); });
   };
   const saveSession=async()=>{
     const mm=+$("#at-m").value, d=$("#at-d").value, st=$("#at-t").value, en=$("#at-e").value;
@@ -1351,18 +1375,18 @@ async fees(sel){
     if(on){ b.set(doc(db,"payments",id),{num:r.num,type:"join",amount:jf,date:today(),by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
       b.set(doc(db,"fund","fee-"+id),{type:"in",amount:jf,item:`رسوم انتساب – ${r.name}`,date:today(),ref:`#${r.num}`,source:"join",num:r.num,name:r.name,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); }
     else { (byNum[r.num]||[]).filter(p=>p.type==="join").forEach(p=>{ b.delete(doc(db,"payments",p.id)); b.delete(doc(db,"fund","fee-"+p.id)); }); b.delete(doc(db,"payments",id)); b.delete(doc(db,"fund","fee-"+id)); }
-    await b.commit(); r.pm.join=on; byNum[r.num]=(byNum[r.num]||[]).filter(p=>p.type!=="join"); if(on) byNum[r.num].push({id,num:r.num,type:"join",amount:jf}); };
+    await b.commit(); r.pm.join=on; byNum[r.num]=(byNum[r.num]||[]).filter(p=>p.type!=="join"); if(on) byNum[r.num].push({id,num:r.num,type:"join",amount:jf,date:today()}); };
   const drawMembers=()=>{ $("#f-mem").innerHTML=rows.map(r=>{const late=lateOf(r.pm).length+(joinDue(r)&&!r.pm.join?0:0);
     return `<${fin?"button":"div"} class="fmem" ${fin?`data-mem="${r.num}"`:""}><div class="between"><b>${esc(r.name)} <span class="muted" dir="ltr">#${r.num}</span></b><span class="fstate ${late?"u":"p"}">${late?(late===1?"متأخر شهر":late===2?"متأخر شهرين":`متأخر ${late} أشهر`):"ملتزم ✓"}</span></div>${monthStrip(r.pm,false,[...new Set([String(viewYear()),...lateOf(r.pm).map(x=>x.slice(0,4))])].sort())}${joinDue(r)&&!r.pm.join?'<div class="muted" style="font-size:12px;color:var(--bad);margin-top:4px">+ رسوم انتساب غير مدفوعة</div>':""}</${fin?"button":"div"}>`}).join(""); bindMembers(); };
   // كل دفعة شهرية تُسجَّل معها حركة «وارد» في صندوق العشيرة (fund/fee-<معرّف الدفعة>)، وتُحذف معها عند الإلغاء
-  const save=async(r,ms,on)=>{ const b=writeBatch(db), d=today();
+  const save=async(r,ms,on,d=today())=>{ const b=writeBatch(db);
     ms.forEach(ym=>{ const id=feeKey(r.num,ym);
       if(on){ b.set(doc(db,"payments",id),{num:r.num,ym,amount:fee,date:d,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
         b.set(doc(db,"fund","fee-"+id),{type:"in",amount:fee,item:`رسوم شهر ${ymLabel(ym)} – ${r.name}`,date:d,ref:`#${r.num}`,source:"fees",num:r.num,name:r.name,ym,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); }
       else { const ids=new Set([id,...(byNum[r.num]||[]).filter(p=>paymentYm(p)===ym).map(p=>p.id)]);
         ids.forEach(x=>{ b.delete(doc(db,"payments",x)); b.delete(doc(db,"fund","fee-"+x)); }); } });
     await b.commit();
-    ms.forEach(ym=>{ if(on){ r.pm.add(ym); (byNum[r.num]=byNum[r.num]||[]).push({id:feeKey(r.num,ym),num:r.num,ym,amount:fee}); }
+    ms.forEach(ym=>{ if(on){ r.pm.add(ym); (byNum[r.num]=byNum[r.num]||[]).push({id:feeKey(r.num,ym),num:r.num,ym,amount:fee,date:d}); }
       else { r.pm.delete(ym); byNum[r.num]=(byNum[r.num]||[]).filter(p=>paymentYm(p)!==ym); } });
   };
   const bindMonth=()=>{
@@ -1380,23 +1404,37 @@ async fees(sel){
         <div class="row"><button class="btn ghost" data-a="0">إلغاء</button><a class="btn" data-a="1" href="${url}" target="_blank" rel="noopener">${ICONS.wa.replace('<svg','<svg style="fill:currentColor"')} إرسال</a></div></div>`;
       w.onclick=e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="1"){ audit("مطالبة مالية",`${r.num} ${mo==="join"?"انتساب":ymLabel(mo)} (${SNAME[as]})`); setTimeout(()=>w.remove(),300); return; } if(a==="0"||e.target===w) w.remove(); };
       document.body.append(w); };
+  // تعديل دفعة: المبلغ والتاريخ (وحركة الصندوق المرتبطة فيها بتتعدّل معها)
+  const editPayment=(r,p)=>{ if(!p) return;
+    const label=p.type==="join"?"رسوم الانتساب":paymentYm(p)?ymLabel(paymentYm(p)):"دفعة قديمة";
+    editSheet({title:`${label} – ${r.name}`,fields:[{k:"amount",label:"المبلغ (د.أ)",type:"number",value:p.amount},{k:"date",label:"تاريخ الدفع",type:"date",value:p.date||""}],
+      onSave:async v=>{ if(!(v.amount>0)){ toast("أدخل مبلغاً صحيحاً"); return false; }
+        const b=writeBatch(db); b.update(doc(db,"payments",p.id),{amount:v.amount,date:v.date});
+        const fr=doc(db,"fund","fee-"+p.id); if((await getDoc(fr)).exists()) b.update(fr,{amount:v.amount,date:v.date});
+        await b.commit(); Object.assign(p,v); audit("تعديل دفعة",`${r.num} ${label} ${v.amount}`); toast("تم التعديل، والصندوق محدّث"); },
+      onDelete:async()=>{ const b=writeBatch(db); b.delete(doc(db,"payments",p.id)); b.delete(doc(db,"fund","fee-"+p.id)); await b.commit();
+        byNum[r.num]=(byNum[r.num]||[]).filter(x=>x.id!==p.id); const np=paidMonths(byNum[r.num]); r.pm=np;
+        audit("حذف دفعة",`${r.num} ${label}`); toast("حُذفت الدفعة ومن الصندوق"); refresh(); }}); };
   const bindMembers=()=>{ if(!fin) return; $("#f-mem").querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>{
     const r=rows.find(x=>x.num===b.dataset.mem); const w=document.createElement("div"); w.className="mdl center";
     w.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="أشهر ${esc(r.name)}"><h3>${esc(r.name)}</h3><p class="muted" style="margin:-4px 0 10px;font-size:14px;font-weight:400">علّم الأشهر المدفوعة (${fmtMoney(fee)} لكل شهر)</p>
       <button class="btn block soft" data-a="year" style="margin:0 0 10px">كل أشهر ${viewYear()} (${fm.length} = ${fmtMoney(fee*fm.length)})</button>
       <div class="mpick">${fm.map(ym=>{const on=r.pm.has(ym),lg=r.pm.legacy?.has(ym);return `<label class="${on?"on":""} ${lg?"lock":""}"><input type="checkbox" data-m="${ym}" ${on?"checked":""} ${lg?"disabled":""}>${MONTHS[+ym.slice(5)-1]}</label>`}).join("")}</div>
       ${r.pm.legacy?.size?'<p class="muted" style="margin:-6px 0 10px;font-size:13px;font-weight:400">الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.</p>':""}
-      <p class="muted" id="mp-sum" style="margin:0 0 10px;font-size:14px;font-weight:400"></p><div class="row"><button class="btn ghost" data-a="0">إلغاء</button><button class="btn" data-a="1">حفظ</button></div></div>`;
+      <label for="mp-date" style="margin-top:0">تاريخ الدفع للأشهر الجديدة</label><input id="mp-date" type="date" value="${today()}">
+      <p class="muted" id="mp-sum" style="margin:8px 0 10px;font-size:14px;font-weight:400"></p>
+      ${(byNum[r.num]||[]).length?`<details style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:600">الدفعات المسجلة (${(byNum[r.num]||[]).length}) – تعديل أو حذف</summary><div class="list">${(byNum[r.num]||[]).slice().sort((a,b)=>paymentYm(a).localeCompare(paymentYm(b))).map(p=>`<div class="it"><div class="grow"><b>${p.type==="join"?"رسوم الانتساب":paymentYm(p)?ymLabel(paymentYm(p)):esc(p.note||"دفعة قديمة")}</b><div class="muted">${fmtMoney(p.amount)} · <span dir="ltr">${esc(p.date||"")}</span></div></div><button class="edbtn" data-pe="${esc(p.id)}" aria-label="تعديل">✎</button></div>`).join("")}</div></details>`:""}<div class="row"><button class="btn ghost" data-a="0">إلغاء</button><button class="btn" data-a="1">حفظ</button></div></div>`;
     const diff=()=>{ const ch=[...w.querySelectorAll("[data-m]:not(:disabled)")]; const add=ch.filter(c=>c.checked&&!r.pm.has(c.dataset.m)).map(c=>c.dataset.m), rem=ch.filter(c=>!c.checked&&r.pm.has(c.dataset.m)).map(c=>c.dataset.m); return {add,rem}; };
     const c0=w.querySelector("[data-m]");
     w.addEventListener("change",e=>{ const l=e.target.closest("label"); if(e.isTrusted) l?.classList.toggle("on",e.target.checked); const {add,rem}=diff();
       $("#mp-sum").textContent=(add.length?`دفع ${add.length} ${add.length===1?"شهر":"أشهر"} = ${fmtMoney(add.length*fee)}`:"")+(add.length&&rem.length?" · ":"")+(rem.length?`إلغاء ${rem.length}`:""); });
-    w.onclick=async e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="0"||e.target===w) return w.remove();
+    w.onclick=async e=>{ const pe=e.target.closest?.("[data-pe]"); if(pe){ w.remove(); return editPayment(r,(byNum[r.num]||[]).find(p=>p.id===pe.dataset.pe)); }
+      const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="0"||e.target===w) return w.remove();
       if(a==="year"){ w.querySelectorAll("[data-m]:not(:disabled)").forEach(c=>{ c.checked=true; c.closest("label").classList.add("on"); }); c0.dispatchEvent(new Event("change",{bubbles:true})); return; }
       if(a!=="1") return;
       const {add,rem}=diff(); if(!add.length&&!rem.length) return w.remove();
       if(rem.length && !await ask(`إلغاء دفعات: ${rem.map(ymLabel).join("، ")}؟`,"تأكيد")) return;
-      try{ if(add.length) await save(r,add,true); if(rem.length) await save(r,rem,false);
+      try{ if(add.length) await save(r,add,true,$("#mp-date").value||today()); if(rem.length) await save(r,rem,false);
         audit("دفعات شهرية",`${r.num} +${add.join(",")} -${rem.join(",")}`); toast("تم الحفظ، والصندوق محدّث"); w.remove(); refresh(); }catch(err){ toast("تعذّر الحفظ: "+err.message); } };
     document.body.append(w); }); };
   const refresh=()=>{ drawJoin(); [...$("#f-mo").options].forEach(op=>op.textContent=`${ymLabel(op.value)} – دفع ${cnt(op.value)} من ${rows.length}${op.value>now?" (لم يحن)":""}`); drawMonth(); drawMembers(); };
@@ -1466,7 +1504,12 @@ async fund(){
     <label for="fd-i">البند</label><input id="fd-i" placeholder="مثال: رسوم شهر يناير، مستلزمات نشاط">
     <label for="fd-r">رقم الإيصال أو ملاحظة</label><input id="fd-r">
     <button class="btn block" id="fd-save">حفظ الحركة</button></div>
-  <div class="card"><h3>الحركات</h3>${rows.length?`<div class="tbl-wrap"><table><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th></tr>${rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.item)}<div class="muted">${esc(r.ref||"")}</div></td><td style="color:${r.type==="in"?"var(--ok)":"var(--bad)"};font-weight:700;white-space:nowrap"><span dir="ltr">${r.type==="in"?"+":"−"}${r.amount}</span></td></tr>`).join("")}</table></div>`:'<p class="muted">لا حركات بعد.</p>'}</div>`;
+  <div class="card"><h3>الحركات</h3>${rows.length?`<div class="tbl-wrap"><table><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th></tr>${rows.map((r,i)=>`<tr class="clk" data-fr="${i}" title="اضغط للتعديل أو الحذف"><td>${esc(r.date)}</td><td>${esc(r.item)}<div class="muted">${esc(r.ref||"")}${r.source?" · تلقائي":""}</div></td><td style="color:${r.type==="in"?"var(--ok)":"var(--bad)"};font-weight:700;white-space:nowrap"><span dir="ltr">${r.type==="in"?"+":"−"}${r.amount}</span> ✎</td></tr>`).join("")}</table></div><p class="muted" style="margin:8px 0 0;font-size:13px">اضغط على أي حركة لتعديلها أو حذفها.</p>`:'<p class="muted">لا حركات بعد.</p>'}</div>`;
+  $("#main").querySelectorAll("[data-fr]").forEach(tr=>tr.onclick=()=>{ const r=rows[+tr.dataset.fr];
+    if(r.source) return editSheet({title:r.item,note:"هاي الحركة انضافت تلقائياً من رسوم الأعضاء. عدّلها أو احذفها من صفحة «رسوم الأعضاء» عشان يضل السجلين متطابقين.",fields:[],onSave:()=>{ go("lead/fees"); }});
+    editSheet({title:"تعديل حركة",fields:[{k:"type",label:"النوع",type:"select",value:r.type,options:[["in","وارد"],["out","صادر"]]},{k:"amount",label:"المبلغ",type:"number",value:r.amount},{k:"date",label:"التاريخ",type:"date",value:r.date},{k:"item",label:"البند",value:r.item},{k:"ref",label:"رقم الإيصال أو ملاحظة",value:r.ref||""}],
+      onSave:async v=>{ if(!(v.amount>0)||!v.item){ toast("أدخل المبلغ والبند"); return false; } await updateDoc(doc(db,"fund",r.id),{...v,editedBy:S.profile.name||"",editedAt:serverTimestamp()}); audit("تعديل حركة صندوق",`${r.item} → ${v.amount}`); toast("تم التعديل"); LEAD.fund(); },
+      onDelete:async()=>{ await deleteDoc(doc(db,"fund",r.id)); audit("حذف حركة صندوق",`${r.item} ${r.amount}`); toast("تم الحذف"); LEAD.fund(); }}); });
   let type="in"; $("#fd-type").querySelectorAll("button").forEach(b=>b.onclick=()=>{type=b.dataset.t;$("#fd-type").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
   $("#fd-save").onclick=async()=>{
     const amount=+$("#fd-a").value, item=$("#fd-i").value.trim(); if(!(amount>0)||!item) return toast("أدخل المبلغ والبند");
@@ -1523,7 +1566,7 @@ async announce(){
   <label>صور (اختياري، حتى 3 صور)</label><label class="filebtn" for="an-i">${ICONS.img}<span>إضافة صور</span></label><input id="an-i" type="file" accept="image/*" multiple class="hidden"><div id="an-prev" class="prev"></div>
   <label for="an-g">موجّه إلى</label><select id="an-g"><option value="all">العشيرة كلها</option>${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select>
   <button class="btn block" id="an-save">نشر الإعلان</button></div>
-  <div class="card list"><h3>الإعلانات المنشورة</h3>${s.docs.map(d=>`<div class="it"><div class="grow"><b>${esc(d.data().title)}</b><div class="muted">${esc(d.data().date)}</div></div><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`).join("")||'<p class="muted">لا شيء بعد.</p>'}</div>`;
+  <div class="card list"><h3>الإعلانات المنشورة</h3>${s.docs.map(d=>`<div class="it"><div class="grow"><b>${esc(d.data().title)}</b><div class="muted">${esc(d.data().date)}</div></div><button class="edbtn" data-aed="${d.id}" aria-label="تعديل">✎</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`).join("")||'<p class="muted">لا شيء بعد.</p>'}</div>`;
   let imgs=[];
   $("#an-i").onchange=async e=>{const files=[...e.target.files].slice(0,3);
     if(e.target.files.length>3) toast("الحد 3 صور؛ أخذنا أول 3");
@@ -1533,7 +1576,10 @@ async announce(){
     $("#an-save").disabled=true;
     await addDoc(collection(db,"announcements"),{title:t,body:b,images:imgs,target:$("#an-g").value,date:today(),by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
     audit("إعلان",t); toast("تم النشر"); LEAD.announce();};
-  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف الإعلان؟","حذف")){await deleteDoc(doc(db,"announcements",b.dataset.del));LEAD.announce();}});
+  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف الإعلان؟","حذف")){await deleteDoc(doc(db,"announcements",b.dataset.del));audit("حذف إعلان",b.dataset.del);LEAD.announce();}});
+  $("#main").querySelectorAll("[data-aed]").forEach(b=>b.onclick=()=>{ const d=s.docs.find(x=>x.id===b.dataset.aed), a=d.data();
+    editSheet({title:"تعديل الإعلان",fields:[{k:"title",label:"العنوان",value:a.title},{k:"body",label:"النص",type:"textarea",value:a.body},{k:"target",label:"موجّه إلى",type:"select",value:a.target,options:[["all","العشيرة كلها"],...S.settings.rahts]}],
+      onSave:async v=>{ if(!v.title||!v.body){ toast("أكمل العنوان والنص"); return false; } await updateDoc(d.ref,v); audit("تعديل إعلان",v.title); toast("تم التعديل"); LEAD.announce(); }}); });
 },
 
 // ---------- الخطة ----------
@@ -1543,11 +1589,14 @@ async plan(){
   <div class="card"><h3>إضافة للخطة</h3><div class="row wrap"><div><label for="pl-d" style="margin-top:0">التاريخ</label><input id="pl-d" type="date"></div><div><label for="pl-y">النوع</label><select id="pl-y"><option>لقاء</option><option>نشاط</option><option>تطوع</option><option>دورة تأهيلية</option><option>مؤتمر</option></select></div></div>
   <label for="pl-t">العنوان</label><input id="pl-t"><label for="pl-a">المحاور</label><textarea id="pl-a"></textarea><label for="pl-c">التكليف</label><input id="pl-c">
   <button class="btn block" id="pl-save">إضافة للخطة</button></div>
-  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${esc(p.date)} · ${esc(p.type)}${p.assignment?" · التكليف: "+esc(p.assignment):""}</div></div><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||'<p class="muted">الخطة فارغة.</p>'}</div>`;
+  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${esc(p.date)} · ${esc(p.type)}${p.assignment?" · التكليف: "+esc(p.assignment):""}</div></div><button class="edbtn" data-ped="${d.id}" aria-label="تعديل">✎</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||'<p class="muted">الخطة فارغة.</p>'}</div>`;
   $("#pl-save").onclick=async()=>{const t=$("#pl-t").value.trim(),d=$("#pl-d").value; if(!t||!d) return toast("أدخل التاريخ والعنوان");
     await addDoc(collection(db,"plan"),{date:d,type:$("#pl-y").value,title:t,axes:$("#pl-a").value,assignment:$("#pl-c").value,by:S.user.uid});
     audit("خطة",t); LEAD.plan();};
-  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف من الخطة؟","حذف")){await deleteDoc(doc(db,"plan",b.dataset.del));LEAD.plan();}});
+  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("حذف من الخطة؟","حذف")){await deleteDoc(doc(db,"plan",b.dataset.del));audit("حذف من الخطة",b.dataset.del);LEAD.plan();}});
+  $("#main").querySelectorAll("[data-ped]").forEach(b=>b.onclick=()=>{ const d=s.docs.find(x=>x.id===b.dataset.ped), p=d.data();
+    editSheet({title:"تعديل بند الخطة",fields:[{k:"date",label:"التاريخ",type:"date",value:p.date},{k:"type",label:"النوع",type:"select",value:p.type,options:["لقاء","نشاط","تطوع","دورة تأهيلية","مؤتمر"]},{k:"title",label:"العنوان",value:p.title},{k:"axes",label:"المحاور",type:"textarea",value:p.axes||""},{k:"assignment",label:"التكليف",value:p.assignment||""}],
+      onSave:async v=>{ if(!v.title||!v.date){ toast("أدخل التاريخ والعنوان"); return false; } await updateDoc(d.ref,v); audit("تعديل الخطة",v.title); toast("تم التعديل"); LEAD.plan(); }}); });
 },
 
 // ---------- المتابعة ----------
@@ -1650,7 +1699,7 @@ async settings(){
   <label class="chk"><input type="checkbox" id="se-fp" ${st.fundPublic?"checked":""}> الأعضاء يرون رصيد صندوق العشيرة</label></div>
   <div class="card"><h3>الرهوط</h3>${st.rahts.map((r,i)=>`<input data-rh="${i}" value="${esc(r)}" style="margin-bottom:6px">`).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>
-    <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${[...new Set([...allYears(),activeYear()+1])].map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
+    <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
     <p class="muted" style="margin:6px 0 8px;font-size:13px">مأخوذة من خطة العشيرة. المؤتمر يُسجَّل بشهر 12، والتوقف ما بينحسب.</p>
     ${MONTHS.map((m,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${["لقاء","نشاط","مؤتمر","توقف"].map(t=>`<option ${typesFor(S.tyear)[i]===t?"selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
   <div class="card"><h3>صور الإعلانات</h3><label for="se-im" style="margin-top:0">تُحذف الصور تلقائياً بعد (يوم)</label><input id="se-im" type="number" min="0" value="${st.imageDays??90}">
@@ -1777,6 +1826,22 @@ function bindCharts(){
     $("#ch-cap").innerHTML = p.stop ? `${MONTHS[i]}: شهر توقف` : p.v==null ? `${MONTHS[i]}: لم يُسجَّل حضور` : `${MONTHS[i]}: <b>${pct(p.v)}</b> <span class="muted">(${p.n} عضو)</span>`; };
   box.querySelectorAll(".c").forEach(c=>{ c.onclick=()=>show(c); c.onmouseenter=()=>show(c); c.onkeydown=e=>{ if(e.key==="Enter") show(c); }; });
 }
+// نافذة تعديل/حذف عامة لأي تسجيل
+function editSheet({title,fields,onSave,onDelete,note,delLabel="حذف"}){
+  const w=document.createElement("div"); w.className="mdl center";
+  const inp=f=>f.type==="select"?`<select id="ed-${f.k}">${f.options.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(f.value)===String(v)?"selected":""}>${esc(l)}</option>`}).join("")}</select>`
+    : f.type==="textarea"?`<textarea id="ed-${f.k}">${esc(f.value??"")}</textarea>`
+    : `<input id="ed-${f.k}" type="${f.type||"text"}" ${f.type==="number"?'step="0.5" min="0"':""} value="${esc(f.value??"")}">`;
+  w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3>${note?`<p class="muted" style="margin:-4px 0 8px;font-size:14px;font-weight:400">${note}</p>`:""}
+    ${fields.map((f,i)=>`<label for="ed-${f.k}" ${i?"":'style="margin-top:0"'}>${esc(f.label)}</label>${inp(f)}`).join("")}
+    <div class="row" style="margin-top:14px">${onDelete?`<button class="btn danger" data-a="del">${delLabel}</button>`:`<button class="btn ghost" data-a="x">إلغاء</button>`}${onSave?`<button class="btn" data-a="ok">${fields.length?"حفظ":"فتح رسوم الأعضاء"}</button>`:""}</div>
+    ${onDelete?'<button class="btn block ghost" data-a="x" style="margin-top:8px">إلغاء</button>':""}</div>`;
+  w.onclick=async e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(e.target===w||a==="x") return w.remove();
+    if(a==="del"){ if(!await ask("حذف هذا التسجيل نهائياً؟","حذف")) return; try{ await onDelete(); w.remove(); }catch(err){ toast("تعذّر الحذف: "+err.message); } }
+    if(a==="ok"){ const v=Object.fromEntries(fields.map(f=>[f.k, f.type==="number"? +$("#ed-"+f.k).value : $("#ed-"+f.k).value.trim()]));
+      try{ if(await onSave(v)!==false) w.remove(); }catch(err){ toast("تعذّر الحفظ: "+err.message); } } };
+  document.body.append(w);
+}
 // رسالة المطالبة المالية: قالب ثابت، وصيغته وتوقيعه حسب صفة المرسل
 const waPhone=p=>{ let d=String(p||"").replace(/\D/g,""); if(d.startsWith("00")) d=d.slice(2); if(d.startsWith("962")) return d.length===12?d:""; if(d.startsWith("0")) d=d.slice(1); return d.length===9&&d.startsWith("7")?"962"+d:""; };
 function claimText(m, mo, as){
@@ -1814,7 +1879,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219232816";
+const BUILD="20261219233939";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
