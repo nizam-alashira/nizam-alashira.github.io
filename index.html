@@ -286,7 +286,8 @@ nav.tabs button{position:relative}
 .wa svg{width:17px;height:17px;fill:currentColor}
 .prevmsg{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px;font-size:14px;font-weight:400;text-align:start;margin:0 0 14px;max-height:46vh;overflow:auto;direction:rtl}
 /* الرسوم شهراً بشهر */
-.mstrip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:6px}
+.myr{display:flex;align-items:center;gap:6px;margin-top:6px}.myr>span{font-size:11px;font-weight:700;color:var(--mut);width:30px;flex:none}
+.mstrip{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
 .mstrip i{display:flex;align-items:center;justify-content:center;height:24px;border-radius:6px;font-style:normal;font-size:11px;font-weight:700;background:var(--track);color:var(--mut)}
 .mstrip i.p{background:var(--okb);color:var(--ok)}
 .mstrip i.l{background:var(--badb);color:var(--bad)}
@@ -423,7 +424,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261219231024";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219231703";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -465,7 +466,7 @@ const ROLES = {
   follower:{t:"رائد رهط",d:"متابعة أفراد رهطه"}
 };
 const DEFAULT_SETTINGS = {
-  year: 2027, monthlyFee: 1,
+  year: 2027, monthlyFee: 1, feeStart: "2026-12",
   monthTypes: ["لقاء","نشاط","لقاء","لقاء","نشاط","توقف","لقاء","لقاء","لقاء","نشاط","لقاء","مؤتمر"],
   rahts: ["رهط 1","رهط 2","رهط 3","رهط 4","رهط 5"],
   thresholds: { excellent:1, committed:0.8, follow:0.6, warn:0.5 },
@@ -546,18 +547,25 @@ function computeStats(records, member){
 }
 function feeDue(member){ return member && INACTIVE.has(member.status) ? 0 : S.settings.monthlyFee*12; }
 // الرسوم شهراً بشهر: لكل عضو دفعة لكل شهر (المعرّف: السنة-الشهر-الرقم)
-const feeKey=(num,m)=>`${S.settings.year}-${String(m).padStart(2,"0")}-${num}`;
+const feeKey=(num,ym)=>`${ym}-${num}`;
+const ymNow=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
+const ymLabel=ym=>`${MONTHS[+ym.slice(5)-1]} ${ym.slice(0,4)}`;
+// أشهر الرسوم: من شهر بداية الحسبة (افتراضياً ديسمبر 2026) حتى نهاية سنة العشيرة
+function feeMonths(){ const end=`${S.settings.year}-12`; let st=S.settings.feeStart||"2026-12"; if(st>end) st=`${S.settings.year}-01`;
+  const out=[]; let [y,m]=st.split("-").map(Number); while(`${y}-${String(m).padStart(2,"0")}`<=end){ out.push(`${y}-${String(m).padStart(2,"0")}`); if(++m>12){ m=1; y++; } } return out; }
+const paymentYm=p=>p.ym || (p.month ? `${p.year||S.settings.year}-${String(p.month).padStart(2,"0")}` : "");
 function paidMonths(pays){
-  const set=new Set(), fee=+S.settings.monthlyFee||0; let credit=0;
-  (pays||[]).forEach(p=>{ if(p.year && p.year!==S.settings.year) return; if(p.month) set.add(+p.month); else credit+=(+p.amount||0); });
+  const set=new Set(), fee=+S.settings.monthlyFee||0, fm=feeMonths(); let credit=0;
+  (pays||[]).forEach(p=>{ const ym=paymentYm(p); if(ym){ if(fm.includes(ym)) set.add(ym); } else credit+=(+p.amount||0); });
   const legacy=new Set();   // دفعات قديمة بمبلغ إجمالي: تُغطّي الأشهر بالترتيب
-  for(let m=1;m<=12&&fee>0&&credit>=fee-1e-9;m++) if(!set.has(m)){ set.add(m); legacy.add(m); credit-=fee; }
+  for(const ym of fm){ if(!(fee>0&&credit>=fee-1e-9)) break; if(!set.has(ym)){ set.add(ym); legacy.add(ym); credit-=fee; } }
   set.legacy=legacy; return set;
 }
-// عدد الأشهر المستحقة حتى اليوم في سنة العشيرة
-function monthsDueNow(){ const y=new Date().getFullYear(), yr=+S.settings.year; return y<yr?0:y>yr?12:new Date().getMonth()+1; }
-function monthStrip(pm, big){ const now=monthsDueNow(), cur=new Date().getFullYear()===+S.settings.year?new Date().getMonth()+1:0;
-  return `<div class="mstrip ${big?"big":""}" role="img" aria-label="الأشهر المدفوعة: ${[...pm].sort((a,b)=>a-b).map(m=>MONTHS[m-1]).join("، ")||"لا شيء"}">${MONTHS.map((n,i)=>`<i class="${pm.has(i+1)?"p":i<now?"l":""} ${i+1===cur?"cur":""}" title="${n}">${i+1}</i>`).join("")}</div>`; }
+// الأشهر المستحقة حتى اليوم
+const dueMonths=()=>feeMonths().filter(ym=>ym<=ymNow());
+const lateOf=pm=>dueMonths().filter(ym=>!pm.has(ym));
+function monthStrip(pm, big){ const now=ymNow(), fm=feeMonths(); const years=[...new Set(fm.map(x=>x.slice(0,4)))];
+  return `<div role="img" aria-label="الأشهر المدفوعة: ${fm.filter(x=>pm.has(x)).map(ymLabel).join("، ")||"لا شيء"}">${years.map(y=>`<div class="myr"><span>${y}</span><div class="mstrip ${big?"big":""}">${fm.filter(x=>x.startsWith(y)).map(ym=>`<i class="${pm.has(ym)?"p":ym<=now?"l":""} ${ym===now?"cur":""}" title="${ymLabel(ym)}" style="grid-column:${+ym.slice(5)}">${+ym.slice(5)}</i>`).join("")}</div></div>`).join("")}</div>`; }
 const monthLegend=()=>'<div class="mlg"><span><i style="background:var(--okb)"></i>مدفوع</span><span><i style="background:var(--badb)"></i>متأخر</span><span><i style="background:var(--track)"></i>لم يحن بعد</span></div>';
 const pct = v => v==null ? "—" : Math.round(v*100)+"%";
 
@@ -867,7 +875,7 @@ async function viewHome(){
   const num=S.profile.memberNumber, m=S.member||{};
   const [recs,pays,plan,notes]=await Promise.all([myRecords(num),myPayments(num),nextPlan(),myNotes(num)]);
   const st=computeStats(recs,m); const pm=paidMonths(pays); const fee=+S.settings.monthlyFee||0; const due=feeDue(m);
-  const paid=due?pm.size*fee:0; const late=due?[...Array(monthsDueNow())].filter((_,i)=>!pm.has(i+1)).length:0;
+  const late=due?lateOf(pm).length:0;
   $("#main").innerHTML=`
   <div class="idcard">
     <p class="nm">${esc(m.name||S.profile.name)}</p>
@@ -893,7 +901,7 @@ async function viewHome(){
     ${st.alerts.length? st.alerts.map(a=>`<div class="alert">⚠ ${a}</div>`).join("") : '<p class="muted">لا تنبيهات عليك. استمر 👏</p>'}
     ${due?`<div class="kpis" style="margin-top:8px">
       <div class="kpi"><div class="v">${late}</div><div class="l">أشهر متأخرة (${fmtMoney(late*fee)})</div></div>
-      <div class="kpi"><div class="v">${pm.size} / 12</div><div class="l">أشهر مدفوعة</div></div>
+      <div class="kpi"><div class="v">${pm.size} / ${feeMonths().length}</div><div class="l">أشهر مدفوعة</div></div>
     </div>
     <p style="margin:12px 0 0;font-weight:600">رسومي الشهرية <span class="muted">(${fmtMoney(fee)} للشهر)</span></p>${monthStrip(pm)}${monthLegend()}`:""}
   </div>
@@ -1038,8 +1046,8 @@ async function viewRecord(){
   <div class="card"><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
   ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(types[i]==="توقف"?"توقف":"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
   </table></div></div>
-  <div class="card"><h3>رسومي الشهرية ${S.settings.year}</h3>${monthStrip(paidMonths(pays),true)}${monthLegend()}
-    ${pays.length?`<div class="tbl-wrap" style="margin-top:12px"><table><tr><th>الشهر</th><th>المبلغ</th><th>تاريخ الدفع</th></tr>${pays.filter(p=>!p.year||p.year===S.settings.year).sort((a,b)=>(a.month||0)-(b.month||0)||(a.date||"").localeCompare(b.date||"")).map(p=>`<tr><td>${p.month?MONTHS[p.month-1]:esc(p.note||"دفعة")}</td><td>${fmtMoney(p.amount)}</td><td dir="ltr" style="text-align:end">${esc(p.date||"")}</td></tr>`).join("")}</table></div>`:'<p class="muted" style="margin-top:10px">لا دفعات مسجلة.</p>'}</div>`;
+  <div class="card"><h3>رسومي الشهرية</h3>${monthStrip(paidMonths(pays),true)}${monthLegend()}
+    ${pays.length?`<div class="tbl-wrap" style="margin-top:12px"><table><tr><th>الشهر</th><th>المبلغ</th><th>تاريخ الدفع</th></tr>${pays.sort((a,b)=>paymentYm(a).localeCompare(paymentYm(b))||(a.date||"").localeCompare(b.date||"")).map(p=>`<tr><td>${paymentYm(p)?ymLabel(paymentYm(p)):esc(p.note||"دفعة")}</td><td>${fmtMoney(p.amount)}</td><td dir="ltr" style="text-align:end">${esc(p.date||"")}</td></tr>`).join("")}</table></div>`:'<p class="muted" style="margin-top:10px">لا دفعات مسجلة.</p>'}</div>`;
 }
 
 // ================= الإعلانات =================
@@ -1260,23 +1268,23 @@ async attendance(){
 async fees(sel){
   const [all,ps]=await Promise.all([allMembers(),getDocs(collection(db,"payments"))]);
   const members=all.filter(m=>feeDue(m)>0); const nums=new Set(members.map(m=>m.num));
-  const pays=ps.docs.map(d=>({id:d.id,...d.data()})).filter(p=>nums.has(p.num)&&(!p.year||p.year===S.settings.year));
+  const pays=ps.docs.map(d=>({id:d.id,...d.data()})).filter(p=>nums.has(p.num));
   const byNum={}; pays.forEach(p=>(byNum[p.num]=byNum[p.num]||[]).push(p));
-  const fee=+S.settings.monthlyFee||0, now=monthsDueNow(), fin=has("finance");
+  const fee=+S.settings.monthlyFee||0, fm=feeMonths(), now=ymNow(), fin=has("finance");
   const rows=members.map(m=>({...m,pm:paidMonths(byNum[m.num])}));
   const senders=[fin&&"finance", has("senior")&&"senior", (S.profile.roles||[]).includes("follower")&&S.profile.followRaht&&"follower"].filter(Boolean);
   const SNAME={finance:"قائد المالية",senior:"الرائد الأكبر",follower:"رائد "+(S.profile.followRaht||"الرهط")};
   const collected=rows.reduce((a,r)=>a+r.pm.size*fee,0);
-  const lateAmt=rows.reduce((a,r)=>a+[...Array(now)].filter((_,i)=>!r.pm.has(i+1)).length,0)*fee;
-  let mo=sel||Math.max(1,now);
+  const lateAmt=rows.reduce((a,r)=>a+lateOf(r.pm).length,0)*fee;
+  let mo=sel||(fm.includes(now)?now:fm[0]);
   const cnt=m=>rows.filter(r=>r.pm.has(m)).length;
-  $("#main").innerHTML=`${backBtn()}<h2 class="sec">رسوم الأعضاء ${S.settings.year}</h2>
-  <p class="muted" style="margin:-6px 0 12px">الاشتراك الشهري ${fmtMoney(fee)}. كل شهر يُدفع ويُطالَب فيه لحاله.</p>
+  $("#main").innerHTML=`${backBtn()}<h2 class="sec">رسوم الأعضاء</h2>
+  <p class="muted" style="margin:-6px 0 12px">الاشتراك الشهري ${fmtMoney(fee)}، والحسبة من ${ymLabel(fm[0])}. كل شهر يُدفع ويُطالَب فيه لحاله.</p>
   <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${fmtMoney(collected)}</div><div class="l">المحصّل</div></div>
   <div class="kpi"><div class="v">${fmtMoney(lateAmt)}</div><div class="l">متأخر حتى الآن</div></div></div>
   <div class="card"><h3>شهر بشهر</h3>
     <label for="f-mo" style="margin-top:0">الشهر</label>
-    <select id="f-mo">${MONTHS.map((n,i)=>`<option value="${i+1}" ${i+1===mo?"selected":""}>${n} – دفع ${cnt(i+1)} من ${rows.length}${i+1>now?" (لم يحن)":""}</option>`).join("")}</select>
+    <select id="f-mo">${fm.map(ym=>`<option value="${ym}" ${ym===mo?"selected":""}>${ymLabel(ym)} – دفع ${cnt(ym)} من ${rows.length}${ym>now?" (لم يحن)":""}</option>`).join("")}</select>
     ${senders.length>1?`<label for="f-as">أرسل المطالبة بصفتي</label><select id="f-as">${senders.map(k=>`<option value="${k}">${esc(SNAME[k])}</option>`).join("")}</select>`:""}
     <div class="bar" style="margin-top:12px"><i id="f-bar"></i></div><p class="muted" id="f-sum" style="margin:6px 0 4px"></p>
     <div class="hbars" id="f-rb" style="margin:4px 0 10px"></div><div id="f-list"></div></div>
@@ -1285,7 +1293,7 @@ async fees(sel){
   const drawMonth=()=>{
     const paid=rows.filter(r=>r.pm.has(mo)), un=rows.filter(r=>!r.pm.has(mo));
     $("#f-bar").style.width=(rows.length?paid.length/rows.length*100:0)+"%";
-    $("#f-sum").textContent=`${MONTHS[mo-1]}: دفع ${paid.length} من ${rows.length} · غير مدفوع ${fmtMoney(un.length*fee)}`;
+    $("#f-sum").textContent=`${ymLabel(mo)}: دفع ${paid.length} من ${rows.length} · غير مدفوع ${fmtMoney(un.length*fee)}`;
     $("#f-rb").innerHTML=Object.entries(groupByRaht(rows)).filter(([,l])=>l.length).map(([r,l])=>{const v=l.filter(x=>x.pm.has(mo)).length/l.length;return `<div class="r"><span>${esc(r)}</span><div class="t"><i style="width:${v*100}%"></i></div><b>${pct(v)}</b></div>`}).join("");
     $("#f-list").innerHTML=Object.entries(groupByRaht([...un,...paid])).filter(([,l])=>l.length).map(([r,l])=>`<div class="rh-title">${esc(r)}</div>${l.map(x=>{const p=x.pm.has(mo),lg=x.pm.legacy?.has(mo);
       return `<div class="fr"><div class="grow" style="min-width:0"><b>${esc(x.name)}</b><div class="muted"><span dir="ltr">#${x.num}</span> · <span class="fstate ${p?"p":"u"}">${p?"دفع ✓":"لم يدفع"}</span></div></div>
@@ -1293,44 +1301,54 @@ async fees(sel){
       ${fin?(p?(lg?'<span class="muted" style="font-size:12px">دفعة سابقة</span>':`<button class="fbtn" data-unpay="${x.num}">إلغاء</button>`):`<button class="fbtn go" data-pay="${x.num}">دفع</button>`):""}</div>`}).join("")}`).join("")||'<p class="muted">لا أعضاء.</p>';
     bindMonth();
   };
-  const drawMembers=()=>{ $("#f-mem").innerHTML=rows.map(r=>{const late=[...Array(now)].filter((_,i)=>!r.pm.has(i+1)).length;
-    return `<${fin?"button":"div"} class="fmem" ${fin?`data-mem="${r.num}"`:""}><div class="between"><b>${esc(r.name)} <span class="muted" dir="ltr">#${r.num}</span></b><span class="fstate ${late?"u":"p"}">${late?`متأخر ${late} ${late===1?"شهر":"أشهر"}`:"ملتزم ✓"}</span></div>${monthStrip(r.pm)}</${fin?"button":"div"}>`}).join(""); bindMembers(); };
-  const save=async(r,m,on)=>{ const ref=doc(db,"payments",feeKey(r.num,m));
-    if(on){ await setDoc(ref,{num:r.num,month:m,year:S.settings.year,amount:fee,date:today(),by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); r.pm.add(m); }
-    else { const b=writeBatch(db); (byNum[r.num]||[]).filter(p=>+p.month===m).forEach(p=>b.delete(doc(db,"payments",p.id))); b.delete(ref); await b.commit(); r.pm.delete(m); byNum[r.num]=(byNum[r.num]||[]).filter(p=>+p.month!==m); }
-    if(on) (byNum[r.num]=byNum[r.num]||[]).push({id:feeKey(r.num,m),num:r.num,month:m,amount:fee});
+  const drawMembers=()=>{ $("#f-mem").innerHTML=rows.map(r=>{const late=lateOf(r.pm).length;
+    return `<${fin?"button":"div"} class="fmem" ${fin?`data-mem="${r.num}"`:""}><div class="between"><b>${esc(r.name)} <span class="muted" dir="ltr">#${r.num}</span></b><span class="fstate ${late?"u":"p"}">${late?(late===1?"متأخر شهر":late===2?"متأخر شهرين":`متأخر ${late} أشهر`):"ملتزم ✓"}</span></div>${monthStrip(r.pm)}</${fin?"button":"div"}>`}).join(""); bindMembers(); };
+  // كل دفعة شهرية تُسجَّل معها حركة «وارد» في صندوق العشيرة (fund/fee-<معرّف الدفعة>)، وتُحذف معها عند الإلغاء
+  const save=async(r,ms,on)=>{ const b=writeBatch(db), d=today();
+    ms.forEach(ym=>{ const id=feeKey(r.num,ym);
+      if(on){ b.set(doc(db,"payments",id),{num:r.num,ym,amount:fee,date:d,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
+        b.set(doc(db,"fund","fee-"+id),{type:"in",amount:fee,item:`رسوم شهر ${ymLabel(ym)} – ${r.name}`,date:d,ref:`#${r.num}`,source:"fees",num:r.num,name:r.name,ym,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); }
+      else { const ids=new Set([id,...(byNum[r.num]||[]).filter(p=>paymentYm(p)===ym).map(p=>p.id)]);
+        ids.forEach(x=>{ b.delete(doc(db,"payments",x)); b.delete(doc(db,"fund","fee-"+x)); }); } });
+    await b.commit();
+    ms.forEach(ym=>{ if(on){ r.pm.add(ym); (byNum[r.num]=byNum[r.num]||[]).push({id:feeKey(r.num,ym),num:r.num,ym,amount:fee}); }
+      else { r.pm.delete(ym); byNum[r.num]=(byNum[r.num]||[]).filter(p=>paymentYm(p)!==ym); } });
   };
   const bindMonth=()=>{
     $("#f-list").querySelectorAll("[data-pay]").forEach(b=>b.onclick=async()=>{ const r=rows.find(x=>x.num===b.dataset.pay); b.disabled=true;
-      try{ await save(r,mo,true); audit("دفعة شهرية",`${r.num} ${MONTHS[mo-1]} ${fee}`); toast(`سُجّل دفع ${MONTHS[mo-1]} لـ ${r.name.split(" ")[0]}`); refresh(); }catch(e){ b.disabled=false; toast("تعذّر الحفظ: "+e.message); } });
+      try{ await save(r,[mo],true); audit("دفعة شهرية",`${r.num} ${ymLabel(mo)} ${fee}`); toast(`سُجّل دفع ${ymLabel(mo)} لـ ${r.name.split(" ")[0]}، وأُضيف للصندوق`); refresh(); }catch(e){ b.disabled=false; toast("تعذّر الحفظ: "+e.message); } });
     $("#f-list").querySelectorAll("[data-unpay]").forEach(b=>b.onclick=async()=>{ const r=rows.find(x=>x.num===b.dataset.unpay);
-      if(!await ask(`إلغاء دفعة ${MONTHS[mo-1]} لـ ${r.name}؟`,"إلغاء الدفعة")) return;
-      try{ await save(r,mo,false); audit("إلغاء دفعة",`${r.num} ${MONTHS[mo-1]}`); toast("أُلغيت الدفعة"); refresh(); }catch(e){ toast("تعذّر الإلغاء: "+e.message); } });
+      if(!await ask(`إلغاء دفعة ${ymLabel(mo)} لـ ${r.name}؟`,"إلغاء الدفعة")) return;
+      try{ await save(r,[mo],false); audit("إلغاء دفعة",`${r.num} ${ymLabel(mo)}`); toast("أُلغيت الدفعة وحُذفت من الصندوق"); refresh(); }catch(e){ toast("تعذّر الإلغاء: "+e.message); } });
     $("#f-list").querySelectorAll("[data-claim]").forEach(b=>b.onclick=()=>{ const r=rows.find(x=>x.num===b.dataset.claim); const as=$("#f-as")?.value||senders[0];
       const text=claimText(r,mo,as); const url=`https://wa.me/${waPhone(r.phone)}?text=${encodeURIComponent(text)}`;
       const w=document.createElement("div"); w.className="mdl center";
       w.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="معاينة المطالبة"><h3>مطالبة ${esc(r.name)}</h3><div class="prevmsg" data-notr>${esc(text)}</div>
         <div class="row"><button class="btn ghost" data-a="0">إلغاء</button><a class="btn" data-a="1" href="${url}" target="_blank" rel="noopener">${ICONS.wa.replace('<svg','<svg style="fill:currentColor"')} إرسال</a></div></div>`;
-      w.onclick=e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="1"){ audit("مطالبة مالية",`${r.num} ${MONTHS[mo-1]} (${SNAME[as]})`); setTimeout(()=>w.remove(),300); return; } if(a==="0"||e.target===w) w.remove(); };
+      w.onclick=e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="1"){ audit("مطالبة مالية",`${r.num} ${ymLabel(mo)} (${SNAME[as]})`); setTimeout(()=>w.remove(),300); return; } if(a==="0"||e.target===w) w.remove(); };
       document.body.append(w); });
   };
   const bindMembers=()=>{ if(!fin) return; $("#f-mem").querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>{
     const r=rows.find(x=>x.num===b.dataset.mem); const w=document.createElement("div"); w.className="mdl center";
     w.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="أشهر ${esc(r.name)}"><h3>${esc(r.name)}</h3><p class="muted" style="margin:-4px 0 10px;font-size:14px;font-weight:400">علّم الأشهر المدفوعة (${fmtMoney(fee)} لكل شهر)</p>
-      <div class="mpick">${MONTHS.map((n,i)=>{const m=i+1,on=r.pm.has(m),lg=r.pm.legacy?.has(m);return `<label class="${on?"on":""} ${lg?"lock":""}"><input type="checkbox" data-m="${m}" ${on?"checked":""} ${lg?"disabled":""}>${n}</label>`}).join("")}</div>
+      <button class="btn block soft" data-a="year" style="margin:0 0 10px">كل الأشهر (${fm.length} = ${fmtMoney(fee*fm.length)})</button>
+      <div class="mpick">${fm.map(ym=>{const on=r.pm.has(ym),lg=r.pm.legacy?.has(ym);return `<label class="${on?"on":""} ${lg?"lock":""}"><input type="checkbox" data-m="${ym}" ${on?"checked":""} ${lg?"disabled":""}>${MONTHS[+ym.slice(5)-1]}${ym.slice(0,4)!==String(S.settings.year)?" "+ym.slice(2,4):""}</label>`}).join("")}</div>
       ${r.pm.legacy?.size?'<p class="muted" style="margin:-6px 0 10px;font-size:13px;font-weight:400">الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.</p>':""}
       <p class="muted" id="mp-sum" style="margin:0 0 10px;font-size:14px;font-weight:400"></p><div class="row"><button class="btn ghost" data-a="0">إلغاء</button><button class="btn" data-a="1">حفظ</button></div></div>`;
-    const diff=()=>{ const ch=[...w.querySelectorAll("[data-m]:not(:disabled)")]; const add=ch.filter(c=>c.checked&&!r.pm.has(+c.dataset.m)).map(c=>+c.dataset.m), rem=ch.filter(c=>!c.checked&&r.pm.has(+c.dataset.m)).map(c=>+c.dataset.m); return {add,rem}; };
-    w.addEventListener("change",e=>{ const l=e.target.closest("label"); l?.classList.toggle("on",e.target.checked); const {add,rem}=diff();
+    const diff=()=>{ const ch=[...w.querySelectorAll("[data-m]:not(:disabled)")]; const add=ch.filter(c=>c.checked&&!r.pm.has(c.dataset.m)).map(c=>c.dataset.m), rem=ch.filter(c=>!c.checked&&r.pm.has(c.dataset.m)).map(c=>c.dataset.m); return {add,rem}; };
+    const c0=w.querySelector("[data-m]");
+    w.addEventListener("change",e=>{ const l=e.target.closest("label"); if(e.isTrusted) l?.classList.toggle("on",e.target.checked); const {add,rem}=diff();
       $("#mp-sum").textContent=(add.length?`دفع ${add.length} ${add.length===1?"شهر":"أشهر"} = ${fmtMoney(add.length*fee)}`:"")+(add.length&&rem.length?" · ":"")+(rem.length?`إلغاء ${rem.length}`:""); });
-    w.onclick=async e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="0"||e.target===w) return w.remove(); if(a!=="1") return;
+    w.onclick=async e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="0"||e.target===w) return w.remove();
+      if(a==="year"){ w.querySelectorAll("[data-m]:not(:disabled)").forEach(c=>{ c.checked=true; c.closest("label").classList.add("on"); }); c0.dispatchEvent(new Event("change",{bubbles:true})); return; }
+      if(a!=="1") return;
       const {add,rem}=diff(); if(!add.length&&!rem.length) return w.remove();
-      if(rem.length && !await ask(`إلغاء دفعات: ${rem.map(m=>MONTHS[m-1]).join("، ")}؟`,"تأكيد")) return;
-      try{ for(const m of add) await save(r,m,true); for(const m of rem) await save(r,m,false);
-        audit("دفعات شهرية",`${r.num} +${add.join(",")} -${rem.join(",")}`); toast("تم الحفظ"); w.remove(); refresh(); }catch(err){ toast("تعذّر الحفظ: "+err.message); } };
+      if(rem.length && !await ask(`إلغاء دفعات: ${rem.map(ymLabel).join("، ")}؟`,"تأكيد")) return;
+      try{ if(add.length) await save(r,add,true); if(rem.length) await save(r,rem,false);
+        audit("دفعات شهرية",`${r.num} +${add.join(",")} -${rem.join(",")}`); toast("تم الحفظ، والصندوق محدّث"); w.remove(); refresh(); }catch(err){ toast("تعذّر الحفظ: "+err.message); } };
     document.body.append(w); }); };
-  const refresh=()=>{ const o=$("#f-mo"); [...o.options].forEach((op,i)=>op.textContent=`${MONTHS[i]} – دفع ${cnt(i+1)} من ${rows.length}${i+1>now?" (لم يحن)":""}`); drawMonth(); drawMembers(); };
-  $("#f-mo").onchange=()=>{ mo=+$("#f-mo").value; drawMonth(); };
+  const refresh=()=>{ [...$("#f-mo").options].forEach(op=>op.textContent=`${ymLabel(op.value)} – دفع ${cnt(op.value)} من ${rows.length}${op.value>now?" (لم يحن)":""}`); drawMonth(); drawMembers(); };
+  $("#f-mo").onchange=()=>{ mo=$("#f-mo").value; drawMonth(); };
   drawMonth(); drawMembers();
 },
 
@@ -1376,10 +1394,20 @@ async meetings(){
 // ---------- الصندوق ----------
 async fund(){
   const s=await getDocs(query(collection(db,"fund"),orderBy("date","desc")));
-  const rows=s.docs.map(d=>({id:d.id,...d.data()}));
-  const bal=rows.reduce((a,r)=>a+(r.type==="in"?1:-1)*(+r.amount||0),0);
+  const raw=s.docs.map(d=>({id:d.id,...d.data()}));
+  const bal=raw.reduce((a,r)=>a+(r.type==="in"?1:-1)*(+r.amount||0),0);
+  const feesIn=raw.filter(r=>r.source==="fees").reduce((a,r)=>a+(+r.amount||0),0);
+  // رسوم العضو الواحد في نفس اليوم تظهر بسطر واحد
+  const rows=[]; const grp={};
+  raw.forEach(r=>{ if(r.source!=="fees"){ rows.push(r); return; } const k=r.num+"|"+r.date;
+    if(!grp[k]){ grp[k]={...r,months:[],amount:0}; rows.push(grp[k]); } grp[k].months.push(r.ym||paymentYm(r)); grp[k].amount+=(+r.amount||0); });
+  const nextYm=ym=>{ let [y,m]=ym.split("-").map(Number); if(++m>12){ m=1; y++; } return `${y}-${String(m).padStart(2,"0")}`; };
+  const span=ms=>{ ms=[...new Set(ms)].filter(Boolean).sort();
+    const out=[]; let i=0; while(i<ms.length){ let j=i; while(j+1<ms.length&&ms[j+1]===nextYm(ms[j])) j++; out.push(j>i+1?`${ymLabel(ms[i])} – ${ymLabel(ms[j])}`:ms.slice(i,j+1).map(ymLabel).join("، ")); i=j+1; } return out.join("، "); };
+  rows.forEach(r=>{ if(r.months){ r.item=`رسوم ${r.name||""}: ${span(r.months)}`; r.ref=`#${r.num} · ${r.months.length} ${r.months.length===1?"شهر":"أشهر"}`; } });
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">صندوق العشيرة</h2>
-  <div class="idcard" style="margin-bottom:14px"><div class="rh">الرصيد الحالي</div><div class="num" style="direction:rtl">${fmtMoney(bal)}</div></div>
+  <div class="idcard" style="margin-bottom:14px"><div class="rh">الرصيد الحالي</div><div class="num" style="direction:rtl">${fmtMoney(bal)}</div><div class="hint">منها رسوم أعضاء: ${fmtMoney(feesIn)}</div></div>
+  <p class="muted" style="margin:-4px 0 12px">رسوم الأعضاء تنضاف هون تلقائياً أول ما تتسجل بصفحة «رسوم الأعضاء».</p>
   <div class="card"><h3>حركة جديدة</h3>
     <div class="seg two" id="fd-type"><button data-t="in" class="on">وارد</button><button data-t="out">صادر</button></div>
     <div class="row wrap"><div><label for="fd-a">المبلغ</label><input id="fd-a" type="number" step="0.5" min="0"></div><div><label for="fd-d">التاريخ</label><input id="fd-d" type="date" value="${today()}"></div></div>
@@ -1560,6 +1588,7 @@ async settings(){
   const st=S.settings;
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">الإعدادات</h2>
   <div class="card"><div class="row wrap"><div><label for="se-y">السنة</label><input id="se-y" type="number" value="${st.year}"></div><div><label for="se-f">الرسوم الشهرية</label><input id="se-f" type="number" step="0.5" value="${st.monthlyFee}"></div></div>
+  <label for="se-fs">بداية حسبة الرسوم</label><input id="se-fs" type="month" value="${esc(st.feeStart||"2026-12")}">
   <div class="row wrap"><div><label for="se-s">وقت البداية الافتراضي</label><input id="se-s" type="time" value="${st.defaultStart}"></div>
   <div><label for="se-e">وقت النهاية الافتراضي</label><input id="se-e" type="time" value="${st.defaultEnd||"19:00"}"></div>
   <div><label for="se-g">مهلة التأخير (دقائق)</label><input id="se-g" type="number" min="0" max="60" value="${st.grace??10}"></div></div>
@@ -1573,7 +1602,7 @@ async settings(){
   <button class="btn block" id="se-save">حفظ الإعدادات</button>`;
   $("#se-addr").onclick=()=>{st.rahts=[...document.querySelectorAll("[data-rh]")].map(i=>i.value);st.rahts.push("رهط جديد");LEAD.settings();};
   $("#se-save").onclick=async()=>{
-    const ns={year:+$("#se-y").value,monthlyFee:+$("#se-f").value,defaultStart:$("#se-s").value,defaultEnd:$("#se-e").value,grace:Math.max(0,+$("#se-g").value||0),fundPublic:$("#se-fp").checked,
+    const ns={year:+$("#se-y").value,monthlyFee:+$("#se-f").value,feeStart:$("#se-fs").value||"2026-12",defaultStart:$("#se-s").value,defaultEnd:$("#se-e").value,grace:Math.max(0,+$("#se-g").value||0),fundPublic:$("#se-fp").checked,
       rahts:[...document.querySelectorAll("[data-rh]")].map(i=>i.value.trim()).filter(Boolean),
       monthTypes:[...document.querySelectorAll("[data-mt]")].map(s=>s.value),
       thresholds:Object.fromEntries([...document.querySelectorAll("[data-th]")].map(i=>[i.dataset.th,+i.value])),
@@ -1691,7 +1720,7 @@ const waPhone=p=>{ let d=String(p||"").replace(/\D/g,""); if(d.startsWith("00"))
 function claimText(m, mo, as){
   const first=(m.name||"").split(" ")[0]; const me=myName();
   const amt=v=>`${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
-  const head=`السلام عليكم ${first}،\nتحية كشفية طيبة 🌿\n\n*مطالبة مالية – رسوم شهر ${MONTHS[mo-1]} ${S.settings.year}*\nقيمة الاشتراك الشهري: *${amt(S.settings.monthlyFee)}*\n\n`;
+  const head=`السلام عليكم ${first}،\nتحية كشفية طيبة 🌿\n\n*مطالبة مالية – رسوم شهر ${ymLabel(mo)}*\nقيمة الاشتراك الشهري: *${amt(S.settings.monthlyFee)}*\n\n`;
   const tail={
     finance:`نرجو التكرم بتسديدها لقائد المالية في أقرب لقاء.\nشاكرين التزامك.\n\nمع التحية،\n${me}\nقائد المالية – عشيرة الجوالة\nمجموعة الوفاق الكشفية`,
     senior:`نتمنى تسديدها لقائد المالية بأقرب فرصة، فالتزامك بيفرق مع العشيرة كلها.\n\nأخوك،\n${me}\nالرائد الأكبر – عشيرة الجوالة`,
@@ -1721,7 +1750,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261219231024";
+const BUILD="20261219231703";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
