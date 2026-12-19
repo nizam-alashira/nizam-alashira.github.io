@@ -176,10 +176,22 @@ const EN = {
   "إذا نسي العضو كلمة السر: أعد تعيين حسابه، ثم يفعّله من جديد ببياناته ويختار كلمة سر جديدة.": "If a member forgot their password: reset the account, then they re-activate it with their details and a new password.",
   "إعادة تعيين كلمة السر": "Reset password", "إعادة التعيين": "Reset", "تمت إعادة التعيين. بلّغ العضو يفعّل حسابه من جديد": "Reset done. Tell the member to re-activate their account",
   "هذا حساب قيادي؛ إعادة تعيينه من مدير النظام": "This is a leadership account; the system admin resets it",
+  "شهر بشهر": "Month by month", "حالة كل عضو": "Each member", "دفع": "Paid", "لم يدفع": "Not paid", "دفع ✓": "Paid ✓", "إلغاء": "Cancel",
+  "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
+  "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
+  "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
+  "إلغاء الدفعة": "Cancel payment", "الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.": "Faded months are covered by an older lump-sum payment.", "تأكيد": "Confirm"
 };
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^الاشتراك الشهري (.+)\. كل شهر يُدفع ويُطالَب فيه لحاله\.$/, m => `Monthly fee ${m[1]}. Each month is paid and requested on its own.`],
+  [/^رسومي الشهرية ?(\d*)$/, m => `My monthly fees ${m[1]}`.trim()],
+  [/^أشهر متأخرة \((.+)\)$/, m => `Overdue months (${m[1]})`],
+  [/^متأخر (\d+) (شهر|أشهر)$/, m => `${m[1]} month${m[1]==="1"?"":"s"} overdue`],
+  [/^(\S+) – دفع (\d+) من (\d+)( \(لم يحن\))?$/, m => `${MONTHS[m[1]]||m[1]} – ${m[2]} of ${m[3]} paid${m[4]?" (not due)":""}`],
+  [/^(\S+): دفع (\d+) من (\d+) · غير مدفوع (.+)$/, m => `${MONTHS[m[1]]||m[1]}: ${m[2]} of ${m[3]} paid · unpaid ${m[4]}`],
+  [/^علّم الأشهر المدفوعة \((.+) لكل شهر\)$/, m => `Tick the paid months (${m[1]} each)`],
   [/^كيف كان لقاء (.+)؟$/, m => `How was the meeting on ${m[1]}?`],
   [/^مطالبة (?!الأعضاء)(.+)$/, m => `Fee request · ${m[1]}`],
   [/^أعلن: (.+)$/, m => `Said: ${EN[m[1]] || m[1]}`],
