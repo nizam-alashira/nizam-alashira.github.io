@@ -237,6 +237,7 @@ nav.tabs button{position:relative}
 .sk{display:flex;flex-direction:column;gap:12px}.sk i{display:block;height:110px;border-radius:18px;background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s linear infinite}.sk i.s{height:60px}
 @keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.sk i,#main.stale::before{animation:none}}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}a.btn svg{width:20px;height:20px;flex:none}
 .edbtn{border:0;background:var(--card);color:var(--mut);width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font-size:16px}
 .edbtn:hover{color:var(--ink)}
 tr.clk{cursor:pointer}
@@ -435,7 +436,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220000450";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220000529";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1917,7 +1918,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220000450";
+const BUILD="20261220000529";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
