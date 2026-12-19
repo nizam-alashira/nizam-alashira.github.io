@@ -36,6 +36,8 @@ service cloud.firestore {
     match /settings/{id} {
       allow read: if hasUser();
       allow write: if role('admin');
+      // قائد التدريب بيغيّر نوع الشهر بس (إلغاء أو تحويل لقاء لنشاط)
+      allow update: if role('training') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['monthTypesByYear']);
     }
 
     // عدّاد أرقام العضوية

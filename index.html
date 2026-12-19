@@ -328,6 +328,7 @@ tr.clk{cursor:pointer}
 .rk-1{background:#E6F0FB;color:#1D5FA8}.rk-2{background:#FDF0DD;color:#9A5B00}.rk-3{background:#FCE8E9;color:#B4141E}.rk-x{background:transparent;color:var(--mut);border:1px dashed var(--line)}
 :root[data-m=dark] .rk-1{background:#15293F;color:#7DB3F0}:root[data-m=dark] .rk-2{background:#3A2A10;color:#F2B45A}:root[data-m=dark] .rk-3{background:#3A1316;color:#FF8088}
 .vbars .c.cf i{background:repeating-linear-gradient(135deg,var(--red) 0 4px,transparent 4px 7px);opacity:.6}
+.mtgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mtc{display:flex;flex-direction:column;gap:4px;margin:0;font-size:13px;font-weight:700}.mtc select{padding:8px 10px;min-height:40px;font-size:14px}
 .mstrip i.w{background:var(--warnb);color:var(--warn)}.mstrip i.e{background:var(--line);color:var(--ink)}
 .mstrip i.cur{outline:2px solid var(--red2);outline-offset:1px}
 .mstrip.big i{height:30px;font-size:12px}
@@ -472,7 +473,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220010948";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220011338";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -549,6 +550,8 @@ const PLAN_TYPES = {
   2027: ["لقاء","نشاط","لقاء","لقاء","نشاط","توقف","لقاء","لقاء","لقاء","نشاط","لقاء","مؤتمر"],
   2028: ["لقاء","لقاء","نشاط","لقاء","نشاط","توقف","لقاء","لقاء","لقاء","نشاط","لقاء","مؤتمر"]
 };
+const MTYPES=["لقاء","نشاط","مؤتمر","توقف","ملغى"];
+const OFF = t => t==="توقف" || t==="ملغى";
 const typesFor = y => S.settings.monthTypesByYear?.[y] || PLAN_TYPES[y] || S.settings.monthTypes;
 const MT = () => typesFor(viewYear());
 const viewYear = () => S.year || activeYear();
@@ -614,7 +617,7 @@ function computeStats(records, member){
   let reg=0, ok=0, mReg=0, mOk=0, aReg=0, aOk=0, conf=null;
   for(let m=1;m<=12;m++){
     const st=records[m]; const ty=types[m-1];
-    if(!st || ty==="توقف") continue;
+    if(!st || OFF(ty)) continue;
     if(ty==="مؤتمر"){ conf=st; continue; }
     c[st]=(c[st]||0)+1; reg++; if(COUNTS.has(st)) ok++;
     if(ty==="لقاء"){ mReg++; if(COUNTS.has(st)) mOk++; }
@@ -627,7 +630,7 @@ function computeStats(records, member){
   if(c["مغادرة مبكرة"]>=A.early) alerts.push("مغادرة متكررة");
   if(conf==="غائب") alerts.push("غياب عن المؤتمر بدون عذر");
   const inactive = member && INACTIVE.has(member.status);
-  return { c, reg, rate, rating: rating(rate), meet: mReg? mOk/mReg : null, act: aReg? aOk/aReg : null, conf,
+  return { c, reg, ok, mReg, mOk, aReg, aOk, rate, rating: rating(rate), meet: mReg? mOk/mReg : null, act: aReg? aOk/aReg : null, conf,
            alerts: inactive? [] : alerts, inactive };
 }
 function feeDue(member){ return member && INACTIVE.has(member.status) ? 0 : S.settings.monthlyFee*12; }
@@ -1018,10 +1021,12 @@ async function viewHome(){
   <div class="card" style="margin-top:14px">
     <h3>التزامي ${viewYear()}</h3>
     ${st.rate==null?'<p class="muted" style="margin:0 0 8px">ما في لقاءات مسجّلة لهاي السنة بعد. النسبة بتطلع بعد أول لقاء بيتسجّل فيه حضورك.</p>':`<div class="between"><div class="big">${pct(st.rate)}</div><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span></div>
-    <div class="bar"><i style="width:${(st.rate||0)*100}%"></i></div>`}
+    <div class="bar"><i style="width:${(st.rate||0)*100}%"></i></div>
+    <p class="muted" style="margin:8px 0 0">حضرت <b>${st.ok}</b> من أصل <b>${st.reg}</b> ${st.reg===1?"لقاء ونشاط":"لقاءات وأنشطة"} انسجّلت</p>`}
+    ${st.conf?`<p style="margin:10px 0 0">المؤتمر: <b class="st-${st.conf.split(" ")[0]}">${st.conf}</b></p>`:""}
     <div class="kpis">
-      <div class="kpi"><div class="v">${pct(st.meet)}</div><div class="l">التزام اللقاءات</div></div>
-      <div class="kpi"><div class="v">${pct(st.act)}</div><div class="l">المشاركة في الأنشطة</div></div>
+      <div class="kpi"><div class="v">${st.mReg?`${st.mOk} من ${st.mReg}`:"—"}</div><div class="l">حضور اللقاءات</div></div>
+      <div class="kpi"><div class="v">${st.aReg?`${st.aOk} من ${st.aReg}`:"—"}</div><div class="l">المشاركة في الأنشطة</div></div>
       <div class="kpi"><div class="v">${st.c["غائب"]}</div><div class="l">غياب</div></div>
       <div class="kpi"><div class="v">${st.c["متأخر"]}</div><div class="l">تأخير</div></div>
     </div>
@@ -1187,7 +1192,7 @@ async function viewRecord(){
   const types=MT();
   $("#main").innerHTML=`<h2 class="sec">سجلي الشهري ${viewYear()}</h2>
   <div class="card"><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
-  ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(types[i]==="توقف"?"توقف":"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
+  ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(OFF(types[i])?types[i]:"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
   </table></div></div>
   <div class="card"><h3>رسومي الشهرية</h3>${(()=>{const pm=paidMonths(pays);return monthStrip(pm,true,[...new Set(feeMonthsAll().map(x=>x.slice(0,4)))])+(joinDue(S.member)?`<p style="margin:10px 0 0">رسوم الانتساب: <b class="fstate ${pm.join?"p":"u"}">${pm.join?"مدفوعة":"غير مدفوعة"}</b></p>`:"");})()}${monthLegend()}
     ${pays.length?`<div class="tbl-wrap" style="margin-top:12px"><table><tr><th>الشهر</th><th>المبلغ</th><th>تاريخ الدفع</th></tr>${pays.sort((a,b)=>paymentYm(a).localeCompare(paymentYm(b))||(a.date||"").localeCompare(b.date||"")).map(p=>`<tr><td>${p.type==="join"?"رسوم الانتساب":paymentYm(p)?ymLabel(paymentYm(p)):esc(p.note||"دفعة")}</td><td>${fmtMoney(p.amount)}</td><td dir="ltr" style="text-align:end">${esc(p.date||"")}</td></tr>`).join("")}</table></div>`:'<p class="muted" style="margin-top:10px">لا دفعات مسجلة.</p>'}</div>`;
@@ -1372,7 +1377,7 @@ async attendance(){
   // manual=true: من الأزرار؛ يُسجَّل وقت الحضور (أو المغادرة) تلقائياً إن كان اللقاء اليوم
   const setStatus=async(num,status,manual=false,time=null,leave=null)=>{
     const mm=+$("#at-m").value;
-    if(MT()[mm-1]==="توقف") return toast("شهر توقف: لا يُسجّل فيه حضور");
+    if(OFF(MT()[mm-1])) return toast(`شهر ${MT()[mm-1]}: لا يُسجّل فيه حضور`);
     const prev=recs[num]||{}; const live=$("#at-d").value===today();
     const rec={status,by:S.user.uid,at:serverTimestamp()};
     if(time) rec.time=time;
@@ -1387,7 +1392,7 @@ async attendance(){
   };
   $("#at-save").onclick=async()=>{ if(await saveSession()){ audit("موعد لقاء",`${monthKey(+$("#at-m").value)} ${$("#at-d").value} ${$("#at-t").value}`); toast("تم حفظ الموعد، وصار ظاهراً للأعضاء"); } };
   $("#at-close").onclick=async()=>{
-    const mm=+$("#at-m").value; if(MT()[mm-1]==="توقف") return toast("شهر توقف: لا يُسجّل فيه حضور");
+    const mm=+$("#at-m").value; if(OFF(MT()[mm-1])) return toast(`شهر ${MT()[mm-1]}: لا يُسجّل فيه حضور`);
     if(!$("#at-d").value || $("#at-d").value>today()) return toast("يُؤكَّد اللقاء يوم انعقاده أو بعده");
     const left=members.filter(x=>!recs[x.num]); if(!left.length) return toast("كل الأعضاء مسجلون");
     const exc=left.filter(x=>rsvp[x.num]?.status==="معتذر").length;
@@ -1591,7 +1596,7 @@ async fees(){
 
 // ---------- اللقاءات: المواعيد والإحصاء والتقييمات ----------
 async meetings(){
-  const can=has("attendance")||has("training");
+  const can=has("attendance")||has("training"), canType=has("training");
   const yr=viewYear();
   const mem=await allMembers().catch(()=>[]); const nameOf=n=>mem.find(x=>x.num===n)?.name||"";
   const data=await Promise.all(Array.from({length:12},(_,i)=>i+1).map(async m=>{
@@ -1603,13 +1608,15 @@ async meetings(){
   const allR=data.flatMap(d=>d.ratings); const avgAll=allR.length?allR.reduce((a,r)=>a+r.stars,0)/allR.length:null;
   $("#main").innerHTML=`<h2 class="sec">اللقاءات ${viewYear()}</h2>${yearPick()}
   ${can?`<div class="card"><h3>تحديد موعد لقاء</h3>
-    <label for="mt-m" style="margin-top:0">الشهر</label><select id="mt-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${MT()[i]==="توقف"?"disabled":""}>${x} – ${MT()[i]}</option>`).join("")}</select>
+    <label for="mt-m" style="margin-top:0">الشهر</label><select id="mt-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${OFF(MT()[i])?"disabled":""}>${x} – ${MT()[i]}</option>`).join("")}</select>
     <label for="mt-d">التاريخ</label><input id="mt-d" type="date">
     <div class="row"><div><label for="mt-s">البداية</label><input id="mt-s" type="time" value="${S.settings.defaultStart}"></div><div><label for="mt-e">النهاية</label><input id="mt-e" type="time" value="${S.settings.defaultEnd||"19:00"}"></div></div>
     <button class="btn block" id="mt-save">حفظ الموعد</button></div>`:""}
   <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${data.filter(d=>d.meta.date).length}</div><div class="l">لقاءات محددة الموعد</div></div>
     <div class="kpi"><div class="v">${avgAll==null?"—":avgAll.toFixed(1)+" / 5"}</div><div class="l">متوسط التقييم (${allR.length})</div></div></div>
-  <div class="card list">${data.filter(d=>MT()[d.m-1]!=="توقف").map(d=>{const c=k=>d.rsvp.filter(r=>r.status===k).length; const av=d.ratings.length?d.ratings.reduce((a,r)=>a+r.stars,0)/d.ratings.length:null;
+  ${canType?`<div class="card"><h3>نوع كل شهر</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">إذا انلغت فعالية شهر أو تحوّل لقاء لنشاط، غيّره من هون. الشهر الملغى ما بينحسب بالالتزام.</p>
+    <div class="mtgrid">${MONTHS.map((x,i)=>`<label class="mtc"><span>${x}</span><select data-mtt="${i}" aria-label="نوع شهر ${x}">${MTYPES.map(t=>`<option ${MT()[i]===t?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}</div></div>`:""}
+  <div class="card list">${data.filter(d=>!OFF(MT()[d.m-1])).map(d=>{const c=k=>d.rsvp.filter(r=>r.status===k).length; const av=d.ratings.length?d.ratings.reduce((a,r)=>a+r.stars,0)/d.ratings.length:null;
     return `<div class="it" style="display:block"><div class="between"><b>${MONTHS[d.m-1]} <span class="muted">· ${MT()[d.m-1]}</span></b><span style="display:flex;align-items:center;gap:6px">${d.meta.date?`<span class="muted" dir="ltr">${esc(d.meta.date)} ${esc(d.meta.start||"")}</span>${can?`<button class="edbtn" data-med="${d.m}" aria-label="تعديل أو حذف موعد ${MONTHS[d.m-1]}">${ICONS.edit}</button>`:""}`:'<span class="muted">بلا موعد</span>'}</span></div>
     ${d.rsvp.length?`<div class="chips"><span class="rvt حاضر">سيحضر ${c("حاضر")}</span><span class="rvt متأخر">سيتأخر ${c("متأخر")}</span><span class="rvt معتذر">معتذر ${c("معتذر")}</span></div>`:""}
     ${av!=null?`<button class="rowbtn" data-rt="${d.m}" style="border:0;padding:8px 0 0;display:flex;align-items:center;gap:8px">${stars(av)}<b style="font-size:14px">${av.toFixed(1)}</b><span class="muted">(${d.ratings.length} تقييم) · عرض التقييمات</span></button><div id="rtd-${d.m}" class="hidden"></div>`:""}</div>`}).join("")}</div>`;
@@ -1631,8 +1638,15 @@ async meetings(){
     box.classList.toggle("hidden"); });
   if(!can) return;
   const fill=()=>{ const d=data[+$("#mt-m").value-1].meta; $("#mt-d").value=d.date||today(); $("#mt-s").value=d.start||S.settings.defaultStart; $("#mt-e").value=d.end||S.settings.defaultEnd||"19:00"; };
-  if(viewYear()===activeYear() && MT()[new Date().getMonth()]!=="توقف") $("#mt-m").value=new Date().getMonth()+1; fill();
+  if(viewYear()===activeYear() && !OFF(MT()[new Date().getMonth()])) $("#mt-m").value=new Date().getMonth()+1; fill();
   $("#mt-m").onchange=fill;
+  $("#main").querySelectorAll("[data-mtt]").forEach(sel=>sel.onchange=async()=>{
+    const i=+sel.dataset.mtt, y=viewYear(), old=MT()[i], nt=sel.value, d=data.find(x=>x.m===i+1);
+    if(OFF(nt) && d?.meta?.date && !await ask(`${MONTHS[i]} فيه لقاء محدد بتاريخ ${d.meta.date}. إذا صار «${nt}» ما رح ينحسب بالالتزام (السجلات بتضل محفوظة). أكمل؟`,`تحويله لـ ${nt}`)){ sel.value=old; return; }
+    const arr=[...typesFor(y)]; arr[i]=nt;
+    try{ const mt={...(S.settings.monthTypesByYear||{}),[y]:arr}; await setDoc(doc(db,"settings","main"),{monthTypesByYear:mt},{merge:true});
+      S.settings.monthTypesByYear=mt; toast(`${MONTHS[i]} صار: ${nt}`); LEAD.meetings(); }
+    catch(e){ sel.value=old; toast("تعذّر الحفظ: "+e.message); } });
   $("#mt-save").onclick=async()=>{ const mm=+$("#mt-m").value,d=$("#mt-d").value,st=$("#mt-s").value,en=$("#mt-e").value;
     if(!d||!st||!en) return toast("حدّد التاريخ ووقت البداية والنهاية");
     if(en<=st) return toast("وقت النهاية يجب أن يكون بعد البداية");
@@ -1873,7 +1887,7 @@ async settings(){
     <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
     <button class="btn sm soft" data-addyear style="margin-top:8px">+ سنة جديدة</button>
     <p class="muted" style="margin:6px 0 8px;font-size:13px">مأخوذة من خطة العشيرة. المؤتمر يُسجَّل بشهر 12، والتوقف ما بينحسب.</p>
-    ${MONTHS.map((m,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${["لقاء","نشاط","مؤتمر","توقف"].map(t=>`<option ${typesFor(S.tyear)[i]===t?"selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
+    ${MONTHS.map((m,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${MTYPES.map(t=>`<option ${typesFor(S.tyear)[i]===t?"selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
   <div class="card"><h3>صور الإعلانات</h3><label for="se-im" style="margin-top:0">تُحذف الصور تلقائياً بعد (يوم)</label><input id="se-im" type="number" min="0" value="${st.imageDays??90}">
     <p class="muted" style="margin:6px 0 0;font-size:13px">عشان ما تتعبّى مساحة قاعدة البيانات. نص الإعلان بيضل، والصور بس بتنشال. 0 = لا تحذف.</p></div>
   <div class="card"><h3>حدود التقييم والتنبيهات</h3>
@@ -1980,8 +1994,9 @@ async function memberProfile(m, list=[]){
       ${m.phone?`<div class="row" style="margin-top:12px"><a class="btn ghost" href="tel:${esc(m.phone)}">اتصال</a>${wa?`<a class="btn wasend" href="https://wa.me/${wa}" target="_blank" rel="noopener">${ICONS.wa}واتساب</a>`:""}</div>`:""}</div>
     <div class="card"><h3>الالتزام ${viewYear()}</h3>
       ${st.rate==null?'<p class="muted" style="margin:0">ما في لقاءات مسجّلة لهاي السنة بعد.</p>':`<div class="between"><div class="big">${pct(st.rate)}</div><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span></div><div class="bar"><i style="width:${st.rate*100}%"></i></div>
+      <p class="muted" style="margin:8px 0 0">حضر <b>${st.ok}</b> من أصل <b>${st.reg}</b></p>
       <div class="kpis"><div class="kpi"><div class="v">${st.c["حاضر"]}</div><div class="l">حضور</div></div><div class="kpi"><div class="v">${st.c["متأخر"]}</div><div class="l">تأخير</div></div><div class="kpi"><div class="v">${st.c["غائب"]}</div><div class="l">غياب</div></div><div class="kpi"><div class="v">${st.c["مغادرة مبكرة"]}</div><div class="l">مغادرة مبكرة</div></div></div>`}
-      <div class="mstrip big" style="margin-top:12px">${MONTHS.map((n,i)=>{const r=recs[i+1]; return `<i class="${cls(r)}" title="${n}: ${r||types[i]}" style="${types[i]==="توقف"?"opacity:.35":""}">${i+1}</i>`}).join("")}</div>
+      <div class="mstrip big" style="margin-top:12px">${MONTHS.map((n,i)=>{const r=recs[i+1]; return `<i class="${cls(r)}" title="${n}: ${r||types[i]}" style="${OFF(types[i])?"opacity:.35":""}">${i+1}</i>`}).join("")}</div>
       <div class="mlg"><span><i style="background:var(--okb)"></i>حاضر</span><span><i style="background:var(--warnb)"></i>متأخر أو غادر</span><span><i style="background:var(--badb)"></i>غائب</span><span><i style="background:var(--line)"></i>بعذر</span></div>
       ${st.alerts.length?st.alerts.map(a=>`<div class="alert" style="margin-top:10px"><span class="ii">${ICONS.warn}</span>${a}</div>`).join(""):""}</div>
     ${pm?`<div class="card"><div class="between"><h3 style="margin:0">الرسوم</h3>${late.length||jd?`<span class="badge no">عليه ${fmtMoney(late.length*fee+(jd?jf:0))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
@@ -2024,16 +2039,16 @@ async function resetAccount(m){
 function chartsHTML(active, recsByMonth){
   const types=MT(); const nums=new Set(active.map(m=>m.num));
   // نفس قاعدة نسبة كل عضو: أشهر التوقف برا، والمؤتمر بيتابَع لحاله وما بيدخل بالنسب
-  const per=recsByMonth.map((mr,i)=>{ if(types[i]==="توقف") return {v:null,n:0,stop:true};
+  const per=recsByMonth.map((mr,i)=>{ if(OFF(types[i])) return {v:null,n:0,stop:true};
     const l=Object.entries(mr).filter(([n])=>nums.has(n)).map(([,r])=>r.status); return {v:l.length?l.filter(s=>COUNTS.has(s)).length/l.length:null,n:l.length,conf:types[i]==="مؤتمر"}; });
   const confI=types.indexOf("مؤتمر"), cst={}; STATUSES.forEach(k=>cst[k]=0);
   if(confI>=0) Object.entries(recsByMonth[confI]).forEach(([n,r])=>{ if(nums.has(n)&&cst[r.status]!=null) cst[r.status]++; });
   const ctot=Object.values(cst).reduce((a,b)=>a+b,0), cmiss=[...nums].filter(n=>confI>=0&&!recsByMonth[confI][n]).length;
   CH.months=per;
-  const st={}; STATUSES.forEach(k=>st[k]=0); recsByMonth.forEach((mr,i)=>{ if(types[i]==="توقف"||types[i]==="مؤتمر") return; Object.entries(mr).forEach(([n,r])=>{ if(nums.has(n)&&st[r.status]!=null) st[r.status]++; }); });
+  const st={}; STATUSES.forEach(k=>st[k]=0); recsByMonth.forEach((mr,i)=>{ if(OFF(types[i])||types[i]==="مؤتمر") return; Object.entries(mr).forEach(([n,r])=>{ if(nums.has(n)&&st[r.status]!=null) st[r.status]++; }); });
   const tot=Object.values(st).reduce((a,b)=>a+b,0);
   const COL={"حاضر":"var(--ok)","متأخر":"#E0A100","مغادرة مبكرة":"#E8730C","غائب بعذر":"#9AA0A6","غائب":"var(--bad)"};
-  const rahtRates=Object.entries(groupByRaht(active)).filter(([r,l])=>l.length&&r!==LEAD_GROUP).map(([r,l])=>{ let ok=0,all=0; l.forEach(m=>recsByMonth.forEach((mr,i)=>{ const x=mr[m.num]; if(x&&types[i]!=="توقف"&&types[i]!=="مؤتمر"){ all++; if(COUNTS.has(x.status)) ok++; } })); return [r,all?ok/all:null]; });
+  const rahtRates=Object.entries(groupByRaht(active)).filter(([r,l])=>l.length&&r!==LEAD_GROUP).map(([r,l])=>{ let ok=0,all=0; l.forEach(m=>recsByMonth.forEach((mr,i)=>{ const x=mr[m.num]; if(x&&!OFF(types[i])&&types[i]!=="مؤتمر"){ all++; if(COUNTS.has(x.status)) ok++; } })); return [r,all?ok/all:null]; });
   const confCard = ctot ? `<div class="card"><h3>المؤتمر</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">يتابَع لحاله وما بيدخل بنسب الالتزام، والغياب عنه بدون عذر بيطلع تنبيه.</p>
     <div class="kpis"><div class="kpi"><div class="v">${cst["حاضر"]+cst["متأخر"]+cst["مغادرة مبكرة"]}</div><div class="l">حضروا</div></div><div class="kpi"><div class="v">${cst["غائب"]}</div><div class="l">غابوا بدون عذر</div></div><div class="kpi"><div class="v">${cst["غائب بعذر"]}</div><div class="l">بعذر</div></div><div class="kpi"><div class="v">${cmiss}</div><div class="l">مش مسجّلين</div></div></div></div>` : "";
   if(!tot) return confCard + '<div class="card"><h3>الرسوم البيانية</h3><p class="muted" style="margin:0">نسب الالتزام بتطلع بعد تسجيل أول لقاء أو نشاط (غير المؤتمر).</p></div>';
@@ -2048,7 +2063,7 @@ const CH={months:[]};
 function bindCharts(){
   const box=$("#ch-m"); if(!box) return;
   const show=c=>{ const i=+c.dataset.i, p=CH.months[i]; box.querySelectorAll(".c").forEach(x=>x.classList.toggle("sel",x===c));
-    $("#ch-cap").innerHTML = p.stop ? `${MONTHS[i]}: شهر توقف` : p.conf ? `${MONTHS[i]}: مؤتمر${p.v==null?"":` <b>${pct(p.v)}</b>`} <span class="muted">(ما بيدخل بالنسبة)</span>` : p.v==null ? `${MONTHS[i]}: لم يُسجَّل حضور` : `${MONTHS[i]}: <b>${pct(p.v)}</b> <span class="muted">(${p.n} عضو)</span>`; };
+    $("#ch-cap").innerHTML = p.stop ? `${MONTHS[i]}: ${MT()[i]}` : p.conf ? `${MONTHS[i]}: مؤتمر${p.v==null?"":` <b>${pct(p.v)}</b>`} <span class="muted">(ما بيدخل بالنسبة)</span>` : p.v==null ? `${MONTHS[i]}: لم يُسجَّل حضور` : `${MONTHS[i]}: <b>${pct(p.v)}</b> <span class="muted">(${p.n} عضو)</span>`; };
   box.querySelectorAll(".c").forEach(c=>{ c.onclick=()=>show(c); c.onmouseenter=()=>show(c); c.onkeydown=e=>{ if(e.key==="Enter") show(c); }; });
 }
 // نافذة تعديل/حذف عامة لأي تسجيل
@@ -2104,7 +2119,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220010948";
+const BUILD="20261220011338";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
