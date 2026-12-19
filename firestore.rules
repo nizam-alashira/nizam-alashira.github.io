@@ -162,6 +162,16 @@ service cloud.firestore {
       allow read: if hasUser();
       allow write: if role('media');
     }
+    // التكاليف: لكل الأعضاء، وقائد التدريب بيحدد مين أتمّها
+    match /tasks/{id} {
+      allow read: if hasUser();
+      allow write: if role('training');
+      match /status/{num} {
+        allow get: if hasUser() && (myNum() == num || anyRole());
+        allow list: if anyRole();
+        allow write: if role('training');
+      }
+    }
     match /plan/{id} {
       allow read: if hasUser();
       allow write: if role('training');

@@ -180,7 +180,13 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "ملغى": "Cancelled", "نوع كل شهر": "Type of each month", "إذا انلغت فعالية شهر أو تحوّل لقاء لنشاط، غيّره من هون. الشهر الملغى ما بينحسب بالالتزام.": "If a month's event is cancelled or a meeting becomes an activity, change it here. A cancelled month doesn't count toward commitment.",
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "التكاليف": "Assignments", "محاور كل لقاء وتكاليفه ومين أتمّها": "Each meeting's topics, assignments and who completed them", "تكاليفي": "My assignments", "أتممته": "Completed", "ما أتممتها": "not completed", "ما أتممته": "Not completed", "بانتظار التقييم": "Awaiting review",
+  "راجع قائد التدريب والتطوير": "See the training & development leader", "تكليف جديد": "New assignment", "اللقاء": "Meeting", "المحور": "Topic", "التكليف": "Assignment", "تفاصيل (اختياري)": "Details (optional)", "تفاصيل": "Details",
+  "إضافة التكليف لكل الأعضاء": "Add assignment for all members", "اللقاء الواحد فيه محور أو محورين، وكل محور فيه تكليف أو أكثر. اكتب نفس اسم المحور لتكليف ثاني بنفس المحور.": "A meeting has one or two topics, each with one or more assignments. Use the same topic name to add another assignment to it.",
+  "ما في تكاليف لهاي السنة بعد.": "No assignments this year yet.", "اكتب التكليف": "Write the assignment", "انضاف التكليف لكل الأعضاء": "Assignment added for all members", "مين أتمّ التكليف": "Who completed it", "رجوع للتكاليف": "Back to assignments",
+  "تعديل التكليف": "Edit assignment", "أتمّ": "Completed", "لم يتم": "Not completed", "ما تحدّد": "Not set", "انحذف التكليف": "Assignment deleted",
+  "يظهر من": "Shown from", "لغاية": "Until", "التلقائي أسبوع. بعد آخر يوم بيختفي عند الشباب وبينحذف.": "Default is one week. After the last day it disappears for members and is deleted.", "تاريخ النهاية لازم يكون بعد البداية": "End date must be after start",
+  "ظاهر": "Live", "لسا ما بلّش": "Scheduled", "انتهى": "Ended", "لا إعلانات حالياً.": "No announcements right now.", "كلها مقروءة": "All read", "ملغى": "Cancelled", "نوع كل شهر": "Type of each month", "إذا انلغت فعالية شهر أو تحوّل لقاء لنشاط، غيّره من هون. الشهر الملغى ما بينحسب بالالتزام.": "If a month's event is cancelled or a meeting becomes an activity, change it here. A cancelled month doesn't count toward commitment.",
   "حضور اللقاءات": "Meetings attended", "المؤتمر:": "Conference:", "المؤتمر": "Conference", "يتابَع لحاله وما بيدخل بنسب الالتزام، والغياب عنه بدون عذر بيطلع تنبيه.": "Tracked separately, not counted in commitment rates; an unexcused absence raises an alert.", "حضروا": "Attended", "غابوا بدون عذر": "Unexcused absences", "مش مسجّلين": "Not recorded",
   "نسب الالتزام بتطلع بعد تسجيل أول لقاء أو نشاط (غير المؤتمر).": "Commitment rates appear after the first meeting or activity is recorded (other than the conference).", "(ما بيدخل بالنسبة)": "(not counted)", "فرد رهط": "Patrol member", "رائد رهط": "Patrol leader", "رائد أكبر": "Senior leader", "قائد": "Leader", "بلا صفة": "No role set", "الصفة": "Role", "الصفة *": "Role *",
   "حدّد صفة العضو: فرد رهط، رائد رهط، رائد أكبر أو قائد": "Choose the member's role: patrol member, patrol leader, senior leader or leader",
@@ -209,6 +215,10 @@ const EN = {
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^(\d+) غير مقروءة$/, m => `${m[1]} unread`],
+  [/^(\d+) ما أتممتها$/, m => `${m[1]} not completed`],
+  [/^التكاليف (\d{4})$/, m => `Assignments ${m[1]}`],
+  [/^أتمّ (\d+) · لم يتم (\d+) · ما تحدّد (\d+)$/, m => `Completed ${m[1]} · Not ${m[2]} · Not set ${m[3]}`],
   [/^(\d+) من (\d+)$/, m => `${m[1]} of ${m[2]}`],
   [/^حضرت? (\d+) من أصل (\d+)(?: .*)?$/, m => `Attended ${m[1]} of ${m[2]}`],
   [/^(.+) صار: (.+)$/, m => `${m[1]} is now: ${m[2]}`],
