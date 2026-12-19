@@ -197,6 +197,7 @@ td{overflow-wrap:anywhere}
 .mdl{position:fixed;inset:0;z-index:60;background:rgba(28,27,31,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .mdl .box{background:var(--surf);border-radius:18px;padding:20px;width:100%;max-width:420px}
 .mdl .box p{margin:0 0 16px;font-weight:600;font-size:17px;text-align:center}
+.upd{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;box-shadow:0 8px 24px #0004;max-width:520px;margin:0 auto}
 .ann-imgs img{display:block;width:100%;border-radius:12px;margin:8px 0}
 .prev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .prev img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
@@ -300,8 +301,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where,
   orderBy, limit, serverTimestamp, runTransaction, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { FIREBASE_CONFIG } from "./config.js?v=2";
-import { startI18n, setLang, LANG } from "./i18n.js?v=2";
+import { FIREBASE_CONFIG } from "./config.js?v=3";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261219191730";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1220,8 +1221,28 @@ async function createMember(data, fixedNum){
   await batch.commit(); return num;
 }
 
-// تسجيل عامل الخدمة لتثبيت الموقع كتطبيق
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ---------- التحديث التلقائي ----------
+// كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
+const BUILD="20261219191730";
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
+const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
+let shownBar=false;
+async function checkUpdate(onOpen=false){
+  try{
+    const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
+    const v=(await r.json()).build; if(!v||v===BUILD) return;
+    // نعيد التحميل مرة واحدة فقط لكل نسخة، حتى لا يتكرر لو تأخر وصول النسخة الجديدة
+    let tried=""; try{ tried=sessionStorage.getItem("nz_upd")||""; }catch(e){}
+    if(onOpen && !busy() && tried!==v){ try{ sessionStorage.setItem("nz_upd",v); }catch(e){} return location.reload(); }
+    if(shownBar) return; shownBar=true;
+    const bar=document.createElement("div"); bar.className="upd";
+    bar.innerHTML='<span>يتوفر تحديث جديد للموقع</span><button class="btn sm">تحديث</button>';
+    bar.querySelector("button").onclick=()=>location.reload(); document.body.append(bar);
+  }catch(e){}
+}
+checkUpdate(true);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(true); });
+setInterval(()=>checkUpdate(false), 5*60*1000);
 </script>
 </body>
 </html>

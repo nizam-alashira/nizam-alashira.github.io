@@ -32,7 +32,7 @@ const EN = {
   "متابعة طلب الانتساب": "Application status", "عرض حالة الطلب": "Check status",
   "أدخل رقم العضوية وكلمة السر": "Enter your membership no. and password",
   "رقم العضوية أو كلمة السر غير صحيحة. إذا كانت أول مرة، فعّل حسابك أولاً.": "Wrong membership no. or password. If this is your first time, activate your account first.",
-  "أكمل كل الحقول": "Fill in all fields", "أكمل كل الحقول الإجبارية": "Complete all required fields", "أكمل الحقول الإجبارية: الجامعة، التخصص، السنة الدراسية، مكان السكن، المهارة الأساسية": "Complete the required fields: university, major, study year, city, main skill",
+  "أكمل كل الحقول": "Fill in all fields", "يتوفر تحديث جديد للموقع": "A new version is available", "تحديث": "Update", "أكمل كل الحقول الإجبارية": "Complete all required fields", "أكمل الحقول الإجبارية: الجامعة، التخصص، السنة الدراسية، مكان السكن، المهارة الأساسية": "Complete the required fields: university, major, study year, city, main skill",
   "يجب الموافقة على التعهد بصحة المعلومات": "Please confirm the declaration", "أتعهد بصحة المعلومات الواردة في الطلب.": "I confirm the information in this application is accurate.",
   "— اختر —": "— Choose —", "— اختر المهارة —": "— Choose a skill —", "— لا يوجد —": "— None —", "اكتب المهارة": "Type the skill", "أخرى": "Other",
   "تصميم": "Design", "تصوير": "Photography", "مونتاج": "Video editing", "تقديم وإلقاء": "Presenting & public speaking", "كتابة": "Writing", "برمجة": "Programming",
