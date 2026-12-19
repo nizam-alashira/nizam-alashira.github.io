@@ -27,7 +27,7 @@ function importMembers() {
   const col = name => head.indexOf(name);
   const C = {
     num: col('رقم العضوية'), name: col('الاسم'), raht: col('الرهط'), phone: col('رقم الهاتف'),
-    dob: col('تاريخ الميلاد'), uni: col('الجامعة'), major: col('التخصص'), year: col('السنة الدراسية'),
+    dob: col('تاريخ الميلاد'), nid: col('الرقم الوطني'), uni: col('الجامعة'), major: col('التخصص'), year: col('السنة الدراسية'),
     city: col('مكان السكن'), join: col('تاريخ الانتساب'), status: col('حالة العضوية'),
     s1: col('المهارة الأساسية'), s2: col('مهارة إضافية')
   };
@@ -42,17 +42,18 @@ function importMembers() {
     maxNum = Math.max(maxNum, +num);
     const phone = String(r[C.phone] || '').trim();
     const dob = fmtDate(r[C.dob]);
+    const nid = C.nid >= 0 ? String(r[C.nid] || '').replace(/\D/g, '') : '';
     const raht = String(r[C.raht] || '').trim();
     if (raht) rahts.add(raht);
     const member = {
-      name, raht, phone: phone && !phone.startsWith('0') ? '0' + phone : phone, dob,
+      name, raht, nationalId: nid, phone: phone && !phone.startsWith('0') ? '0' + phone : phone, dob,
       university: str(r[C.uni]), major: str(r[C.major]), studyYear: str(r[C.year]), city: str(r[C.city]),
       joinDate: fmtDate(r[C.join]), status: str(r[C.status]) || 'مستمر', skill1: str(r[C.s1]), skill2: str(r[C.s2]),
       importedFrom: 'sheet'
     };
     fsSet('members/' + num, member);
-    if (phone && dob) {
-      const key = sha256(`${num}|${normPhone(phone)}|${dob}`);
+    if (phone && dob && nid) {
+      const key = sha256(`${num}|${normPhone(phone)}|${dob}|${nid}`);
       fsSet('activations/' + key, { number: num, name });
     } else noKey.push(num + ' ' + name);
     count++;
@@ -69,7 +70,7 @@ function importMembers() {
     });
   }
   const msg = `تم نقل ${count} عضواً. آخر رقم عضوية: ${String(maxNum).padStart(4, '0')}.` +
-    (noKey.length ? `\nأعضاء بلا هاتف أو تاريخ ميلاد (لا يستطيعون التفعيل قبل إكمالها):\n${noKey.join('\n')}` : '');
+    (noKey.length ? `\nأعضاء ينقصهم الهاتف أو تاريخ الميلاد أو الرقم الوطني (لا يستطيعون التفعيل قبل إكمالها):\n${noKey.join('\n')}` : '');
   Logger.log(msg);
   try { SpreadsheetApp.getUi().alert(msg); } catch (e) {}
 }
