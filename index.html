@@ -479,7 +479,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220103608";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220103936";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -2142,7 +2142,7 @@ async function memberProfile(m, list=[]){
     <div class="card"><h3>ملاحظات القيادة</h3>
       ${notes.length?`<div class="list">${notes.map(n=>`<div class="it"><div class="grow"><span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date||"")} · ${esc(n.byName||"")}</div></div>${has("admin")||n.by===S.user.uid?`<button class="edbtn" data-pn="${n.id}" aria-label="تعديل الملاحظة">${ICONS.edit}</button>`:""}</div>`).join("")}</div>`:'<p class="muted" style="margin:0">لا ملاحظات.</p>'}
       <label for="pf-nt">ملاحظة جديدة</label><textarea id="pf-nt"></textarea>
-      <div class="row"><select id="pf-nv" aria-label="من يراها؟"><option value="internal">القيادة فقط</option><option value="member">العضو والقيادة</option></select><button class="btn" id="pf-ns">حفظ</button></div></div>`;
+      <div class="row" style="margin-top:14px"><select id="pf-nv" aria-label="من يراها؟"><option value="internal">القيادة فقط</option><option value="member">العضو والقيادة</option></select><button class="btn" id="pf-ns">حفظ</button></div></div>`;
   $("#pf-fees")&&($("#pf-fees").onclick=()=>{ S.feeFilter={show:"all",raht:"",q:m.num}; S.inner=false; go("lead","fees"); });
   $("#pf-edit")&&($("#pf-edit").onclick=()=>memberForm(m,list));
   $("#pf-ns").onclick=async()=>{ const t=$("#pf-nt").value.trim(); if(!t) return toast("اكتب الملاحظة"); $("#pf-ns").disabled=true;
@@ -2254,7 +2254,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220103608";
+const BUILD="20261220103936";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
