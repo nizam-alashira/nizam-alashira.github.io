@@ -482,7 +482,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220193207";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220205539";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -885,7 +885,7 @@ onAuthStateChanged(auth, async user => {
   $("#b-av").textContent=initial(); buildTabs(); render(); hideBoot();
   // تأكيد حالة الحساب «مفعّل» (للحسابات القديمة قبل إضافة الحالة)
   numInfo(S.profile.memberNumber).then(i=>{ if(i?.state!=="active") setDoc(doc(db,"numbers",S.profile.memberNumber),{state:"active",at:serverTimestamp()},{merge:true}).catch(()=>{}); });
-  setTimeout(popAnnouncements, 600);
+  setTimeout(popAnnouncements, 600); setTimeout(updateBadges, 1500);
   setTimeout(cleanOldImages, 4000);
   setTimeout(updateHonor, 6000); setTimeout(()=>{ if(isStaff()) computeRankings(activeYear(),true).catch(()=>{}); }, 9000);
 });
@@ -909,6 +909,7 @@ const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   home: I('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16a3.4 3.4 0 0 1 6.4 0M14 10h4M14 13.5h3"/>'),
   rec:  I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  clan: I('<path d="M12 3l3 5h-6zM12 8v4M5 21l3-6h8l3 6M8 15l4-3 4 3"/>'),
   ann:  I('<path d="M3 11v2a2 2 0 0 0 2 2h2l6 4V5L7 9H5a2 2 0 0 0-2 2zM17 8a5 5 0 0 1 0 8"/>'),
   lead: I('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
   attendance: I('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12l2 2 4-4M9 17h6"/>'),
@@ -947,13 +948,13 @@ const ICONS = {
   tasks: I('<path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17h8"/>'),
   out:  I('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>')
 };
-const TITLES={home:"بطاقتي",rec:"سجلي",ann:"الإعلانات",lead:"القيادة",account:"حسابي",
+const TITLES={home:"بطاقتي",rec:"سجلي",clan:"العشيرة",ann:"الإعلانات",lead:"القيادة",account:"حسابي",
   attendance:"الحضور والغياب",fees:"رسوم الأعضاء",fund:"صندوق العشيرة",apps:"طلبات الانتساب",members:"الأعضاء",announce:"نشر إعلان",
   plan:"خطة العشيرة",tasks:"التكاليف",skills:"دليل المهارات",custody:"العهدة",activities:"الأنشطة والرحلات",overview:"المتابعة",meetings:"اللقاءات",notes:"الملاحظات",roles:"الأدوار",settings:"الإعدادات",audit:"سجل العمليات"};
 function buildTabs(){
-  const t=[["home","بطاقتي"],["rec","سجلي"],["ann","الإعلانات"]];
+  const t=[["home","بطاقتي"],["rec","سجلي"],["clan","العشيرة"],["ann","الإعلانات"]];
   if(anyRole()) t.push(["lead","القيادة"]);
-  $("#tabs").innerHTML=t.map(([k,l])=>`<button data-tab="${k}">${ICONS[k]}${l}${k==="ann"?'<span class="tbdg hidden" id="ann-bdg" data-notr></span>':""}</button>`).join("");
+  $("#tabs").innerHTML=t.map(([k,l])=>`<button data-tab="${k}">${ICONS[k]}${l}${k==="ann"?'<span class="tbdg hidden" id="ann-bdg" data-notr></span>':k==="clan"?'<span class="tbdg hidden" id="clan-bdg" data-notr></span>':k==="rec"?'<span class="tbdg hidden" id="rec-bdg" data-notr></span>':""}</button>`).join("");
   $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 }
 // التنقل عبر العنوان (#lead/fees) ليعمل زر الرجوع في الجوال
@@ -964,7 +965,7 @@ function render(){
   closeUM(); document.querySelectorAll(".mdl").forEach(x=>x.remove());
   let [tab,sub]=(location.hash.slice(1)||"home").split("/");
   if(!(tab==="rec" || (tab==="lead" && ["overview","attendance","meetings","fees","plan","tasks"].includes(sub)))) S.year=0;   // باقي الصفحات على السنة الحالية
-  if(!["home","rec","ann","lead","account"].includes(tab)||(tab==="lead"&&!anyRole())){ tab="home"; sub=undefined; }
+  if(!["home","rec","clan","ann","lead","account"].includes(tab)||(tab==="lead"&&!anyRole())){ tab="home"; sub=undefined; }
   S.tab=tab; S.sub=sub;
   $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   const inner = !!sub || tab==="account"; $("#main").classList.toggle("inner",inner);
@@ -975,7 +976,7 @@ function render(){
   if(cached){ main.innerHTML=cached; main.classList.add("stale"); }
   else main.innerHTML='<div class="sk"><i></i><i></i><i class="s"></i><i></i></div>';
   window.scrollTo(0,0); const token=++S.renderToken;
-  ({home:viewHome,rec:viewRecord,ann:viewAnnouncements,lead:viewLead,account:viewAccount}[tab])(sub).then(()=>{
+  ({home:viewHome,rec:viewRecord,clan:viewClan,ann:viewAnnouncements,lead:viewLead,account:viewAccount}[tab])(sub).then(()=>{
     if(token!==S.renderToken) return; main.classList.remove("stale");
     setTimeout(()=>{ if(token===S.renderToken && !main.classList.contains("stale")) PAGE_CACHE.set(key, main.innerHTML); },1500);
   }).catch(e=>{
@@ -1066,9 +1067,7 @@ async function myPayments(num){
 // ================= بطاقتي =================
 async function viewHome(){
   const num=S.profile.memberNumber, m=S.member||{};
-  const [recs,pays,plan,notes]=await Promise.all([myRecords(num),myPayments(num),nextPlan(),myNotes(num)]);
-  const st=computeStats(recs,m); const pm=paidMonths(pays); const fee=+S.settings.monthlyFee||0; const due=feeDue(m);
-  const late=due?lateOf(pm).length:0, jd=joinDue(m)&&!pm.join, jf=+S.settings.joinFee||0;
+  const plan=await nextPlan();
   $("#main").innerHTML=`
   <div class="idcard">
     <p class="nm">${esc(m.name||S.profile.name)}</p>
@@ -1079,37 +1078,10 @@ async function viewHome(){
     <button class="btn sm soft" id="b-mcard" style="margin-top:12px">${ICONS.card} بطاقة العضوية</button>
   </div>
   <div id="mt-card"></div><div id="rt-card"></div>
-  <div class="card" style="margin-top:14px">
-    <h3>التزامي ${viewYear()}</h3>
-    ${st.rate==null?'<p class="muted" style="margin:0 0 8px">ما في لقاءات مسجّلة لهاي السنة بعد. النسبة بتطلع بعد أول لقاء بيتسجّل فيه حضورك.</p>':`<div class="between"><div class="big">${pct(st.rate)}</div><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span></div>
-    <div class="bar"><i style="width:${(st.rate||0)*100}%"></i></div>
-    <p class="muted" style="margin:8px 0 0">حضرت <b>${st.ok}</b> من أصل <b>${st.reg}</b> ${st.reg===1?"لقاء ونشاط":"لقاءات وأنشطة"} انسجّلت</p>`}
-    ${st.conf?`<p style="margin:10px 0 0">المؤتمر: <b class="st-${st.conf.split(" ")[0]}">${st.conf}</b></p>`:""}
-    <div class="kpis">
-      <div class="kpi"><div class="v">${st.mReg?`${st.mOk} من ${st.mReg}`:"—"}</div><div class="l">حضور اللقاءات</div></div>
-      <div class="kpi"><div class="v">${st.aReg?`${st.aOk} من ${st.aReg}`:"—"}</div><div class="l">المشاركة في الأنشطة</div></div>
-      <div class="kpi"><div class="v">${st.c["غائب"]}</div><div class="l">غياب</div></div>
-      <div class="kpi"><div class="v">${st.c["متأخر"]}</div><div class="l">تأخير</div></div>
-    </div>
-  </div>
-  <div class="card"><h3>نواقصي</h3>
-    ${st.alerts.length? st.alerts.map(a=>`<div class="alert"><span class="ii">${ICONS.warn}</span>${a}</div>`).join("") : '<p class="muted">لا تنبيهات عليك. استمر</p>'}
-    ${due?`<div class="kpis" style="margin-top:8px">
-      <div class="kpi"><div class="v">${fmtMoney(late*fee+(jd?jf:0))}</div><div class="l">المطلوب مني لحد اليوم</div></div>
-      <div class="kpi"><div class="v">${late}</div><div class="l">أشهر متأخرة</div></div>
-    </div>
-    ${jd?`<div class="alert"><span class="ii">${ICONS.warn}</span>رسوم الانتساب: ${fmtMoney(jf)} غير مدفوعة</div>`:""}
-    <p style="margin:12px 0 0;font-weight:600">رسومي الشهرية <span class="muted">(${fmtMoney(fee)} للشهر)</span></p>${monthStrip(pm,false,lateYears(pm))}${monthLegend()}`:""}
-  </div>
-  ${notes.length?`<div class="card"><h3>ملاحظات القيادة لك</h3>${notes.map(n=>`<div class="note"><p data-notr>${esc(n.text)}</p><span class="muted" dir="ltr">${esc(n.date||"")}</span></div>`).join("")}</div>`:""}
-  <div id="rk-card"></div>
-  <div id="ac-card"></div>
-  <div id="tk-card"></div>
-  <div id="cu-card"></div>
-  <div class="card honor" id="honor"></div>`;
+`;
   drawQR($("#qr"), `NZ:${num}`);
   $("#b-mcard").onclick=()=>memberCard(num, m);
-  renderHonor(); renderMeetingCard(plan); renderRateCard(); renderMyTasks(); renderRankings(); renderMyActivities(); renderMyCustody();
+  renderMeetingCard(plan); renderRateCard();
 }
 
 // ---------- اللقاء القادم + الإحصاء المسبق ----------
@@ -1333,6 +1305,32 @@ async function councilRankingsHTML(){
     ${RK_LISTS.map(([k,t])=>`<p class="grp" style="margin:12px 0 6px">${t}</p>${out[k]?rkList(out[k].map(x=>x.k),"",out[k].map(x=>x.v)):'<p class="muted" style="margin:0;font-size:13px">ما بتقدر تشوف هالبيانات بدورك، أو ما في بيانات بعد.</p>'}`).join("")}</div>`;
 }
 
+// ================= العشيرة =================
+// تبويب «العشيرة»: الأنشطة والرحلات، ترتيب الرهوط، لوحة الشرف
+const clanSeenKey=()=>"clanSeen:"+(S.profile?.memberNumber||"");
+const getClanSeen=()=>{ try{ return JSON.parse(localStorage.getItem(clanSeenKey())||"[]"); }catch(e){ return []; } };
+async function viewClan(){
+  $("#main").innerHTML=`<div id="ac-card"></div><div id="rk-card"></div><div class="card honor" id="honor"></div>
+    <p class="empty hidden" id="cl-empty">ما في أنشطة ولا ترتيب لهاي السنة بعد.</p>`;
+  await Promise.all([renderMyActivities(),renderRankings(),renderHonor()]);
+  if(!$("#ac-card").innerHTML&&!$("#rk-card").innerHTML&&!$("#honor")) $("#cl-empty").classList.remove("hidden");
+  try{ const q=await getDocs(collection(db,"activities")); localStorage.setItem(clanSeenKey(),JSON.stringify(q.docs.map(d=>d.id).slice(-200))); }catch(e){}
+  setBadge("clan-bdg",0);
+}
+function setBadge(id,n){ const b=$("#"+id); if(!b) return; b.textContent=n>9?"9+":n; b.classList.toggle("hidden",!n); }
+// الأرقام على التبويبات: «العشيرة» = أنشطة مفتوحة جديدة، «سجلي» = أشياء لازم يتصرّف فيها
+async function updateBadges(){
+  const num=S.profile?.memberNumber; if(!num) return;
+  try{ const seen=new Set(getClanSeen()); const q=await getDocs(collection(db,"activities"));
+    setBadge("clan-bdg",q.docs.filter(d=>{ const a=d.data(); return a.status!=="closed"&&today()<=(a.deadline||a.date)&&!seen.has(d.id); }).length); }catch(e){}
+  try{ let n=0; const m=S.member||{};
+    if(feeDue(m)){ const pm=paidMonths(await myPayments(num)); if(lateOf(pm).length||(joinDue(m)&&!pm.join)) n++; }
+    const tasks=await tasksOfYear(activeYear()); const st=await Promise.all(tasks.map(t=>getDoc(doc(db,"tasks",t.id,"status",num)).then(d=>d.exists()?d.data().state:null).catch(()=>null)));
+    n+=st.filter(x=>x===TK_NOT).length;
+    const lq=await getDocs(query(collection(db,"loans"),where("num","==",num),where("open","==",true))); n+=lq.docs.filter(d=>loanLate(d.data())).length;
+    setBadge("rec-bdg",n); }catch(e){}
+}
+
 // ================= دليل المهارات =================
 async function skillsPage(){
   const members=(await allMembers()).filter(m=>!INACTIVE.has(m.status));
@@ -1353,7 +1351,8 @@ async function skillsPage(){
 }
 
 // ================= العهدة =================
-const COND=["سليمة","تحتاج صيانة","تالفة","مفقودة"], LOAN_DAYS=30;
+const COND=["سليمة","تحتاج صيانة","تالفة","مفقودة"];
+const loanLate=l=>!!l.due&&l.due<today();
 const daysSince=d=>Math.floor((new Date(today())-new Date(d||today()))/864e5);
 async function custodyPage(){
   const [aq,lq,members]=await Promise.all([getDocs(collection(db,"assets")),getDocs(collection(db,"loans")),allMembers()]);
@@ -1362,17 +1361,18 @@ async function custodyPage(){
   const open=loans.filter(l=>l.open).sort((a,b)=>(a.from||"").localeCompare(b.from||"")), done=loans.filter(l=>!l.open).sort((a,b)=>(b.to||"").localeCompare(a.to||"")).slice(0,20);
   const out=id=>open.filter(l=>l.assetId===id).reduce((a,l)=>a+(+l.qty||0),0);
   const act=members.filter(m=>!INACTIVE.has(m.status)).sort((a,b)=>a.num.localeCompare(b.num));
-  const late=open.filter(l=>daysSince(l.from)>LOAN_DAYS);
+  const late=open.filter(loanLate);
   $("#main").innerHTML=`<h2 class="sec">العهدة</h2>
-  <div class="kpis k3" style="margin-bottom:14px"><div class="kpi"><div class="v">${assets.length}</div><div class="l">الأدوات</div></div><div class="kpi"><div class="v">${open.length}</div><div class="l">عهدة عند الأعضاء</div></div><div class="kpi"><div class="v">${late.length}</div><div class="l">أكثر من ${LOAN_DAYS} يوم</div></div></div>
+  <div class="kpis k3" style="margin-bottom:14px"><div class="kpi"><div class="v">${assets.length}</div><div class="l">الأدوات</div></div><div class="kpi"><div class="v">${open.length}</div><div class="l">عهدة عند الأعضاء</div></div><div class="kpi"><div class="v">${late.length}</div><div class="l">متأخرة عن موعدها</div></div></div>
   <div class="card"><h3>تسليم عهدة</h3>${assets.length?`
     <label for="cu-a" style="margin-top:0">الأداة</label><select id="cu-a">${assets.map(a=>`<option value="${a.id}" ${(+a.qty||0)-out(a.id)<=0?"disabled":""}>${esc(a.name)} – متوفر ${(+a.qty||0)-out(a.id)} من ${+a.qty||0}</option>`).join("")}</select>
     <label for="cu-m">العضو</label><select id="cu-m">${act.map(m=>`<option value="${m.num}">${esc(m.name)} #${m.num}</option>`).join("")}</select>
     <div class="row"><div><label for="cu-q">العدد</label><input id="cu-q" type="number" min="1" value="1" inputmode="numeric"></div><div><label for="cu-d">تاريخ التسليم</label><input id="cu-d" type="date" value="${today()}"></div></div>
+    <label for="cu-due">موعد الإرجاع <span class="req">*</span></label><input id="cu-due" type="date" min="${today()}">
     <label for="cu-n">ملاحظة (اختياري)</label><input id="cu-n" placeholder="مثلاً: لمخيم الشتوي">
     <button class="btn block" id="cu-give" style="margin-top:12px">تسليم</button>`:'<p class="muted" style="margin:0">ضيف أدوات أول من تحت.</p>'}</div>
   <p class="grp">عند الأعضاء الآن</p><div class="card list">${open.length?open.map(l=>{ const d=daysSince(l.from);
-    return `<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">${esc(l.name)} #${esc(l.num)} · من <span dir="ltr">${esc(l.from)}</span> (${d} يوم)${l.note?" · "+esc(l.note):""}</div></div>${d>LOAN_DAYS?'<span class="badge no">متأخرة</span>':""}<button class="btn sm soft" data-ret="${l.id}">إرجاع</button></div>`; }).join(""):'<p class="empty" style="margin:0">ما في عهدة عند حدا.</p>'}</div>
+    return `<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">${esc(l.name)} #${esc(l.num)} · من <span dir="ltr">${esc(l.from)}</span>${l.due?` · ترجع <span dir="ltr">${esc(l.due)}</span>`:""}${l.note?" · "+esc(l.note):""}</div></div>${loanLate(l)?'<span class="badge no">متأخرة</span>':""}<button class="btn sm soft" data-ret="${l.id}">إرجاع</button></div>`; }).join(""):'<p class="empty" style="margin:0">ما في عهدة عند حدا.</p>'}</div>
   <p class="grp">الأدوات</p><div class="card list">${assets.length?assets.map(a=>`<button class="it rowbtn" data-as="${a.id}"><div class="grow"><b>${esc(a.name)}</b><div class="muted" style="font-size:13px">العدد ${+a.qty||0} · عند الأعضاء ${out(a.id)} · ${esc(a.cond||"سليمة")}${a.place?" · "+esc(a.place):""}</div></div>${ICONS.edit}</button>`).join(""):'<p class="empty" style="margin:0">ما في أدوات بعد.</p>'}
     <button class="btn block soft" id="cu-add" style="margin-top:10px">+ إضافة أداة</button></div>
   ${done.length?`<p class="grp">آخر المرجوعات</p><div class="card list">${done.map(l=>`<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">${esc(l.name)} · <span dir="ltr">${esc(l.from)} → ${esc(l.to)}</span> · رجعت ${esc(l.returnCond||"")}</div></div></div>`).join("")}</div>`:""}`;
@@ -1383,19 +1383,21 @@ async function custodyPage(){
       onDelete:out(a.id)?null:async()=>{ await deleteDoc(a.ref); toast("انحذفت الأداة"); custodyPage(); }, note:out(a.id)?"ما بتنحذف وفي منها عند الأعضاء.":""}); });
   $("#cu-give")&&($("#cu-give").onclick=async()=>{ const a=assets.find(x=>x.id===$("#cu-a").value), m=act.find(x=>x.num===$("#cu-m").value), q=+$("#cu-q").value;
     if(!a||!m) return; const av=(+a.qty||0)-out(a.id); if(!(q>=1&&q<=av)) return toast(`المتوفر ${av} بس`);
+    const due=$("#cu-due").value; if(!due) return toast("حدّد موعد الإرجاع"); if(due<($("#cu-d").value||today())) return toast("موعد الإرجاع لازم يكون بعد التسليم");
     $("#cu-give").disabled=true;
-    try{ await addDoc(collection(db,"loans"),{assetId:a.id,assetName:a.name,num:m.num,name:m.name,qty:q,from:$("#cu-d").value||today(),note:$("#cu-n").value.trim(),open:true,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
+    try{ await addDoc(collection(db,"loans"),{assetId:a.id,assetName:a.name,num:m.num,name:m.name,qty:q,from:$("#cu-d").value||today(),due,note:$("#cu-n").value.trim(),open:true,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
       toast(`انسلّمت لـ ${m.name.split(" ")[0]}`); custodyPage(); }catch(e){ $("#cu-give").disabled=false; toast("تعذّر الحفظ: "+e.message); } });
   $("#main").querySelectorAll("[data-ret]").forEach(b=>b.onclick=()=>{ const l=open.find(x=>x.id===b.dataset.ret);
-    editSheet({title:`إرجاع ${l.assetName} من ${l.name}`,fields:[{k:"to",label:"تاريخ الإرجاع",type:"date",value:today()},{k:"returnCond",label:"حالتها لما رجعت",type:"select",value:"سليمة",options:COND}],
-      onSave:async v=>{ await updateDoc(l.ref,{open:false,to:v.to||today(),returnCond:v.returnCond}); if(v.returnCond!=="سليمة"){ const a=assets.find(x=>x.id===l.assetId); if(a) await updateDoc(a.ref,{cond:v.returnCond}); } toast("تم الإرجاع"); custodyPage(); },
+    editSheet({title:`${l.assetName} عند ${l.name}`,fields:[{k:"act",label:"شو بدك تعمل؟",type:"select",value:"ret",options:[["ret","تسجيل الإرجاع"],["ext","تمديد موعد الإرجاع"]]},{k:"to",label:"تاريخ الإرجاع",type:"date",value:today()},{k:"returnCond",label:"حالتها لما رجعت",type:"select",value:"سليمة",options:COND},{k:"due",label:"موعد الإرجاع الجديد (للتمديد)",type:"date",value:l.due||""}],
+      onSave:async v=>{ if(v.act==="ext"){ if(!v.due||v.due<today()){ toast("اختر موعد جديد من اليوم أو بعده"); return false; } await updateDoc(l.ref,{due:v.due}); toast("انمدّد الموعد"); return custodyPage(); }
+        await updateDoc(l.ref,{open:false,to:v.to||today(),returnCond:v.returnCond}); if(v.returnCond!=="سليمة"){ const a=assets.find(x=>x.id===l.assetId); if(a) await updateDoc(a.ref,{cond:v.returnCond}); } toast("تم الإرجاع"); custodyPage(); },
       onDelete:async()=>{ await deleteDoc(l.ref); toast("انحذف التسليم"); custodyPage(); }, delLabel:"حذف التسليم (لو انسجّل غلط)"}); });
 }
 async function renderMyCustody(){
   const box=$("#cu-card"); if(!box) return;
   try{ const q=await getDocs(query(collection(db,"loans"),where("num","==",S.profile.memberNumber),where("open","==",true))); if(q.empty) return;
-    box.innerHTML=`<div class="card"><h3><span class="ii">${ICONS.custody}</span>عهدتي</h3><div class="list">${q.docs.map(d=>{ const l=d.data(), n=daysSince(l.from);
-      return `<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">من <span dir="ltr">${esc(l.from)}</span> (${n} يوم)</div></div>${n>LOAN_DAYS?'<span class="badge no">رجّعها</span>':""}</div>`; }).join("")}</div>
+    box.innerHTML=`<div class="card"><h3><span class="ii">${ICONS.custody}</span>عهدتي</h3><div class="list">${q.docs.map(d=>{ const l=d.data();
+      return `<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">من <span dir="ltr">${esc(l.from)}</span>${l.due?` · ترجعها قبل <span dir="ltr">${esc(l.due)}</span>`:""}</div></div>${loanLate(l)?'<span class="badge no">متأخرة</span>':""}</div>`; }).join("")}</div>
       <p class="muted" style="margin:8px 0 0;font-size:13px">للإرجاع سلّمها لأمين العهدة.</p></div>`;
   }catch(e){}
 }
@@ -1442,7 +1444,8 @@ async function activityPage(id){
   <div class="card"><div class="between"><h3 style="margin:0">${esc(act.title)}</h3>${closed?'<span class="badge">مغلق</span>':'<span class="badge ok">مفتوح</span>'}</div>
     <p class="muted" style="margin:6px 0 0"><span dir="ltr">${esc(act.date)}</span>${act.place?" · "+esc(act.place):""} · ${+act.fee?fmtMoney(act.fee):"مجاني"} · ${main.length} من ${+act.seats||"∞"} مقعد · التسجيل لغاية <span dir="ltr">${esc(act.deadline||act.date)}</span></p>
     ${act.details?`<p style="white-space:pre-wrap;margin:8px 0 0">${esc(act.details)}</p>`:""}
-    ${canManageAct()&&!closed?'<button class="btn ghost block" id="av-edit" style="margin-top:12px">تعديل النشاط</button>':""}</div>
+    ${!closed?`<a class="btn block wasend" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(actShareText(act,main.length))}">${ICONS.wa}مشاركة على واتساب</a>`:""}
+    ${canManageAct()&&!closed?'<button class="btn ghost block" id="av-edit" style="margin-top:8px">تعديل النشاط</button>':""}</div>
   ${canMoneyAct()?`<div class="card"><h3>مالية النشاط</h3><div class="kpis k3"><div class="kpi"><div class="v">${fmtMoney(income)}</div><div class="l">الوارد</div></div><div class="kpi"><div class="v">${fmtMoney(expense)}</div><div class="l">المصاريف</div></div><div class="kpi"><div class="v" style="color:${bal<0?"var(--bad)":"inherit"}">${fmtMoney(bal)}</div><div class="l">${bal<0?"عجز":"الرصيد"}</div></div></div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">الوارد = رسوم المشتركين اللي دفعوا (${main.filter(r=>r.paid).length}) + أي وارد ثاني. ما بينعكس على صندوق العشيرة إلا عند الإغلاق.</p>
     ${ledger.length?`<div class="list" style="margin-top:8px">${ledger.map(l=>`<button class="it rowbtn" data-lg="${l.id}"><div class="grow">${esc(l.note||"")}<div class="muted" style="font-size:13px" dir="ltr">${esc(l.date)}</div></div><b style="color:${l.type==="out"?"var(--bad)":"var(--ok)"}">${l.type==="out"?"−":"+"}${fmtMoney(l.amount)}</b></button>`).join("")}</div>`:""}
@@ -1480,6 +1483,7 @@ async function activityPage(id){
     try{ if(bal) await addDoc(collection(db,"fund"),{type:bal>0?"in":"out",amount:Math.abs(bal),item:bal>0?`فائض نشاط: ${act.title}`:`تغطية عجز نشاط: ${act.title}`,date:today(),ref:"",source:"activity",activityId:id,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
       await updateDoc(act.ref,{status:"closed",closedAt:today(),result:bal}); toast("انقفل النشاط"); reload(); }catch(e){ toast("تعذّر الإغلاق: "+e.message); } });
 }
+const actShareText=(a,n)=>`*${a.title}*\nالتاريخ: ${a.date}${a.place?"\nالمكان: "+a.place:""}\nالرسوم: ${+a.fee?fmtMoney(a.fee):"مجاني"}${+a.seats?`\nالمقاعد: ${a.seats} (باقي ${Math.max(0,a.seats-n)})`:""}\nآخر موعد للتسجيل: ${a.deadline||a.date}${a.details?"\n\n"+a.details:""}\n\nسجّل من تطبيق العشيرة ← تبويب «العشيرة»:\n${location.origin}`;
 function regRow(r,act,closed,past){
   const money=canMoneyAct()&&!closed&&+act.fee>0&&!r.waitlist;
   return `<div class="arow"><div class="grow" style="min-width:0"><b>${esc(r.name)}</b> <span class="muted" dir="ltr">#${esc(r.num)}</span>
@@ -1514,16 +1518,44 @@ async function renderMyActivities(){
 // ================= سجلي =================
 async function viewRecord(){
   const num=S.profile.memberNumber;
-  const tms={}; const [recs,pays]=await Promise.all([myRecords(num,tms),myPayments(num)]);
+  const tms={}; const [recs,pays,notes]=await Promise.all([myRecords(num,tms),myPayments(num),myNotes(num)]);
+  const m=S.member||{}; const st=computeStats(recs,m); const pm=paidMonths(pays); const fee=+S.settings.monthlyFee||0; const due=feeDue(m);
+  const late=due?lateOf(pm).length:0, jd=joinDue(m)&&!pm.join, jf=+S.settings.joinFee||0;
   const types=MT();
   const pastYears=[]; for(let y=activeYear();y>=2026;y--) pastYears.push(y);
-  $("#main").innerHTML=`<h2 class="sec">سجلي الشهري ${viewYear()}</h2>
-  ${pastYears.length>1?`<div class="ypick"><label for="rec-y">السنة</label><select id="rec-y">${pastYears.map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`:""}
+  $("#main").innerHTML=`  ${pastYears.length>1?`<div class="ypick"><label for="rec-y">السنة</label><select id="rec-y">${pastYears.map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`:""}
+  <div class="card">
+    <h3>التزامي ${viewYear()}</h3>
+    ${st.rate==null?'<p class="muted" style="margin:0 0 8px">ما في لقاءات مسجّلة لهاي السنة بعد. النسبة بتطلع بعد أول لقاء بيتسجّل فيه حضورك.</p>':`<div class="between"><div class="big">${pct(st.rate)}</div><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span></div>
+    <div class="bar"><i style="width:${(st.rate||0)*100}%"></i></div>
+    <p class="muted" style="margin:8px 0 0">حضرت <b>${st.ok}</b> من أصل <b>${st.reg}</b> ${st.reg===1?"لقاء ونشاط":"لقاءات وأنشطة"} انسجّلت</p>`}
+    ${st.conf?`<p style="margin:10px 0 0">المؤتمر: <b class="st-${st.conf.split(" ")[0]}">${st.conf}</b></p>`:""}
+    <div class="kpis">
+      <div class="kpi"><div class="v">${st.mReg?`${st.mOk} من ${st.mReg}`:"—"}</div><div class="l">حضور اللقاءات</div></div>
+      <div class="kpi"><div class="v">${st.aReg?`${st.aOk} من ${st.aReg}`:"—"}</div><div class="l">المشاركة في الأنشطة</div></div>
+      <div class="kpi"><div class="v">${st.c["غائب"]}</div><div class="l">غياب</div></div>
+      <div class="kpi"><div class="v">${st.c["متأخر"]}</div><div class="l">تأخير</div></div>
+    </div>
+  </div>
+  <div class="card"><h3>نواقصي</h3>
+    ${st.alerts.length? st.alerts.map(a=>`<div class="alert"><span class="ii">${ICONS.warn}</span>${a}</div>`).join("") : '<p class="muted">لا تنبيهات عليك. استمر</p>'}
+    ${due?`<div class="kpis" style="margin-top:8px">
+      <div class="kpi"><div class="v">${fmtMoney(late*fee+(jd?jf:0))}</div><div class="l">المطلوب مني لحد اليوم</div></div>
+      <div class="kpi"><div class="v">${late}</div><div class="l">أشهر متأخرة</div></div>
+    </div>
+    ${jd?`<div class="alert"><span class="ii">${ICONS.warn}</span>رسوم الانتساب: ${fmtMoney(jf)} غير مدفوعة</div>`:""}
+`:""}
+  </div>
+  ${notes.length?`<div class="card"><h3>ملاحظات القيادة لك</h3>${notes.map(n=>`<div class="note"><p data-notr>${esc(n.text)}</p><span class="muted" dir="ltr">${esc(n.date||"")}</span></div>`).join("")}</div>`:""}
+  <div id="tk-card"></div>
+  <div id="cu-card"></div>
+  <h2 class="sec">سجلي الشهري ${viewYear()}</h2>
   <div class="card"><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
   ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(OFF(types[i])?types[i]:"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
   </table></div></div>
   <div class="card"><h3>رسومي الشهرية</h3>${(()=>{const pm=paidMonths(pays);return monthStrip(pm,true,[...new Set(feeMonthsAll().map(x=>x.slice(0,4)))])+(joinDue(S.member)?`<p style="margin:10px 0 0">رسوم الانتساب: <b class="fstate ${pm.join?"p":"u"}">${pm.join?"مدفوعة":"غير مدفوعة"}</b></p>`:"");})()}${monthLegend()}
     ${pays.length?`<div class="tbl-wrap" style="margin-top:12px"><table><tr><th>الشهر</th><th>المبلغ</th><th>تاريخ الدفع</th></tr>${pays.sort((a,b)=>paymentYm(a).localeCompare(paymentYm(b))||(a.date||"").localeCompare(b.date||"")).map(p=>`<tr><td>${p.type==="join"?"رسوم الانتساب":paymentYm(p)?ymLabel(paymentYm(p)):esc(p.note||"دفعة")}</td><td>${fmtMoney(p.amount)}</td><td dir="ltr" style="text-align:end">${esc(p.date||"")}</td></tr>`).join("")}</table></div>`:'<p class="muted" style="margin-top:10px">لا دفعات مسجلة.</p>'}</div>`;
+  renderMyTasks(); renderMyCustody();
 }
 
 // ================= الإعلانات =================
@@ -2563,7 +2595,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220193207";
+const BUILD="20261220205539";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
