@@ -24,7 +24,7 @@ service cloud.firestore {
         || (r == 'senior' && rankOf() == 'رائد أكبر'));
     }
     function staff() {
-      return hasUser() && (roles().hasAny(['admin','attendance','finance','secretary','media','training'])
+      return hasUser() && (roles().hasAny(['admin','attendance','finance','secretary','media','training','custody'])
                            || rankOf() == 'رائد أكبر');
     }
     function follower() { return hasUser() && rankOf() == 'رائد رهط' && myMember().get('raht', '') != ''; }
@@ -170,6 +170,34 @@ service cloud.firestore {
     match /announcements/{id} {
       allow read: if hasUser();
       allow write: if role('media');
+    }
+    // العهدة: الأدوات وتسليمها. العضو بيشوف عهدته بس
+    match /assets/{id} {
+      allow read: if anyRole();
+      allow write: if role('custody');
+    }
+    match /loans/{id} {
+      allow read: if anyRole() || (hasUser() && resource.data.num == myNum());
+      allow write: if role('custody');
+    }
+    // الأنشطة والرحلات: مالية كل نشاط لحاله. بينشئها قائد التدريب، والدفع والمصاريف إله ولقائد المالية
+    match /activities/{id} {
+      allow read: if hasUser();
+      allow create, delete: if role('training');
+      allow update: if role('training') || role('finance');
+      match /regs/{num} {
+        allow read: if hasUser();
+        allow create: if (hasUser() && myNum() == num
+                          && request.resource.data.keys().hasOnly(['num','name','at','waitlist'])
+                          && request.resource.data.num == num)
+                      || role('training') || role('finance');
+        allow update: if role('training') || role('finance');
+        allow delete: if (hasUser() && myNum() == num && resource.data.get('paid', false) == false)
+                      || role('training') || role('finance');
+      }
+      match /ledger/{lid} {
+        allow read, write: if role('training') || role('finance');
+      }
     }
     // التكاليف: لكل الأعضاء، وقائد التدريب بيحدد مين أتمّها
     match /tasks/{id} {
