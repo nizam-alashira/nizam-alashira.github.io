@@ -337,6 +337,7 @@ tr.clk{cursor:pointer}
 .cpbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-inline-start:6px;border:0;border-radius:8px;background:transparent;color:inherit;opacity:.7;cursor:pointer;vertical-align:middle}.cpbtn:active{opacity:1;background:var(--track)}.cpbtn svg,#ad-cp svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cpbtn svg{width:18px;height:18px}
 #ad-cp svg{width:18px;height:18px;vertical-align:-3px;margin-inline-end:6px}
 .toast .tk{width:18px;height:18px;fill:none;stroke:#4CC98A;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-inline-end:6px}
+.gtbl tr[data-gk]{cursor:pointer}.gtbl tr.tot td{border-top:2px solid var(--line);font-weight:700}.gtbl td,.gtbl th{white-space:nowrap;font-size:13px;padding:9px 5px}
 .mstrip i.w{background:var(--warnb);color:var(--warn)}.mstrip i.e{background:var(--line);color:var(--ink)}
 .mstrip i.cur{outline:2px solid var(--red2);outline-offset:1px}
 .mstrip.big i{height:30px;font-size:12px}
@@ -479,7 +480,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220104657";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220170611";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -574,7 +575,7 @@ async function addYear(){
 // اختيار السنة للقيادة فقط؛ العضو بيشوف السنة الحالية بس
 const yearPick = () => !anyRole() ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select>${has("admin")?'<button class="btn sm soft" data-addyear>+ سنة جديدة</button>':""}</div>`;
 document.addEventListener("click",e=>{ if(e.target.closest?.("[data-addyear]")) addYear(); });
-document.addEventListener("change",e=>{ if(e.target.id==="yr-pick"){ S.year=+e.target.value; render(); } });
+document.addEventListener("change",e=>{ if(e.target.id==="yr-pick"||e.target.id==="rec-y"){ S.year=+e.target.value; render(); } });
 const fmtMoney = v => `${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
 const today = () => new Date().toISOString().slice(0,10);
 const has = r => !!S.profile && (S.profile.roles||[]).some(x => x===r || x==="admin");
@@ -931,7 +932,7 @@ S.renderToken=0;
 function render(){
   closeUM(); document.querySelectorAll(".mdl").forEach(x=>x.remove());
   let [tab,sub]=(location.hash.slice(1)||"home").split("/");
-  if(!(tab==="lead" && ["overview","attendance","meetings","fees","plan"].includes(sub))) S.year=0;   // باقي الصفحات على السنة الحالية
+  if(!(tab==="rec" || (tab==="lead" && ["overview","attendance","meetings","fees","plan","tasks"].includes(sub)))) S.year=0;   // باقي الصفحات على السنة الحالية
   if(!["home","rec","ann","lead","account"].includes(tab)||(tab==="lead"&&!anyRole())){ tab="home"; sub=undefined; }
   S.tab=tab; S.sub=sub;
   $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
@@ -1267,7 +1268,9 @@ async function viewRecord(){
   const num=S.profile.memberNumber;
   const tms={}; const [recs,pays]=await Promise.all([myRecords(num,tms),myPayments(num)]);
   const types=MT();
+  const pastYears=[]; for(let y=activeYear();y>=2026;y--) pastYears.push(y);
   $("#main").innerHTML=`<h2 class="sec">سجلي الشهري ${viewYear()}</h2>
+  ${pastYears.length>1?`<div class="ypick"><label for="rec-y">السنة</label><select id="rec-y">${pastYears.map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`:""}
   <div class="card"><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
   ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(OFF(types[i])?types[i]:"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
   </table></div></div>
@@ -1380,12 +1383,17 @@ async function monthRecords(m, y){
   const r={}; s.docs.forEach(d=>r[d.id]=d.data()); return r;
 }
 // القادة والرائد الأكبر بمجموعة لحالهم، فما بيأثروا على نسبة التزام الرهوط
-const LEAD_GROUP="القيادة";
-const isLeadRank=m=>m.rank==="قائد"||m.rank==="رائد أكبر";
+// ثلاث مجموعات: المجلس (إله دور أو رائد أكبر)، الرهوط (كل اللي إله رهط)، قادة المجموعة (قائد بلا دور وبلا رهط)
+const COUNCIL="مجلس قيادة الجوالة", GROUP_LEADERS="قادة المجموعة", NO_RAHT="بدون رهط";
+const LEAD_GROUP=COUNCIL;
+const isCouncil=m=>m?.council===true||m?.rank==="رائد أكبر";
+const groupKey=m=>isCouncil(m)?COUNCIL:m?.raht?m.raht:m?.rank==="قائد"?GROUP_LEADERS:NO_RAHT;
+const isRahtGroup=k=>(S.settings.rahts||[]).includes(k);
 function groupByRaht(list){
   const g={}; S.settings.rahts.forEach(r=>g[r]=[]);
-  const lead=[]; list.forEach(m=>{ if(isLeadRank(m)) lead.push(m); else (g[m.raht]||(g[m.raht]=[])).push(m); });
-  if(lead.length) g[LEAD_GROUP]=lead; return g;
+  const extra={[NO_RAHT]:[],[GROUP_LEADERS]:[],[COUNCIL]:[]};
+  list.forEach(m=>{ const k=groupKey(m); (g[k]||extra[k]||(g[k]=[])).push(m); });
+  Object.entries(extra).forEach(([k,l])=>{ if(l.length) g[k]=l; }); return g;
 }
 
 const LEAD = {
@@ -1546,6 +1554,7 @@ async fees(){
       <div class="kpi"><div class="v">${fmtMoney(thisMonth)}</div><div class="l">المحصّل هالشهر</div></div>
       <div class="kpi"><div class="v">${fmtMoney(lateRows.reduce((a,r)=>a+owes(r),0))}</div><div class="l">المتأخر الكلي</div></div>
       <div class="kpi"><div class="v">${lateRows.length}</div><div class="l">عدد المتأخرين</div></div></div>
+    <div class="card" id="f-grp"></div>
     <div class="card">
       <label for="f-q" style="margin-top:0">بحث</label><input id="f-q" type="search" placeholder="الاسم أو رقم العضوية" value="${esc(F.q)}" autocomplete="off">
       <div class="row" style="margin-top:4px">
@@ -1554,13 +1563,13 @@ async fees(){
           <option value="all" ${F.show==="all"?"selected":""}>كل الأعضاء</option>
           <option value="join" ${F.show==="join"?"selected":""}>رسوم الانتساب</option>
           <option value="paid" ${F.show==="paid"?"selected":""}>الملتزمون</option></select></div>
-        <div><label for="f-raht">الرهط</label><select id="f-raht"><option value="">كل الرهوط</option>${S.settings.rahts.map(r=>`<option ${F.raht===r?"selected":""}>${esc(r)}</option>`).join("")}</select></div>
+        <div><label for="f-raht">المجموعة</label><select id="f-raht"><option value="">الكل</option>${Object.keys(groupByRaht(rows)).filter(k=>groupByRaht(rows)[k].length).map(r=>`<option ${F.raht===r?"selected":""}>${esc(r)}</option>`).join("")}</select></div>
       </div></div>
     ${lateRows.length?`<button class="btn block wa-bulk" id="f-bulk">${ICONS.wa}مطالبة المتأخرين دفعة وحدة</button>`:""}
     <div class="card list" id="f-list"></div>
     <p class="muted" style="font-size:13px;text-align:center">الاشتراك ${fmtMoney(fee)} بالشهر، ورسوم الانتساب للجدد ${fmtMoney(jf)}. المتأخرات من كل السنين بتنجمع.</p>`;
     const list=()=>{ const q=toEnDigits(F.q).trim().toLowerCase();
-      let l=rows.filter(r=>(!F.raht||r.raht===F.raht) && (!q || r.name.toLowerCase().includes(q) || r.num.includes(q.replace(/^#/,""))));
+      let l=rows.filter(r=>(!F.raht||groupKey(r)===F.raht) && (!q || r.name.toLowerCase().includes(q) || r.num.includes(q.replace(/^#/,""))));
       if(!q){ if(F.show==="late") l=l.filter(r=>owes(r)>0); else if(F.show==="join") l=l.filter(r=>joinDue(r)); else if(F.show==="paid") l=l.filter(r=>!owes(r)); }
       l.sort((a,b)=>owes(b)-owes(a)||a.num.localeCompare(b.num));
       $("#f-list").innerHTML=l.length?l.map(r=>{const n=lateOf(r.pm).length, jd=joinDue(r)&&!r.pm.join;
@@ -1570,6 +1579,22 @@ async fees(){
         : `<p class="empty" style="margin:8px 0">${q?"لا نتائج.":F.show==="late"?"ما في متأخرين":"لا أعضاء."}</p>`;
       $("#f-list").querySelectorAll("[data-fm]").forEach(b=>b.onclick=()=>openMember(rows.find(x=>x.num===b.dataset.fm))); };
     $("#f-bulk")&&($("#f-bulk").onclick=bulkClaim);
+    // رسوم كل رهط ومجموعة للسنة المختارة: المطلوب لحد هلأ والمحصّل منه
+    const drawGrp=()=>{ const y=F.gy||activeYear(), fee=+S.settings.monthlyFee||0, jf=+S.settings.joinFee||0;
+      const months=feeMonths(y).filter(ym=>ym<=ymNow()); const g=groupByRaht(rows.filter(r=>!INACTIVE.has(r.status)));
+      const L=Object.entries(g).filter(([,l])=>l.length).map(([k,l])=>{ let due=0,got=0; l.forEach(r=>{ due+=months.length*fee; got+=months.filter(m=>r.pm.has(m)).length*fee;
+        if((r.joinDate||"").startsWith(y+"-")&&(joinDue(r)||r.pm.join)){ due+=jf; if(r.pm.join) got+=jf; } }); return {k,n:l.length,due,got}; });
+      const T=L.reduce((a,x)=>({n:a.n+x.n,due:a.due+x.due,got:a.got+x.got}),{n:0,due:0,got:0});
+      const pc=x=>x.due?Math.round(x.got/x.due*100)+"%":"—";
+      const ys=[]; for(let i=2026;i<=activeYear();i++) ys.push(i);
+      $("#f-grp").innerHTML=`<div class="between"><h3 style="margin:0">رسوم الرهوط والمجموعات</h3><select id="f-gy" aria-label="السنة" style="width:auto;min-height:36px;padding:4px 10px">${ys.reverse().map(x=>`<option ${x===y?"selected":""}>${x}</option>`).join("")}</select></div>
+        <p class="muted" style="margin:4px 0 10px;font-size:13px">المطلوب لحد هالشهر من سنة ${y}، مع رسوم انتساب اللي انضمّوا فيها. اكبس على أي مجموعة لتشوف أفرادها.</p>
+        <div class="tbl-wrap"><table class="gtbl"><tr><th>المجموعة</th><th>العدد</th><th>المطلوب</th><th>المحصّل</th><th>المتبقي</th><th>النسبة</th></tr>
+        ${L.map(x=>`<tr data-gk="${esc(x.k)}" tabindex="0"><td><b>${esc(x.k)}</b></td><td>${x.n}</td><td>${fmtMoney(x.due)}</td><td>${fmtMoney(x.got)}</td><td>${fmtMoney(x.due-x.got)}</td><td>${pc(x)}</td></tr>`).join("")}
+        <tr class="tot"><td><b>المجموع</b></td><td>${T.n}</td><td>${fmtMoney(T.due)}</td><td>${fmtMoney(T.got)}</td><td>${fmtMoney(T.due-T.got)}</td><td>${pc(T)}</td></tr></table></div>`;
+      $("#f-gy").onchange=e=>{ F.gy=+e.target.value; drawGrp(); };
+      $("#f-grp").querySelectorAll("[data-gk]").forEach(tr=>tr.onclick=()=>{ F.raht=tr.dataset.gk; F.show="all"; const a=$("#f-raht"), b=$("#f-show"); if(a) a.value=F.raht; if(b) b.value="all"; list(); $("#f-list").scrollIntoView({behavior:"smooth",block:"start"}); });
+    }; drawGrp();
     $("#f-q").oninput=e=>{ F.q=e.target.value; list(); };
     $("#f-show").onchange=e=>{ F.show=e.target.value; list(); };
     $("#f-raht").onchange=e=>{ F.raht=e.target.value; list(); };
@@ -1974,6 +1999,10 @@ async notes(){
 async roles(){
   const s=await getDocs(collection(db,"users"));
   const mem=Object.fromEntries((await allMembers()).map(m=>[m.num,m]));
+  // علامة «مجلس القيادة» ببيانات العضو: بتتحدّث لحالها من أدواره
+  const execRoles=r=>(r||[]).filter(x=>!RANK_ROLES.includes(x));
+  const syncCouncil=async(num,roles)=>{ const m=mem[num]; if(!m) return; const v=execRoles(roles).length>0; if((m.council===true)!==v){ try{ await updateDoc(doc(db,"members",num),{council:v}); m.council=v; }catch(e){} } };
+  s.docs.forEach(d=>{ const u=d.data(); if(u.memberNumber) syncCouncil(u.memberNumber,u.roles); });
   const users=s.docs.map(d=>{ const u={uid:d.id,...d.data()}; const m=mem[u.memberNumber]; u.roles=[...(u.roles||[]).filter(r=>!RANK_ROLES.includes(r)),...rankRoles(m)]; u.followRaht=m?.raht||""; u.rank=m?.rank||""; return u; }).sort((a,b)=>a.memberNumber.localeCompare(b.memberNumber));
   const label=u=>`#${u.memberNumber} – ${u.name||""}`;
   $("#main").innerHTML=`
@@ -1998,7 +2027,7 @@ async roles(){
     $("#rl-ed").querySelectorAll("[data-r]").forEach(c=>c.onchange=async()=>{
       const set=new Set(u.roles||[]); c.checked?set.add(c.dataset.r):set.delete(c.dataset.r);
       if(u.uid===S.user.uid && c.dataset.r==="admin" && !c.checked){ c.checked=true; return toast("لا يمكنك إزالة دور المدير عن نفسك"); }
-      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles.filter(r=>!RANK_ROLES.includes(r))});
+      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles.filter(r=>!RANK_ROLES.includes(r))}); syncCouncil(u.memberNumber,u.roles);
       // إذا عدّلت أدوارك إنت، بتتحدّث صفحاتك وقوائمك فوراً
       if(u.uid===S.user.uid){ S.profile.roles=u.roles.filter(r=>!RANK_ROLES.includes(r)); applyRankRoles(); buildTabs(); }
       const hd=$("#rl-ed .acc-head .muted"); if(hd) hd.innerHTML=`<span dir="ltr">#${u.memberNumber}</span>${u.roles.length?" · "+u.roles.map(r=>esc(ROLES[r]?.t||r)).join("، "):""}`; audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
@@ -2199,7 +2228,7 @@ function chartsHTML(active, recsByMonth){
   const st={}; STATUSES.forEach(k=>st[k]=0); recsByMonth.forEach((mr,i)=>{ if(OFF(types[i])||types[i]==="مؤتمر") return; Object.entries(mr).forEach(([n,r])=>{ if(nums.has(n)&&st[r.status]!=null) st[r.status]++; }); });
   const tot=Object.values(st).reduce((a,b)=>a+b,0);
   const COL={"حاضر":"var(--ok)","متأخر":"#E0A100","مغادرة مبكرة":"#E8730C","غائب بعذر":"#9AA0A6","غائب":"var(--bad)"};
-  const rahtRates=Object.entries(groupByRaht(active)).filter(([r,l])=>l.length&&r!==LEAD_GROUP).map(([r,l])=>{ let ok=0,all=0; l.forEach(m=>recsByMonth.forEach((mr,i)=>{ const x=mr[m.num]; if(x&&!OFF(types[i])&&types[i]!=="مؤتمر"){ all++; if(COUNTS.has(x.status)) ok++; } })); return [r,all?ok/all:null]; });
+  const rahtRates=Object.entries(groupByRaht(active)).filter(([r,l])=>l.length&&isRahtGroup(r)).map(([r,l])=>{ let ok=0,all=0; l.forEach(m=>recsByMonth.forEach((mr,i)=>{ const x=mr[m.num]; if(x&&!OFF(types[i])&&types[i]!=="مؤتمر"){ all++; if(COUNTS.has(x.status)) ok++; } })); return [r,all?ok/all:null]; });
   const confCard = ctot ? `<div class="card"><h3>المؤتمر</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">يتابَع لحاله وما بيدخل بنسب الالتزام، والغياب عنه بدون عذر بيطلع تنبيه.</p>
     <div class="kpis"><div class="kpi"><div class="v">${cst["حاضر"]+cst["متأخر"]+cst["مغادرة مبكرة"]}</div><div class="l">حضروا</div></div><div class="kpi"><div class="v">${cst["غائب"]}</div><div class="l">غابوا بدون عذر</div></div><div class="kpi"><div class="v">${cst["غائب بعذر"]}</div><div class="l">بعذر</div></div><div class="kpi"><div class="v">${cmiss}</div><div class="l">مش مسجّلين</div></div></div></div>` : "";
   if(!tot) return confCard + '<div class="card"><h3>الرسوم البيانية</h3><p class="muted" style="margin:0">نسب الالتزام بتطلع بعد تسجيل أول لقاء أو نشاط (غير المؤتمر).</p></div>';
@@ -2270,7 +2299,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220104657";
+const BUILD="20261220170611";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
