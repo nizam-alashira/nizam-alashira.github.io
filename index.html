@@ -479,7 +479,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220103245";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220103608";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -2068,6 +2068,8 @@ function memberForm(edit, list=[]){
     : k==="studyYear" ? `<select id="mf-studyYear"><option value="">— اختر —</option>${["الأولى","الثانية","الثالثة","الرابعة","الخامسة","خريج"].map(y=>`<option value="${y}" ${edit?.studyYear===y?"selected":""}>${y}</option>`).join("")}</select>`
     : `<input id="mf-${k}" ${t&&t!=="nid"?`type="${t}"`:""} value="${v(k)}" ${t==="tel"||t==="nid"?'dir="ltr" inputmode="numeric"':""}>`}`).join("")}
   <label for="mf-raht">الرهط</label><select id="mf-raht"><option value="">— قيادة / بلا رهط —</option>${S.settings.rahts.map(r=>`<option ${edit?.raht===r?"selected":""}>${esc(r)}</option>`).join("")}</select>
+  <label for="mf-jd">تاريخ الانضمام للمجموعة</label><input id="mf-jd" type="date" max="${today()}" value="${esc(edit?.joinDate||today())}">
+  <p class="muted" style="margin:4px 0 0;font-size:13px">للمستجد تاريخ اليوم. للمستمر اكتب تاريخ انضمامه الحقيقي للمجموعة.</p>
   <label for="mf-rank">الصفة *</label><select id="mf-rank"><option value="">— اختر —</option>${RANKS.map(r=>`<option ${edit?.rank===r?"selected":""}>${r}</option>`).join("")}</select>
   <label for="mf-status">حالة العضوية</label><select id="mf-status">${MEMBER_STATUS.map(s=>`<option ${(edit?.status||"مستجد")===s?"selected":""}>${s}</option>`).join("")}</select>
   <label class="chk"><input type="checkbox" id="mf-join" ${(edit? joinDue({...edit,status:"مستمر",joinFee:edit.joinFee??(edit.status==="مستجد")}) : true)?"checked":""}> عليه رسوم انتساب (${fmtMoney(+S.settings.joinFee||0)}، مرة وحدة)</label>
@@ -2080,8 +2082,9 @@ function memberForm(edit, list=[]){
     numInfo(edit.num).then(i=>{ const e=$("#mf-acc"); if(e) e.innerHTML=!i?'<span class="badge no">غير مفعّل</span>':i.state==="active"?'<span class="badge ok">مفعّل</span>':i.state==="reset"?'<span class="badge wait">بانتظار إعادة التفعيل</span>':'<span class="badge no">غير مفعّل</span>'; });
     $("#mf-reset").onclick=()=>resetAccount(edit);
   }
+  $("#mf-status").addEventListener("change",e=>{ if(e.target.value==="مستجد") $("#mf-jd").value=today(); });
   $("#mf-save").onclick=async()=>{
-    const data=Object.fromEntries(f.map(([k])=>[k, k==="skill1"||k==="skill2" ? getSkill("mf-"+k) : $("#mf-"+k).value.trim()])); data.raht=$("#mf-raht").value; data.status=$("#mf-status").value; data.rank=$("#mf-rank").value;
+    const data=Object.fromEntries(f.map(([k])=>[k, k==="skill1"||k==="skill2" ? getSkill("mf-"+k) : $("#mf-"+k).value.trim()])); data.raht=$("#mf-raht").value; data.status=$("#mf-status").value; data.rank=$("#mf-rank").value; data.joinDate=$("#mf-jd").value||today();
     if(!data.rank) return toast("حدّد صفة العضو: فرد رهط، رائد رهط، رائد أكبر أو قائد"); data.joinFee=$("#mf-join").checked;
     if(["name","nationalId","phone","dob","university","major","studyYear","city","skill1"].some(k=>!data[k])) return toast("أكمل كل الحقول الإجبارية");
     if(!validNid(data.nationalId)) return toast("تأكد من الرقم الوطني");
@@ -2234,7 +2237,7 @@ async function createMember(data, fixedNum){
   if(fixedNum){
     const ex=await getDoc(doc(db,"members",fixedNum)); if(ex.exists()) throw new Error("الرقم مستخدم");
     const key=await activationKey(fixedNum,data.phone,data.dob,data.nationalId); const b=writeBatch(db);
-    b.set(doc(db,"members",fixedNum),{...data,joinDate:today(),createdAt:serverTimestamp()});
+    b.set(doc(db,"members",fixedNum),{joinDate:today(),...data,createdAt:serverTimestamp()});
     b.set(doc(db,"activations",key),{number:fixedNum,name:data.name}); b.set(doc(db,"numbers",fixedNum),{state:"new",gen:0,at:serverTimestamp()}); await b.commit(); return fixedNum;
   }
   const num=await runTransaction(db, async tx=>{
@@ -2243,7 +2246,7 @@ async function createMember(data, fixedNum){
   });
   const key=await activationKey(num,data.phone,data.dob,data.nationalId);
   const batch=writeBatch(db);
-  batch.set(doc(db,"members",num),{...data,joinDate:today(),createdAt:serverTimestamp()});
+  batch.set(doc(db,"members",num),{joinDate:today(),...data,createdAt:serverTimestamp()});
   batch.set(doc(db,"activations",key),{number:num,name:data.name});
   batch.set(doc(db,"numbers",num),{state:"new",gen:0,at:serverTimestamp()});
   await batch.commit(); return num;
@@ -2251,7 +2254,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220103245";
+const BUILD="20261220103608";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
