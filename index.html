@@ -419,10 +419,7 @@ button.fmem{cursor:pointer}
     <label for="p-nid">الرقم الوطني <span class="req">*</span></label><input id="p-nid" inputmode="numeric" maxlength="14" dir="ltr" required>
     <label for="p-phone">رقم الهاتف <span class="req">*</span></label><input id="p-phone" inputmode="tel" dir="ltr" placeholder="07xxxxxxxx" required>
     <label for="p-dob">تاريخ الميلاد <span class="req">*</span></label><input id="p-dob" type="date" required>
-    <label for="p-uni">الجامعة <span class="req">*</span></label><input id="p-uni" required>
-    <label for="p-major">التخصص <span class="req">*</span></label><input id="p-major" required>
-    <label for="p-year">السنة الدراسية <span class="req">*</span></label>
-    <select id="p-year"><option value="">— اختر —</option><option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option><option>الخامسة</option><option>خريج</option></select>
+    <div id="p-eduw"></div>
     <label for="p-city">مكان السكن <span class="req">*</span></label><input id="p-city" required>
     <label for="p-s1">المهارة الأساسية <span class="req">*</span></label><div id="p-s1-box"></div>
     <label for="p-s2">مهارة إضافية <span class="opt">(اختياري)</span></label><div id="p-s2-box"></div>
@@ -480,7 +477,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220170611";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220170912";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -590,6 +587,27 @@ const normNid = n => toEnDigits(n||"").replace(/\D/g,"");
 const validNid = n => /^\d{6,14}$/.test(normNid(n));
 // مفتاح التفعيل = بصمة (رقم العضوية | آخر 9 أرقام من الهاتف | تاريخ الميلاد | الرقم الوطني)
 const activationKey = (num, phone, dob, nid) => sha(`${pad4(num)}|${normPhone(phone)}|${dob}|${normNid(nid)}`);
+// الوضع الدراسي: طالب جامعي (جامعة، تخصص، سنة) / خريج (جامعة، تخصص، عمل اختياري) / غير جامعي (العمل)
+const EDU=["طالب جامعي","خريج","غير جامعي"], YEARS=["الأولى","الثانية","الثالثة","الرابعة","الخامسة","السادسة"];
+const eduOf=m=>m?.eduStatus||(m?.studyYear==="خريج"?"خريج":m?.university?"طالب جامعي":"");
+const eduHTML=(P,d={})=>{ const e=eduOf(d), sel=(v,x)=>v===x?"selected":"";
+  return `<label for="${P}-edu">الوضع الدراسي <span class="req">*</span></label><select id="${P}-edu"><option value="">— اختر —</option>${EDU.map(x=>`<option ${sel(e,x)}>${x}</option>`).join("")}</select>
+  <div id="${P}-ew-uni"><label for="${P}-uni">الجامعة أو الكلية <span class="req">*</span></label><input id="${P}-uni" value="${esc(d.university||"")}"></div>
+  <div id="${P}-ew-major"><label for="${P}-major">التخصص <span class="req">*</span></label><input id="${P}-major" value="${esc(d.major||"")}"></div>
+  <div id="${P}-ew-year"><label for="${P}-year">السنة الدراسية <span class="req">*</span></label><select id="${P}-year"><option value="">— اختر —</option>${YEARS.map(y=>`<option ${sel(d.studyYear,y)}>${y}</option>`).join("")}</select></div>
+  <div id="${P}-ew-job"><label for="${P}-job">شو بتشتغل؟ <span class="req" id="${P}-jobreq">*</span><span class="opt" id="${P}-jobopt">(اختياري)</span></label><input id="${P}-job" value="${esc(d.job||"")}" placeholder="الوظيفة أو المهنة"></div>`; };
+function bindEdu(P){ const sh=()=>{ const e=$(`#${P}-edu`).value; const on=(k,v)=>$(`#${P}-ew-${k}`).classList.toggle("hidden",!v);
+    on("uni",e==="طالب جامعي"||e==="خريج"); on("major",e==="طالب جامعي"||e==="خريج"); on("year",e==="طالب جامعي"); on("job",e==="خريج"||e==="غير جامعي");
+    $(`#${P}-jobreq`).classList.toggle("hidden",e!=="غير جامعي"); $(`#${P}-jobopt`).classList.toggle("hidden",e==="غير جامعي"); };
+  $(`#${P}-edu`).onchange=sh; sh(); }
+function readEdu(P){ const g=k=>($(`#${P}-${k}`)?.value||"").trim(), e=g("edu");
+  if(!e) return {err:"اختر الوضع الدراسي"};
+  if(e!=="غير جامعي"&&(!g("uni")||!g("major"))) return {err:"اكتب الجامعة والتخصص"};
+  if(e==="طالب جامعي"&&!g("year")) return {err:"اختر السنة الدراسية"};
+  if(e==="غير جامعي"&&!g("job")) return {err:"اكتب شو بتشتغل"};
+  return {eduStatus:e, university:e==="غير جامعي"?"":g("uni"), major:e==="غير جامعي"?"":g("major"), studyYear:e==="طالب جامعي"?g("year"):e==="خريج"?"خريج":"", job:e==="طالب جامعي"?"":g("job")}; }
+const eduText=m=>{ const e=eduOf(m); if(e==="غير جامعي") return `غير جامعي${m.job?" – "+m.job:""}`; if(!e) return "";
+  return `${e} · ${[m.university,m.major].filter(Boolean).join(" – ")}${e==="طالب جامعي"&&m.studyYear?` (${m.studyYear})`:""}${e==="خريج"&&m.job?` · ${m.job}`:""}`; };
 const statusKey = (nid, dob) => sha(`${normNid(nid)}|${dob}`);
 
 // نافذة تأكيد بدل نوافذ المتصفح
@@ -673,6 +691,7 @@ const pct = v => v==null ? "—" : Math.round(v*100)+"%";
 
 // ================= التنقل بين شاشات الدخول =================
 function showView(id, num){
+  if(id==="v-apply"&&!$("#p-eduw").innerHTML){ $("#p-eduw").innerHTML=eduHTML("p"); bindEdu("p"); }
   ["v-login","v-activate","v-apply","v-status","v-forgot"].forEach(v=>$("#"+v).classList.add("hidden"));
   $("#"+id).classList.remove("hidden"); window.scrollTo(0,0);
   $("#alt-login").classList.toggle("hidden",id!=="v-login"); $("#alt-back").classList.toggle("hidden",id==="v-login");
@@ -773,7 +792,8 @@ $("#p-s1-box").innerHTML=skillField("p-s1"); $("#p-s2-box").innerHTML=skillField
 $("#b-apply").onclick = async () => {
   const v=id=>$(id).value.trim();
   if(v("#p-name").split(/\s+/).length<3||!v("#p-phone")||!v("#p-dob")||!v("#p-nid")) return msg("#m-apply","أكمل الحقول الإجبارية: الاسم (ثلاثي على الأقل)، الرقم الوطني، الهاتف، تاريخ الميلاد");
-  if(!v("#p-uni")||!v("#p-major")||!v("#p-year")||!v("#p-city")||!getSkill("p-s1")) return msg("#m-apply","أكمل الحقول الإجبارية: الجامعة، التخصص، السنة الدراسية، مكان السكن، المهارة الأساسية");
+  const ed=readEdu("p"); if(ed.err) return msg("#m-apply",ed.err);
+  if(!v("#p-city")||!getSkill("p-s1")) return msg("#m-apply","أكمل الحقول الإجبارية: مكان السكن، المهارة الأساسية");
   if(!$("#p-pledge").checked) return msg("#m-apply","يجب الموافقة على التعهد بصحة المعلومات");
   if(!validNid(v("#p-nid"))) return msg("#m-apply","تأكد من الرقم الوطني");
   $("#b-apply").disabled=true;
@@ -782,8 +802,8 @@ $("#b-apply").onclick = async () => {
     const prev=await getDoc(doc(db,"applicationStatus",sk));
     if(prev.exists() && prev.data().status==="pending"){ $("#b-apply").disabled=false; return msg("#m-apply","عندك طلب انتساب مُرسل وهو قيد المراجعة. تابعه من «متابعة طلبي».",true); }
     if(prev.exists() && prev.data().status==="approved"){ $("#b-apply").disabled=false; return msg("#m-apply",`طلبك مقبول مسبقاً ورقم عضويتك <b dir="ltr">#${esc(prev.data().number)}</b>.${goBtn("v-status","متابعة طلبي")}`,true); }
-    await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),university:v("#p-uni"),
-      major:v("#p-major"),studyYear:v("#p-year"),city:v("#p-city"),skill1:getSkill("p-s1"),skill2:getSkill("p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
+    await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),
+      eduStatus:ed.eduStatus,university:ed.university,major:ed.major,studyYear:ed.studyYear,job:ed.job,city:v("#p-city"),skill1:getSkill("p-s1"),skill2:getSkill("p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
     await setDoc(doc(db,"applicationStatus",sk),{status:"pending",at:serverTimestamp()});
     msg("#m-apply","تم إرسال طلبك. تابع حالته من «متابعة طلبي» برقمك الوطني وتاريخ ميلادك.",true);
   }catch(e){ $("#b-apply").disabled=false; msg("#m-apply","تعذّر الإرسال: "+esc(e.message)); }
@@ -991,7 +1011,7 @@ async function viewAccount(){
     ${(S.profile.roles||[]).length?`<div class="chips">${S.profile.roles.map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}</span>`).join("")}</div>`:""}</div>
   <div class="card"><h3>بياناتي</h3>
     ${row("الرقم الوطني",nid?"••••••"+nid.slice(-4):"",true)}${row("رقم الهاتف",m.phone,true)}${row("تاريخ الميلاد",m.dob,true)}
-    ${row("الجامعة",m.university)}${row("التخصص",m.major)}${row("السنة الدراسية",m.studyYear)}${row("مكان السكن",m.city)}
+    ${row("الوضع الدراسي",eduOf(m))}${eduOf(m)!=="غير جامعي"?row("الجامعة",m.university)+row("التخصص",m.major):""}${eduOf(m)==="طالب جامعي"?row("السنة الدراسية",m.studyYear):""}${m.job?row("العمل",m.job):""}${row("مكان السكن",m.city)}
     ${row("المهارات",[m.skill1,m.skill2].filter(Boolean).join("، "))}${row("تاريخ الانتساب",m.joinDate,true)}
     <p class="muted" style="margin-top:10px">لتصحيح أي معلومة تواصل مع أمين السر.</p></div>
   <div class="card"><h3>المظهر</h3>${modeSeg().replace('class="mseg"','class="mseg" style="padding:0"')}<p class="muted" style="margin:8px 0 0">«تلقائي» يتبع إعداد جهازك.</p></div>
@@ -1815,14 +1835,20 @@ async apps(){
   const s=await getDocs(query(collection(db,"applications"),where("status","==","pending")));
   const list=s.docs.map(d=>({id:d.id,...d.data()}));
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">طلبات الانتساب</h2>${list.length?list.map(a=>`<div class="card">
-    <h3>${esc(a.name)}</h3><p class="muted" style="margin:0 0 8px">${esc(a.phone)} · ${esc(a.dob)} · و: <span dir="ltr">${esc(a.nationalId||"")}</span> · ${esc(a.university)} – ${esc(a.major)} (${esc(a.studyYear)}) · ${esc(a.city)} · ${esc(a.skill1)} ${a.skill2?"، "+esc(a.skill2):""}</p>
+    <h3>${esc(a.name)}</h3><p class="muted" style="margin:0 0 8px">${esc(a.phone)} · ${esc(a.dob)} · و: <span dir="ltr">${esc(a.nationalId||"")}</span> · ${esc(eduText(a))} · ${esc(a.city)} · ${esc(a.skill1)} ${a.skill2?"، "+esc(a.skill2):""}</p>
     <div class="row wrap"><div><label>الصفة</label><select data-rank="${a.id}">${RANKS.map(r=>`<option>${r}</option>`).join("")}</select></div>
-    <div><label>الرهط</label><select data-raht="${a.id}">${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select></div></div>
+    <div><label>الرهط</label><select data-raht="${a.id}"><option value="">بدون رهط</option>${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select></div></div>
+    <div class="row wrap"><div><label>الحالة</label><select data-st="${a.id}"><option>مستجد</option><option>مستمر</option></select></div>
+    <div class="hidden" data-jdw="${a.id}"><label>تاريخ الانضمام للمجموعة</label><input type="date" data-jd="${a.id}" max="${today()}" value="${today()}"></div></div>
+    <p class="muted" style="margin:6px 0 0;font-size:13px" data-jfn="${a.id}">عليه رسوم انتساب ${fmtMoney(+S.settings.joinFee||0)}.</p>
     <div class="row" style="margin-top:10px"><button class="btn" data-ok="${a.id}">اعتماد</button><button class="btn danger" data-no="${a.id}">رفض</button></div></div>`).join("")
     :'<p class="empty">لا طلبات جديدة.</p>'}`;
+  // المستمر: تاريخ انضمامه الحقيقي وبدون رسوم انتساب. المستجد: اليوم ومع رسوم انتساب
+  $("#main").querySelectorAll("[data-st]").forEach(sel=>sel.onchange=()=>{ const id=sel.dataset.st, old=sel.value==="مستمر";
+    $(`[data-jdw="${id}"]`).classList.toggle("hidden",!old); $(`[data-jfn="${id}"]`).textContent=old?"بدون رسوم انتساب (عضو مستمر).":`عليه رسوم انتساب ${fmtMoney(+S.settings.joinFee||0)}.`; });
   $("#main").querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{
-    b.disabled=true; const a=list.find(x=>x.id===b.dataset.ok); const raht=$(`[data-raht="${a.id}"]`).value, rank=$(`[data-rank="${a.id}"]`).value;
-    const num=await createMember({name:a.name,phone:a.phone,dob:a.dob,nationalId:a.nationalId||"",university:a.university,major:a.major,studyYear:a.studyYear,city:a.city,skill1:a.skill1,skill2:a.skill2,raht,rank,status:"مستجد",joinFee:true});
+    b.disabled=true; const a=list.find(x=>x.id===b.dataset.ok); const raht=$(`[data-raht="${a.id}"]`).value, rank=$(`[data-rank="${a.id}"]`).value, st=$(`[data-st="${a.id}"]`).value, old=st==="مستمر";
+    const num=await createMember({name:a.name,phone:a.phone,dob:a.dob,nationalId:a.nationalId||"",eduStatus:eduOf(a),university:a.university||"",major:a.major||"",studyYear:a.studyYear||"",job:a.job||"",city:a.city,skill1:a.skill1,skill2:a.skill2,raht,rank,status:st,joinFee:!old,joinDate:old?($(`[data-jd="${a.id}"]`).value||today()):today()});
     const batch=writeBatch(db);
     batch.update(doc(db,"applications",a.id),{status:"approved",number:num});
     batch.set(doc(db,"applicationStatus",a.statusKey),{status:"approved",number:num});
@@ -2102,13 +2128,13 @@ function compressImage(file,max=1100,q=0.72){
 // إضافة عضو أو تعديل بياناته (أمين السر)
 function memberForm(edit, list=[]){
   S.inner=true; $("#h-title").textContent=edit?"تعديل عضو":"إضافة عضو"; window.scrollTo(0,0);
-  const f=[["name","الاسم"],["nationalId","الرقم الوطني","nid"],["phone","رقم الهاتف","tel"],["dob","تاريخ الميلاد","date"],["university","الجامعة"],["major","التخصص"],["studyYear","السنة الدراسية"],["city","مكان السكن"],["skill1","المهارة الأساسية"],["skill2","مهارة إضافية"]];
+  const f=[["name","الاسم"],["nationalId","الرقم الوطني","nid"],["phone","رقم الهاتف","tel"],["dob","تاريخ الميلاد","date"],["edu",""],["city","مكان السكن"],["skill1","المهارة الأساسية"],["skill2","مهارة إضافية"]];
   const used=new Set(list.map(m=>m.num));
   const free=Array.from({length:RESERVED},(_,i)=>pad4(i+1)).filter(n=>!used.has(n));
   const v=k=>esc(edit?.[k]||"");
   $("#main").innerHTML=`<h2 class="sec">${edit?`تعديل بيانات <span dir="ltr">#${edit.num}</span>`:"إضافة عضو"}</h2><div class="card">
   ${!edit?`<label for="mf-num">رقم العضوية</label><select id="mf-num"><option value="" id="mf-next">رقم جديد تلقائياً (الرقم التالي)</option>${free.map(n=>`<option value="${n}">#${n} (محجوز للقيادة)</option>`).join("")}</select>`:""}
-  ${f.map(([k,l,t])=>`<label for="mf-${k}">${l}${k==="skill2"?' <span class="opt">(اختياري)</span>':' <span class="req">*</span>'}</label>${
+  ${f.map(([k,l,t])=>k==="edu"?eduHTML("mf",edit||{}):`<label for="mf-${k}">${l}${k==="skill2"?' <span class="opt">(اختياري)</span>':' <span class="req">*</span>'}</label>${
     k==="skill1"||k==="skill2" ? skillField("mf-"+k, edit?.[k]||"", k==="skill1")
     : k==="studyYear" ? `<select id="mf-studyYear"><option value="">— اختر —</option>${["الأولى","الثانية","الثالثة","الرابعة","الخامسة","خريج"].map(y=>`<option value="${y}" ${edit?.studyYear===y?"selected":""}>${y}</option>`).join("")}</select>`
     : `<input id="mf-${k}" ${t&&t!=="nid"?`type="${t}"`:""} value="${v(k)}" ${t==="tel"||t==="nid"?'dir="ltr" inputmode="numeric"':""}>`}`).join("")}
@@ -2127,11 +2153,13 @@ function memberForm(edit, list=[]){
     numInfo(edit.num).then(i=>{ const e=$("#mf-acc"); if(e) e.innerHTML=!i?'<span class="badge no">غير مفعّل</span>':i.state==="active"?'<span class="badge ok">مفعّل</span>':i.state==="reset"?'<span class="badge wait">بانتظار إعادة التفعيل</span>':'<span class="badge no">غير مفعّل</span>'; });
     $("#mf-reset").onclick=()=>resetAccount(edit);
   }
+  bindEdu("mf");
   $("#mf-status").addEventListener("change",e=>{ if(e.target.value==="مستجد") $("#mf-jd").value=today(); });
   $("#mf-save").onclick=async()=>{
     const data=Object.fromEntries(f.map(([k])=>[k, k==="skill1"||k==="skill2" ? getSkill("mf-"+k) : $("#mf-"+k).value.trim()])); data.raht=$("#mf-raht").value; data.status=$("#mf-status").value; data.rank=$("#mf-rank").value; data.joinDate=$("#mf-jd").value||today();
     if(!data.rank) return toast("حدّد صفة العضو: فرد رهط، رائد رهط، رائد أكبر أو قائد"); data.joinFee=$("#mf-join").checked;
-    if(["name","nationalId","phone","dob","university","major","studyYear","city","skill1"].some(k=>!data[k])) return toast("أكمل كل الحقول الإجبارية");
+    delete data.edu; const ed=readEdu("mf"); if(ed.err) return toast(ed.err); delete ed.err; Object.assign(data,ed);
+    if(["name","nationalId","phone","dob","city","skill1"].some(k=>!data[k])) return toast("أكمل كل الحقول الإجبارية");
     if(!validNid(data.nationalId)) return toast("تأكد من الرقم الوطني");
     data.nationalId=normNid(data.nationalId);
     $("#mf-save").disabled=true;
@@ -2182,7 +2210,7 @@ async function memberProfile(m, list=[]){
     ${pm?`<div class="card"><div class="between"><h3 style="margin:0">الرسوم</h3>${late.length||jd?`<span class="badge no">عليه ${fmtMoney(late.length*fee+(jd?jf:0))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
       ${monthStrip(pm,false,lateYears(pm))}${jd?`<p class="muted" style="margin:8px 0 0">+ رسوم الانتساب ${fmtMoney(jf)} غير مدفوعة</p>`:""}
       <button class="btn block soft" id="pf-fees" style="margin-top:12px">فتح رسومه</button></div>`:""}
-    <div class="card"><h3>البيانات</h3>${kv("الرقم الوطني",m.nationalId)}${kv("الهاتف",m.phone)}${kv("تاريخ الميلاد",m.dob)}${kv("الجامعة",m.university)}${kv("التخصص",m.major)}${kv("السنة الدراسية",m.studyYear)}${kv("السكن",m.city)}${kv("المهارات",[m.skill1,m.skill2].filter(Boolean).join("، "))}${kv("تاريخ الانضمام",m.joinDate)}
+    <div class="card"><h3>البيانات</h3>${kv("الرقم الوطني",m.nationalId)}${kv("الهاتف",m.phone)}${kv("تاريخ الميلاد",m.dob)}${kv("الوضع الدراسي",eduOf(m))}${kv("الجامعة",m.university)}${kv("التخصص",m.major)}${eduOf(m)==="طالب جامعي"?kv("السنة الدراسية",m.studyYear):""}${kv("العمل",m.job)}${kv("السكن",m.city)}${kv("المهارات",[m.skill1,m.skill2].filter(Boolean).join("، "))}${kv("تاريخ الانضمام",m.joinDate)}
       ${has("secretary")?'<button class="btn block ghost" id="pf-edit" style="margin-top:12px">تعديل البيانات وحالة العضوية</button>':""}</div>
     <div class="card"><h3>ملاحظات القيادة</h3>
       ${notes.length?`<div class="list">${notes.map(n=>`<div class="it"><div class="grow"><span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date||"")} · ${esc(n.byName||"")}</div></div>${has("admin")||n.by===S.user.uid?`<button class="edbtn" data-pn="${n.id}" aria-label="تعديل الملاحظة">${ICONS.edit}</button>`:""}</div>`).join("")}</div>`:'<p class="muted" style="margin:0">لا ملاحظات.</p>'}
@@ -2299,7 +2327,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220170611";
+const BUILD="20261220170912";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
