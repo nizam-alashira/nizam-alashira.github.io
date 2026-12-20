@@ -478,7 +478,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220013653";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220095552";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1309,7 +1309,7 @@ async function viewLead(sub){
     ["المتابعة",[
       has("attendance")&&["attendance","الحضور والغياب","الإحصاء المسبق والمسح والتأكيد"],
       has("attendance")&&["meetings","اللقاءات","المواعيد والإحصاء والتقييمات"],
-      (has("senior")||S.profile.roles.includes("follower"))&&["overview","المتابعة",has("senior")?"التزام الأعضاء والتنبيهات":"التزام رهطك والتنبيهات"],
+      anyRole()&&["overview","المتابعة",!isStaff()&&S.profile.followRaht?"التزام رهطك والتنبيهات":"التزام الأعضاء والتنبيهات"],
       anyRole()&&["notes","الملاحظات","ملاحظة على عضو"]]],
     ["الأعضاء",[
       has("secretary")&&["apps","طلبات الانتساب","مراجعة واعتماد"],
@@ -2242,7 +2242,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220013653";
+const BUILD="20261220095552";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
