@@ -479,7 +479,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220103936";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220104143";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1979,13 +1979,16 @@ async roles(){
   const pick=uid=>{
     const u=users.find(x=>x.uid===uid); $("#rl-sel").value=uid; $("#rl-q").value=""; $("#rl-hits").innerHTML="";
     if(!u){ $("#rl-ed").innerHTML=""; return; }
-    $("#rl-ed").innerHTML=`<div class="card"><div class="acc-head" style="margin-bottom:10px"><span class="av sm" data-notr>${esc((u.name||"؟").charAt(0))}</span><div><b>${esc(u.name||"")}</b><div class="muted" dir="ltr" style="text-align:start">#${u.memberNumber}</div></div></div>
+    $("#rl-ed").innerHTML=`<div class="card"><div class="acc-head" style="margin-bottom:10px"><span class="av sm" data-notr>${esc((u.name||"؟").charAt(0))}</span><div><b>${esc(u.name||"")}</b><div class="muted" style="text-align:start"><span dir="ltr">#${u.memberNumber}</span>${(u.roles||[]).length?" · "+u.roles.map(r=>esc(ROLES[r]?.t||r)).join("، "):""}</div></div></div>
       <p class="muted" style="margin:0 0 8px;font-size:13px">صفته: <b>${esc(u.rank||"بلا صفة")}</b>. رائد الرهط والرائد الأكبر بيجوا من الصفة تلقائياً، وبتتغيّر من صفحة العضو.</p>
       ${Object.entries(ROLES).filter(([k])=>!RANK_ROLES.includes(k)).map(([k,r])=>`<label class="chk"><input type="checkbox" data-r="${k}" ${(u.roles||[]).includes(k)?"checked":""}> ${r.t} <span class="muted">– ${r.d}</span></label>`).join("")}</div>`;
     $("#rl-ed").querySelectorAll("[data-r]").forEach(c=>c.onchange=async()=>{
       const set=new Set(u.roles||[]); c.checked?set.add(c.dataset.r):set.delete(c.dataset.r);
       if(u.uid===S.user.uid && c.dataset.r==="admin" && !c.checked){ c.checked=true; return toast("لا يمكنك إزالة دور المدير عن نفسك"); }
-      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles.filter(r=>!RANK_ROLES.includes(r))}); audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
+      u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles.filter(r=>!RANK_ROLES.includes(r))});
+      // إذا عدّلت أدوارك إنت، بتتحدّث صفحاتك وقوائمك فوراً
+      if(u.uid===S.user.uid){ S.profile.roles=u.roles.filter(r=>!RANK_ROLES.includes(r)); applyRankRoles(); buildTabs(); }
+      const hd=$("#rl-ed .acc-head .muted"); if(hd) hd.innerHTML=`<span dir="ltr">#${u.memberNumber}</span>${u.roles.length?" · "+u.roles.map(r=>esc(ROLES[r]?.t||r)).join("، "):""}`; audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
     });
     $("#rl-ed").scrollIntoView({behavior:"smooth",block:"start"});
   };
@@ -2254,7 +2257,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220103936";
+const BUILD="20261220104143";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
