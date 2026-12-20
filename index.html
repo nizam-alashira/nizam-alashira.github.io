@@ -479,7 +479,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261220104341";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261220104657";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -686,6 +686,9 @@ function applyRankRoles(){
   S.profile.roles=[...(S.profile.roles||[]).filter(r=>!RANK_ROLES.includes(r)), ...rankRoles(S.member)];
   S.profile.followRaht=S.profile.roles.includes("follower")?S.member.raht:"";
 }
+// سطور البطاقة: الصفة (مع الرهط لأفراد الرهط ورواده)، وتحتها مهام القائد. بدون «مدير النظام» وبدون حالة العضوية
+const cardLine1=m=>{ const rk=m?.rank||""; const withRaht=!rk||rk==="فرد رهط"||rk==="رائد رهط"; return [rk, withRaht?m?.raht||"":""].filter(Boolean).join(" · ")||"عشيرة الجوالة"; };
+const cardLine2=roles=>(roles||[]).filter(r=>!["admin","follower","senior"].includes(r)).map(r=>ROLES[r]?.t||r).join(" · ");
 // سطر «الرهط · الحالة» بدون فاصل زايد، والقائد بتنكتب صفته مكان الرهط
 const subLine=m=>[m?.raht||m?.rank||"", m?.status||""].filter(Boolean).map(esc).join(" · ");
 async function copyText(t,msg="تم النسخ"){ try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.append(a); a.select(); try{ document.execCommand("copy"); }catch(_){} a.remove(); } toast(msg,true); }
@@ -1037,7 +1040,7 @@ async function viewHome(){
   $("#main").innerHTML=`
   <div class="idcard">
     <p class="nm">${esc(m.name||S.profile.name)}</p>
-    <div class="rh">${subLine(m)}</div>
+    <div class="rh">${esc(cardLine1(m))}</div>${cardLine2(S.profile.roles)?`<div class="rh" style="margin-top:2px;font-size:13px">${esc(cardLine2(S.profile.roles))}</div>`:""}
     <div class="num">#${esc(num)} ${copyBtn(num,"نسخ رقم العضوية")}</div>
     <div class="qrbox"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></div>
     <div class="hint">اعرض هذا الرمز على قائد الحضور</div>
@@ -1153,7 +1156,8 @@ async function memberCard(num, m){
   const name=(m.name||S.profile.name||""); let fs=46; x.font=`700 ${fs}px ${F}`;
   while(x.measureText(name).width>560 && fs>26){ fs-=2; x.font=`700 ${fs}px ${F}`; }
   x.fillStyle="#1C1B1F"; x.fillText(name,W-56,268);
-  x.fillStyle="#5F6368"; x.font=`500 26px ${F}`; x.fillText([m.raht,m.status].filter(Boolean).join(" · ")||"عشيرة الجوالة",W-56,316);
+  x.fillStyle="#5F6368"; x.font=`500 26px ${F}`; x.fillText(cardLine1(m),W-56,316);
+  const l2=num===S.profile.memberNumber?cardLine2(S.profile.roles):""; if(l2){ x.font=`500 21px ${F}`; x.fillText(l2,W-56,352); }
   x.direction="ltr"; x.textAlign="right"; x.fillStyle="#D3242C"; x.font=`700 72px ${F}`; x.fillText("#"+num,W-56,430);
   x.direction="rtl"; x.fillStyle="#5F6368"; x.font=`500 20px ${F}`; x.fillText("رقم العضوية",W-56,462);
   if(qr){ x.fillStyle="#fff"; x.strokeStyle="#E7E7EB"; x.lineWidth=2; rr(56,170,300,300,20); x.fill(); x.stroke(); x.imageSmoothingEnabled=false; x.drawImage(qr,74,188,264,264); }
@@ -2266,7 +2270,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261220104341";
+const BUILD="20261220104657";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
