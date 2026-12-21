@@ -64,6 +64,7 @@ const EN = {
   "تثبيت الآن": "Install now",
   "لاحقاً": "Later",
   "فهمت": "Got it",
+  "أضف إلى تقويم الآيفون": "Add to iPhone calendar", "أضف إلى تقويم الأندرويد": "Add to Android calendar", "أضف إلى التقويم": "Add to calendar", "إن تغيّر موعد اللقاء فأضفه من جديد": "If the meeting time changes, add it again",
   "أهلاً بك": "Welcome", "أول مرة تدخل؟ فعّل حسابك": "First time here? Activate your account", "الرجوع لتسجيل الدخول": "Back to sign in",
   "بياناتك": "Your details", "أدخلها كما هي في سجل العشيرة.": "Enter them exactly as in the crew records.", "التالي": "Next", "السابق": "Back", "اختر كلمة تتذكرها ولا يعرفها غيرك.": "Pick one you'll remember and no one else knows.", "تفعيل الحساب": "Activate account",
   "من أنت؟": "Who are you?", "بياناتك الشخصية.": "Your personal details.", "دراستك وسكنك": "Study and home", "لنتعرّف عليك أكثر.": "So we can get to know you.", "مهاراتك": "Your skills", "ما الذي تتقنه؟": "What are you good at?",

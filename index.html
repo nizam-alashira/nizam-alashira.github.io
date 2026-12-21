@@ -470,7 +470,7 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}de
 header.top #h-logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 4px 9px light-dark(rgba(70,20,30,.16),rgba(0,0,0,.4)))}
 .rph{display:flex;justify-content:space-between;align-items:center;gap:12px}.rph h2{margin:0;font-size:24px;color:#fff}.rph>b{font-size:46px;font-weight:700;line-height:1.1}.rpk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.rpk>div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:10px 6px;text-align:center;box-shadow:none}.rpk b{display:block;font-size:22px;color:#fff}.rpk span{font-size:13px;color:#FFD9DE}
 .rpi .rps{max-height:62vh;overflow:auto;border-radius:18px;margin-bottom:12px;border:1px solid var(--line)}.rpi img{display:block;width:100%}.btn .ico{width:20px;height:20px;vertical-align:-4px}
-.calb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:12px;border:0;border-top:1px solid var(--line);background:none;color:var(--red);font-weight:600;font-size:15px;padding:12px 0 0;cursor:pointer}.calb svg{width:20px;height:20px}
+.calb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:12px;border:0;border-top:1px solid var(--line);background:none;color:var(--red);font-weight:600;font-size:15px;padding:12px 0 0;cursor:pointer;text-decoration:none}.calb svg{width:20px;height:20px}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .inst{text-align:center}.inst>img{border-radius:18px;box-shadow:0 8px 20px rgba(70,20,30,.2)}.inst h3{margin:12px 0 2px;font-size:20px}.mdl .inst p{font-size:15px;font-weight:400;color:var(--mut);margin:0 0 14px}.inst ol{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px;text-align:start}.inst li{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:16px;padding:10px 12px;font-size:15px}.inst li b{font-weight:600}.inst li span{width:38px;height:38px;border-radius:12px;background:var(--redb);color:var(--red);display:grid;place-items:center;flex:none}.inst li svg{width:21px;height:21px}
 .calb svg,.inst li svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.inst li svg[fill]{fill:currentColor;stroke:none}
@@ -669,7 +669,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222024133";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222024603";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1363,13 +1363,13 @@ async function viewHome(){
       <button class="gbtn" data-copy="${esc(num)}" aria-label="نسخ رقم العضوية"><span dir="ltr">#${esc(num)}</span>${ICONS.copy}</button></div>
       <button class="qrt" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button></div>
   </div>
-  <div id="mt-card"></div><div id="cal-test"></div><div id="hm-two"></div><div id="rt-card"></div>
+  <div id="mt-card"></div><div id="hm-two"></div><div id="rt-card"></div>
 `;
   drawQR($("#qr"), `NZ:${num}`);
   $("#b-mcard").onclick=()=>memberCard(num, m);
   $("#qr-b").onclick=()=>{ const w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box qrbig" role="dialog" aria-modal="true" aria-label="رمز الحضور"><h3 data-notr>${esc(m.name||S.profile.name)}</h3><img id="qr2" alt=""><p style="margin:12px 0 0;font-size:15px">اعرض هذا الرمز على قائد الحضور</p><button class="btn block ghost" data-a="0">إغلاق</button></div>`;
     w.onclick=e=>{ if(e.target===w||e.target.dataset?.a) w.remove(); }; document.body.append(w); drawQR(w.querySelector("#qr2"),`NZ:${num}`); };
-  renderMeetingCard(plan); renderRateCard(); renderHomeTwo(); calTest();
+  renderMeetingCard(plan); renderRateCard(); renderHomeTwo();
 }
 // مربعان سريعان: التكاليف والرسوم
 async function renderHomeTwo(){
@@ -1396,23 +1396,16 @@ async function meetingNear(dir){
   const s=await getDocs(q); return s.empty?null:{id:s.docs[0].id,...s.docs[0].data()};
 }
 // ---------- أضف للتقويم ----------
-// الأردن على توقيت +03:00 طول السنة. الزر ظاهر لمدير النظام فقط لحد ما ينفحص على الجوالات
-const CAL_ALL=false;
+// الأردن على توقيت +03:00 طول السنة
 function calEvent(mt,pl){ const st=mt.start||"17:00", a=new Date(`${mt.date}T${st}:00+03:00`), b=mt.end&&mt.end>st?new Date(`${mt.date}T${mt.end}:00+03:00`):new Date(+a+72e5), z=d=>d.toISOString().replace(/[-:]|\.\d+/g,"");
   const ty=mt.type||"لقاء", title=`${ty} عشيرة الجوالة`, desc=[pl?.title,pl&&planAxes(pl).length?"المحاور: "+planAxes(pl).join("، "):"",location.origin].filter(Boolean).join("\n");
   const e=t=>t.replace(/[\\;,]/g,x=>"\\"+x).replace(/\n/g,"\\n");
   return {google:"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:title,dates:z(a)+"/"+z(b),ctz:"Asia/Amman",details:desc}),
     ics:["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//nizam-alashira//AR","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",`UID:${mt.id}@nizam-alashira`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(a)}`,`DTEND:${z(b)}`,`SUMMARY:${e(title)}`,`DESCRIPTION:${e(desc)}`,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+e(title),"TRIGGER:-P1D","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")}; }
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-function addCal(mt,pl){ const E=calEvent(mt,pl), w=document.createElement("div"); w.className="mdl";
-  w.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="أضف للتقويم"><h3 style="margin:0 0 4px">أضف للتقويم</h3><p class="muted" style="font-size:14px;font-weight:400;text-align:start;margin:0 0 14px">إن تغيّر موعد اللقاء فأضفه من جديد.</p>
-    ${isIOS()?`<a class="btn block" id="cal-i" href="data:text/calendar;charset=utf-8,${encodeURIComponent(E.ics)}" download="meeting.ics">تقويم الآيفون</a>`:""}<a class="btn block ${isIOS()?"soft":""}" id="cal-g" target="_blank" rel="noopener" style="margin-top:8px">تقويم Google</a><button class="btn block ghost" data-a="0" style="margin-top:8px">إلغاء</button></div>`;
-  w.querySelector("#cal-g").href=E.google; w.onclick=e=>{ if(e.target===w||e.target.closest("[data-a],a")) setTimeout(()=>w.remove(),e.target.closest("a")?400:0); }; document.body.append(w); }
-// مؤقت: لقاء وهمي لتجربة التقويم، عند عارف اللبدي فقط، ولا يُحفظ في قاعدة البيانات
-function calTest(){ const b=$("#cal-test"), n=myName(); if(!b||!has("admin")||!n.startsWith("عارف")||!n.includes("لبدي")) return;
-  const d=new Date(Date.now()+864e5), mt={id:"test-"+Date.now(),date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,start:"17:00",end:"19:00",type:"تجربة: لقاء"};
-  b.innerHTML=`<div class="card"><div class="mt">${dayTile(mt.date)}<div class="grow"><div class="muted">يظهر عندك فقط</div><h3>لقاء تجريبي</h3><span class="muted" dir="ltr">17:00 – 19:00</span></div></div><button class="calb" id="cal-t">${ICONS.cal}<span>أضف للتقويم</span></button></div>`;
-  $("#cal-t").onclick=()=>addCal(mt,null); }
+// زر واحد حسب الجهاز: الآيفون يفتح تقويمه، والأندرويد يفتح تقويم الهاتف
+function calBtn(mt,pl){ const E=calEvent(mt,pl), ios=isIOS(), t=ios?"أضف إلى تقويم الآيفون":/Android/i.test(navigator.userAgent)?"أضف إلى تقويم الأندرويد":"أضف إلى التقويم";
+  return `<a class="calb" id="mt-cal" ${ios?`href="data:text/calendar;charset=utf-8,${encodeURIComponent(E.ics).replace(/'/g,"%27")}" download="meeting.ics"`:`href="${esc(E.google)}" target="_blank" rel="noopener"`}>${ICONS.cal}<span>${t}</span></a>`; }
 async function renderMeetingCard(plan){
   const box=$("#mt-card"); if(!box) return; const num=S.profile.memberNumber;
   let mt=null; try{ mt=await meetingNear(1); }catch(e){}
@@ -1433,9 +1426,9 @@ async function renderMeetingCard(plan){
       : st && !editing ? `<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>${mine.note?`<p class="rvn" style="margin-top:6px" data-notr>${esc(mine.note)}</p>`:""}<div><button class="lnk" id="rv-edit" style="margin-top:8px">تغيير</button></div>`
       : `<p class="rvq">هل ستحضر؟</p><div class="seg rv" id="rv">${Object.entries(RSVP).map(([k,l])=>`<button data-v="${k}" class="${st===k?"on":""}">${l}</button>`).join("")}</div>
         <div id="rv-more" class="${st&&st!=="حاضر"?"":"hidden"}"><label for="rv-note">السبب <span class="req">*</span></label><input id="rv-note" maxlength="150" placeholder="مثال: لديّ امتحان حتى الساعة 5" value="${esc(mine?.note||"")}"><button class="btn block" id="rv-send">إرسال</button></div>`}
-      ${!started&&(CAL_ALL||has("admin"))?`<button class="calb" id="mt-cal">${ICONS.cal}<span>أضف للتقويم</span></button>`:""}
+      ${!started?calBtn(mt,pl):""}
     </div>`;
-    $("#mt-cal")&&($("#mt-cal").onclick=()=>addCal(mt,pl));
+    $("#mt-cal")&&$("#mt-cal").addEventListener("click",()=>toast("إن تغيّر موعد اللقاء فأضفه من جديد"));
     $("#rv-edit")&&($("#rv-edit").onclick=()=>draw(true));
     let pick=st;
     box.querySelectorAll("#rv [data-v]").forEach(b=>b.onclick=async()=>{ pick=b.dataset.v;
@@ -3198,7 +3191,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222024133";
+const BUILD="20261222024603";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
