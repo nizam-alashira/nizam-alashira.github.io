@@ -107,7 +107,7 @@ service cloud.firestore {
     // مفاتيح التفعيل: تُقرأ بالمفتاح فقط (بصمة رقم العضوية والهاتف وتاريخ الميلاد)
     match /activations/{key} {
       allow get: if true;
-      allow list: if false;
+      allow list: if role('admin'); // للنسخ الاحتياطي
       allow write: if role('secretary');
     }
 
@@ -144,6 +144,7 @@ service cloud.firestore {
       match /rsvp/{num} {
         allow get: if hasUser() && (myNum() == num || anyRole());
         allow list: if anyRole();
+        allow create: if role('admin'); // استرجاع من نسخة احتياطية
         allow create, update: if hasUser() && myNum() == num
           && request.resource.data.keys().hasOnly(['status','note','at'])
           && request.resource.data.status in ['حاضر','متأخر','معتذر']
@@ -159,6 +160,7 @@ service cloud.firestore {
           && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
           && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
           && get(/databases/$(db)/documents/attendance/$(month)/records/$(num)).data.status in ['حاضر','متأخر','مغادرة مبكرة'];
+        allow create: if role('admin'); // استرجاع من نسخة احتياطية
         // تنحذف مع حذف اللقاء
         allow delete: if role('attendance');
       }
@@ -243,8 +245,16 @@ service cloud.firestore {
     match /notes/{id} {
       allow read: if anyRole()
         || (hasUser() && resource.data.num == myNum() && resource.data.visibility == 'member');
-      allow create: if anyRole() && request.resource.data.by == request.auth.uid;
+      allow create: if role('admin') || (anyRole() && request.resource.data.by == request.auth.uid);
       allow update, delete: if role('admin') || (anyRole() && resource.data.by == request.auth.uid);
+    }
+
+    // ---------- النسخ الاحتياطي: مدير النظام فقط ----------
+    match /backups/{id} {
+      allow read, write: if role('admin');
+      match /parts/{i} {
+        allow read, write: if role('admin');
+      }
     }
 
     // ---------- سجل العمليات ----------

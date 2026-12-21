@@ -155,7 +155,7 @@ table.rec td:nth-child(3){white-space:normal}
 .back{background:none;border:0;color:var(--red);font-weight:600;cursor:pointer;padding:0;margin-bottom:8px}
 #reader{width:100%;border-radius:14px;overflow:hidden}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:90vw;text-align:center}
-.chk{display:flex;align-items:center;gap:10px;padding:7px 0;font-weight:600;margin:0}
+.chk{display:flex;align-items:center;gap:10px;padding:7px 0;font-weight:600;margin:0}.chk input{flex:none}
 .chk .muted{font-weight:400}
 .empty{text-align:center;color:var(--mut);padding:24px 0}
 .rh-title{background:var(--redb);color:var(--red);border-radius:10px;padding:6px 12px;font-weight:700;margin:14px 0 4px}
@@ -475,7 +475,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
   EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc as _doc, getDoc as _getDoc, getDocs as _getDocs, setDoc as _setDoc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, collection as _collection, query as _query, where as _where,
-  orderBy as _orderBy, limit as _limit, serverTimestamp, increment, runTransaction as _runTransaction, writeBatch as _writeBatch }
+  orderBy as _orderBy, limit as _limit, serverTimestamp, Timestamp, increment, runTransaction as _runTransaction, writeBatch as _writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // أي حفظ أو تعديل أو حذف بيمسح النسخ المحفوظة من الصفحات، عشان ما تنعرض بيانات قديمة بعد التعديل
 var PAGE_CACHE=new Map();
@@ -504,7 +504,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222004750";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222011359";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -972,7 +972,7 @@ const ICONS = {
 };
 const TITLES={home:"بطاقتي",rec:"سجلي",clan:"العشيرة",ann:"الإعلانات",lead:"القيادة",account:"حسابي",
   attendance:"الحضور والغياب",fees:"رسوم الأعضاء",fund:"صندوق العشيرة",apps:"طلبات الانتساب",members:"الأعضاء",announce:"نشر إعلان",
-  plan:"خطة العشيرة",tasks:"التكاليف",skills:"دليل المهارات",custody:"العهدة",activities:"الأنشطة والرحلات",overview:"المتابعة",meetings:"اللقاءات",notes:"الملاحظات",roles:"الأدوار",settings:"الإعدادات",audit:"سجل العمليات"};
+  backup:"النسخ الاحتياطي",plan:"خطة العشيرة",tasks:"التكاليف",skills:"دليل المهارات",custody:"العهدة",activities:"الأنشطة والرحلات",overview:"المتابعة",meetings:"اللقاءات",notes:"الملاحظات",roles:"الأدوار",settings:"الإعدادات",audit:"سجل العمليات"};
 function buildTabs(){
   const t=[["home","بطاقتي"],["rec","سجلي"],["clan","العشيرة"],["ann","الإعلانات"]];
   if(anyRole()) t.push(["lead","القيادة"]);
@@ -2405,6 +2405,7 @@ async roles(){
 async settings(){
   const st=S.settings; S.tyear=S.tyear||activeYear();
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">الإعدادات</h2>
+  <div class="card" id="bk-card"><h3>النسخ الاحتياطي</h3><p class="muted" style="margin:0 0 10px;font-size:14px">تُحفظ نسخة تلقائياً أول كل شهر. إذا حُذف شيء بالخطأ يمكنك استرجاعه من هنا.</p><button class="btn block soft" id="bk-open">فتح النسخ الاحتياطي</button></div>
   <div class="card"><h3>المالية</h3><div class="row wrap"><div><label for="se-f">الرسوم الشهرية (د.أ)</label><input id="se-f" type="number" step="0.5" min="0" value="${st.monthlyFee}"></div>
   <div><label for="se-j">رسوم الانتساب للجدد (د.أ)</label><input id="se-j" type="number" step="0.5" min="0" value="${st.joinFee??5}"></div></div>
   <label for="se-fsm">بداية حسبة الرسوم</label><div class="row"><select id="se-fsm" aria-label="شهر البداية">${MONTHS.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}" ${(st.feeStart||"2026-12").slice(5)===String(i+1).padStart(2,"0")?"selected":""}>${m}</option>`).join("")}</select>
@@ -2428,6 +2429,7 @@ async settings(){
   <div class="row"><div><label>يحتاج متابعة ≥</label><input data-th="follow" type="number" step="0.05" value="${st.thresholds.follow}"></div><div><label>تنبيه ≥</label><input data-th="warn" type="number" step="0.05" value="${st.thresholds.warn}"></div></div>
   <div class="row wrap"><div><label>غيابات</label><input data-al="absent" type="number" value="${st.alerts.absent}"></div><div><label>تأخيرات</label><input data-al="late" type="number" value="${st.alerts.late}"></div><div><label>مغادرات</label><input data-al="early" type="number" value="${st.alerts.early}"></div></div></div>
   <button class="btn block" id="se-save">حفظ الإعدادات</button>`;
+  $("#bk-open").onclick=()=>{ location.hash="#lead/backup"; };
   $("#se-ty").onchange=e=>{ S.tyear=+e.target.value; LEAD.settings(); };
   $("#se-addr").onclick=()=>{st.rahts=[...document.querySelectorAll("[data-rh]")].map(i=>i.value);st.rahts.push("رهط جديد");LEAD.settings();};
   $("#se-save").onclick=async()=>{
@@ -2440,6 +2442,21 @@ async settings(){
   };
 },
 
+// ---------- النسخ الاحتياطي (مدير النظام) ----------
+async backup(){
+  if(!has("admin")){ location.hash="#lead"; return; }
+  $("#main").innerHTML=`<h2 class="sec">النسخ الاحتياطي</h2>
+  <div class="card"><p class="muted" style="margin:0 0 10px;font-size:14px">تُحفظ نسخة تلقائياً أول كل شهر، وتبقى هنا آخر ${BK_KEEP} نسخ. الاسترجاع يعيد المحذوف فقط، ولا يغيّر ولا يحذف أي شيء موجود.</p>
+    <button class="btn block" id="bk-now">حفظ نسخة الآن</button></div>
+  <div class="card list" id="bk-list"></div>`;
+  $("#bk-now").onclick=async e=>{ const b=e.target; b.disabled=true; b.textContent="جارٍ الحفظ…";
+    try{ await saveBackup(); audit("نسخة احتياطية"); toast("تم حفظ النسخة"); LEAD.backup(); }
+    catch(x){ b.disabled=false; b.textContent="حفظ نسخة الآن"; toast("تعذّر الحفظ: "+x.message); } };
+  const l=await listBackups(); const box=$("#bk-list"); if(!box) return;
+  box.innerHTML=`<h3>النسخ المحفوظة</h3>`+(l.map((b,i)=>`<button class="it rowbtn" data-bk="${i}"><div class="grow"><b>${esc(b.name)}</b><div class="muted" dir="ltr" style="text-align:right">${esc(bkTime(b.at))}</div></div>${ICONS.chev}</button>`).join("")||'<p class="empty">لا توجد نسخ محفوظة بعد.</p>');
+  box.querySelectorAll("[data-bk]").forEach(x=>x.onclick=()=>openBackup(l[+x.dataset.bk]));
+},
+
 // ---------- سجل العمليات ----------
 async audit(){
   const s=await getDocs(query(collection(db,"audit"),orderBy("at","desc"),limit(100)));
@@ -2447,6 +2464,104 @@ async audit(){
   ${s.docs.map(d=>{const a=d.data();return `<tr><td class="muted">${a.at?.toDate?a.at.toDate().toLocaleString("en-GB"):""}</td><td>${esc(a.byName)}</td><td>${esc(a.action)} <span class="muted">${esc(a.detail)}</span></td></tr>`}).join("")}</table></div>${s.empty?'<p class="empty">لا عمليات مسجلة بعد.</p>':""}</div>`;
 }
 };
+
+// ================= النسخ الاحتياطي =================
+// النسخة محفوظة كنص (بنفس صيغة ملفات درايف) في backups/{id}/parts. السكربت الشهري يكتبها، والتطبيق يقرأها ويسترجع منها
+const BK_KEEP=3, BK_PART=300000;
+const BK_SECS=[["members","الأعضاء",["members"]],["money","الرسوم والصندوق",["payments","fund"]],["attendance","اللقاءات والحضور",["attendance","attendance/records","attendance/rsvp","attendance/ratings"]],
+  ["activities","الأنشطة والرحلات",["activities","activities/regs","activities/ledger"]],["plan","الخطة والتكاليف",["plan","tasks","tasks/status"]],["custody","العهدة",["assets","loans"]],["notes","الملاحظات",["notes"]],["ann","الإعلانات",["announcements"]]];
+const bkKind=p=>p.split("/").filter((_,i)=>i%2===0).join("/");
+const bkRef=p=>_doc(db,...p.split("/"));
+const bkTime=t=>t?.toDate?`${isoLocal(t.toDate())} ${t.toDate().toTimeString().slice(0,5)}`:"";
+const isoLocal=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function bkEnc(v){ if(v==null) return {nullValue:null}; if(typeof v==="string") return {stringValue:v}; if(typeof v==="boolean") return {booleanValue:v};
+  if(typeof v==="number") return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}; if(v.toDate) return {timestampValue:v.toDate().toISOString()};
+  if(Array.isArray(v)) return {arrayValue:{values:v.map(bkEnc)}}; return {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,bkEnc(x)]))}}; }
+function bkDec(v){ if("stringValue" in v) return v.stringValue; if("integerValue" in v) return +v.integerValue; if("doubleValue" in v) return +v.doubleValue; if("booleanValue" in v) return v.booleanValue;
+  if("timestampValue" in v) return Timestamp.fromDate(new Date(v.timestampValue)); if("arrayValue" in v) return (v.arrayValue.values||[]).map(bkDec);
+  if("mapValue" in v) return bkObj(v.mapValue.fields); return null; }
+const bkObj=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,bkDec(v)]));
+// قراءة مباشرة من قاعدة البيانات (بدون الذاكرة) لأقسام محددة
+async function bkRead(kinds){
+  const out=[], K=new Set(kinds), top=[...new Set(kinds.map(k=>k.split("/")[0]))];
+  const col=async(...p)=>{ const q=await _getDocs(_collection(db,...p)); return q.docs.map(d=>{ const o={path:[...p,d.id].join("/"),data:d.data()}; if(K.has(bkKind(o.path))) out.push(o); return d.id; }); };
+  for(const t of top){ let ids=await col(t); const subs=kinds.filter(k=>k.startsWith(t+"/")).map(k=>k.split("/")[1]);
+    if(!subs.length) continue;
+    // سجلات الحضور قد توجد لشهر بلا موعد محفوظ
+    if(t==="attendance"){ const y1=Math.max(new Date().getFullYear(),activeYear()), a=[]; for(let y=2026;y<=y1;y++) for(let m=y===2026?12:1;m<=12;m++) a.push(`${y}-${String(m).padStart(2,"0")}`); ids=[...new Set([...ids,...a])]; }
+    await Promise.all(ids.flatMap(id=>subs.map(x=>col(t,id,x)))); }
+  return out;
+}
+async function listBackups(){ const q=await _getDocs(_query(_collection(db,"backups"),_orderBy("at","desc"))); return q.docs.map(d=>({id:d.id,...d.data()})); }
+async function saveBackup(){
+  const kinds=[...BK_SECS.flatMap(s=>s[2]),"numbers","activations"], docs=await bkRead(kinds);
+  if(!docs.some(d=>bkKind(d.path)==="members")) throw new Error("لم تُقرأ بيانات الأعضاء");
+  const txt=JSON.stringify(docs.map(d=>({path:d.path,fields:bkEnc(d.data).mapValue.fields}))), n=Math.ceil(txt.length/BK_PART);
+  const now=new Date(), id=now.toISOString().replace(/\D/g,"").slice(0,14);
+  for(let i=0;i<n;i++) await _setDoc(_doc(db,"backups",id,"parts",String(i)),{data:txt.slice(i*BK_PART,(i+1)*BK_PART)});
+  await _setDoc(_doc(db,"backups",id),{name:`نسخة يدوية ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`,at:serverTimestamp(),parts:n,count:docs.length});
+  // آخر 3 نسخ فقط
+  for(const b of (await listBackups()).slice(BK_KEEP)){ for(let i=0;i<(b.parts||0);i++) await _deleteDoc(_doc(db,"backups",b.id,"parts",String(i))); await _deleteDoc(_doc(db,"backups",b.id)); }
+}
+async function loadBackup(b){
+  const ps=await Promise.all(Array.from({length:b.parts},(_,i)=>_getDoc(_doc(db,"backups",b.id,"parts",String(i)))));
+  if(ps.some(p=>!p.exists())) throw new Error("النسخة غير مكتملة");
+  const docs=JSON.parse(ps.map(p=>p.data().data).join("")); if(docs.length!==b.count) throw new Error("النسخة غير مكتملة");
+  return docs.map(d=>({path:d.path,data:bkObj(d.fields)}));
+}
+// الموجود في النسخة وغير موجود الآن، كل عنصر مع توابعه
+function bkMissing(old,now,secs){
+  const all=new Map(old.map(d=>[d.path,d])), secOf={}; BK_SECS.forEach(s=>{ if(secs.includes(s[0])) s[2].forEach(k=>secOf[k]=s[0]); });
+  const items=new Map(), kids=[];
+  old.forEach(d=>{ const k=bkKind(d.path), p=d.path.split("/"); if(!secOf[k]||now.has(d.path)) return;
+    if(k==="announcements"&&annUntil(d.data)<today()) return;
+    const up=p.length>2&&p[0]!=="attendance"?p.slice(0,2).join("/"):p[0]==="fund"&&p[1].startsWith("fee-")?"payments/"+p[1].slice(4):null;
+    if(up&&!now.has(up)&&(all.has(up)||p.length>2)) return kids.push([up,d]);
+    items.set(d.path,{key:d.path,sec:secOf[k],label:bkLabel(d,all),docs:[d]}); });
+  kids.forEach(([u,d])=>items.get(u)?.docs.push(d));
+  // العضو يرجع مع رقمه ومفتاح تفعيله
+  old.forEach(d=>{ const p=d.path.split("/"), m=p[0]==="numbers"?p[1]:p[0]==="activations"?d.data.number:null; if(m&&items.has("members/"+m)) items.get("members/"+m).docs.push(d); });
+  return [...items.values()];
+}
+function bkLabel(d,all){
+  const p=d.path.split("/"), k=bkKind(d.path), x=d.data, id=p[p.length-1], par=all.get(p.slice(0,2).join("/"))?.data||{};
+  const who=n=>{ const m=all.get("members/"+n)?.data; return m?`${m.name} #${n}`:`#${n}`; }, mo=v=>/^\d{4}-\d{2}/.test(v||"")?ymLabel(v.slice(0,7)):"", jd=n=>fmtMoney(n);
+  const L={"members":()=>who(id),"payments":()=>`دفعة ${who(x.num)} – ${x.type==="join"?"رسوم انتساب":mo(x.ym||x.date)} – ${jd(x.amount)}`,"fund":()=>`${x.type==="in"?"وارد":"صادر"}: ${x.item} – ${jd(x.amount)}`,
+   "attendance":()=>`موعد لقاء ${mo(p[1])}`,"attendance/records":()=>`حضور ${mo(p[1])} – ${who(id)}: ${x.status}`,"attendance/rsvp":()=>`إحصاء ${mo(p[1])} – ${who(id)}`,"attendance/ratings":()=>`تقييم ${mo(p[1])} – ${who(id)}`,
+   "activities":()=>`نشاط: ${x.title}`,"activities/regs":()=>`تسجيل ${who(id)} في ${par.title||""}`,"activities/ledger":()=>`${par.title||""} – ${x.note} – ${jd(x.amount)}`,
+   "plan":()=>`خطة ${mo(x.ym)}: ${x.title}`,"tasks":()=>`تكليف: ${x.title}`,"tasks/status":()=>`حالة تكليف ${par.title||""} – ${who(id)}`,"assets":()=>`أداة: ${x.name}`,"loans":()=>`عهدة ${x.assetName} عند ${x.name}`,
+   "notes":()=>`ملاحظة على ${who(x.num)}: ${String(x.text||"").slice(0,60)}`,"announcements":()=>`إعلان: ${x.title}`};
+  return (L[k]||(()=>d.path))();
+}
+async function bkRestore(items){
+  // داخل عملية واحدة: لا يُكتب السجل إلا إذا كان غير موجود الآن، فلا يُستبدل أي شيء
+  let n=0; const groups=[[]]; items.forEach(i=>{ let g=groups[groups.length-1]; if(g.length&&g.length+i.docs.length>200) groups.push(g=[]); g.push(...i.docs); });
+  for(const g of groups) n+=await _runTransaction(db,async t=>{ const cur=await Promise.all(g.map(d=>t.get(bkRef(d.path)))); let c=0; g.forEach((d,i)=>{ if(!cur[i].exists()){ t.set(bkRef(d.path),d.data); c++; } }); return c; });
+  dirty(); return n;
+}
+async function openBackup(b){
+  S.inner=true; $("#h-title").textContent=b.name; // زر الرجوع في الأعلى يعود إلى قائمة النسخ
+  $("#main").innerHTML=`<div class="card"><h3>ماذا تريد أن تسترجع؟</h3>${BK_SECS.map(s=>`<label class="chk"><input type="checkbox" data-bs="${s[0]}" checked> ${s[1]}</label>`).join("")}
+   <button class="btn block" id="bk-show" style="margin-top:12px">عرض المحذوف</button></div><div id="bk-res"></div>`;
+  const res=$("#bk-res");
+  document.querySelectorAll("[data-bs]").forEach(x=>x.onchange=()=>res.innerHTML="");
+  $("#bk-show").onclick=async e=>{ const secs=[...document.querySelectorAll("[data-bs]:checked")].map(x=>x.dataset.bs); if(!secs.length) return toast("اختر قسماً واحداً على الأقل");
+    const btn=e.target; btn.disabled=true; res.innerHTML='<div class="card"><p class="empty">جارٍ المقارنة…</p></div>';
+    try{ const kinds=BK_SECS.filter(s=>secs.includes(s[0])).flatMap(s=>s[2]), [old,cur]=await Promise.all([loadBackup(b),bkRead(kinds)]);
+      const items=bkMissing(old,new Set(cur.map(d=>d.path)),secs); if(!res.isConnected) return;
+      if(!items.length){ res.innerHTML='<div class="card"><p class="empty">لا يوجد شيء محذوف. كل ما في النسخة موجود الآن.</p></div>'; return; }
+      res.innerHTML=`<div class="card"><h3>راجع القائمة</h3><p class="muted" style="margin:0 0 8px;font-size:14px">أزل العلامة عمّا حُذف عمداً.</p>
+        ${BK_SECS.map(s=>{ const l=items.filter(i=>i.sec===s[0]); return l.length?`<p class="grp">${s[1]} <span class="muted">(${l.length})</span></p>`+l.map(i=>`<label class="chk"><input type="checkbox" data-bi="${items.indexOf(i)}" checked> <span>${esc(i.label)}</span></label>`).join(""):""; }).join("")}
+        <button class="btn block" id="bk-go" style="margin-top:12px"></button></div>`;
+      const sel=()=>[...res.querySelectorAll("[data-bi]:checked")].map(x=>items[+x.dataset.bi]), go=$("#bk-go"), cnt=()=>{ const n=sel().length; go.textContent=`استرجاع المحدد (${n})`; go.disabled=!n; };
+      res.querySelectorAll("[data-bi]").forEach(x=>x.onchange=cnt); cnt();
+      go.onclick=async()=>{ const l=sel(); if(!await ask(`استرجاع ${l.length} من العناصر المحذوفة؟ لن يتغيّر أي شيء موجود.`,"استرجاع",false)) return;
+        go.disabled=true; go.textContent="جارٍ الاسترجاع…";
+        try{ await bkRestore(l); audit("استرجاع من نسخة",`${b.name}: ${l.length}`);
+          res.innerHTML=`<div class="card"><h3>تم الاسترجاع (${l.length})</h3><div class="list">${l.map(i=>`<div class="it"><div class="grow">${esc(i.label)}</div></div>`).join("")}</div></div>`; toast("تم الاسترجاع"); }
+        catch(x){ cnt(); toast("تعذّر الاسترجاع: "+x.message); } };
+    }catch(x){ res.innerHTML=""; toast("تعذّرت قراءة النسخة: "+x.message); } finally{ btn.disabled=false; } };
+}
 
 // تصغير الصورة على الجهاز قبل حفظها مع الإعلان (بدون خدمة تخزين مدفوعة)
 function compressImage(file,max=1100,q=0.72){
@@ -2660,7 +2775,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222004750";
+const BUILD="20261222011359";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
