@@ -504,7 +504,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222012258";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222013131";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -647,6 +647,19 @@ function ask(text, okLabel="تأكيد", danger=true){
     document.body.append(w); w.querySelector('[data-a="1"]').focus();
   });
 }
+// تأكيد تسجيل الرسوم. إن شملت شهر 12 / 2026 يظهر خيار إضافته إلى الصندوق (مطفأ). يرجع null عند الإلغاء
+function askFees(text, months, fee){
+  if(!months.includes(PRE_YM)) return ask(text,"تسجيل",false).then(ok=>ok?{pre:false}:null);
+  return new Promise(res=>{ const w=document.createElement("div"); w.className="mdl";
+    w.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>${esc(text)}</p>
+      <label class="chk" style="font-weight:600"><input type="checkbox" id="pre-in"> <span>${esc(`أضف دفعة ${ymLabel(PRE_YM)} إلى الصندوق (دفعها الآن)`)}</span></label>
+      <p class="muted" style="font-size:13px;font-weight:400;margin:2px 0 8px">اتركه دون علامة إن كانت محسوبة في الصندوق من قبل.</p>
+      <p id="pre-sum" role="status" style="margin:0 0 12px"></p>
+      <div class="row"><button class="btn ghost" data-a="0">إلغاء</button><button class="btn" data-a="1">تسجيل</button></div></div>`;
+    const c=w.querySelector("#pre-in"), sum=()=>{ const n=(months.length-(c.checked?0:1))*fee; w.querySelector("#pre-sum").textContent=n?`سيُضاف إلى الصندوق: ${fmtMoney(n)}`:"لن يتغيّر الصندوق"; }; c.onchange=sum; sum();
+    w.onclick=e=>{ const a=e.target.dataset?.a; if(a!==undefined||e.target===w){ w.remove(); res(a==="1"?{pre:c.checked}:null); } };
+    document.body.append(w); });
+}
 function toast(t,ok){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; if(ok) d.insertAdjacentHTML("afterbegin",'<svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>'); document.body.append(d); setTimeout(()=>d.remove(),2200); }
 function msg(id, text, ok=false){ $(id).innerHTML = text ? `<div class="msg ${ok?"ok":"err"}">${text}</div>` : ""; }
 async function audit(action, detail=""){
@@ -692,6 +705,8 @@ const feeKey=(num,ym)=>`${ym}-${num}`;
 const ymNow=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
 const ymLabel=ym=>`شهر ${+ym.slice(5)} / ${ym.slice(0,4)}`;
 // كل أشهر الرسوم من بداية الحسبة لآخر السنة الحالية
+// رسوم هذا الشهر موجودة في الصندوق مسبقاً (ضمن رأس المال)، فلا تُضاف إليه إلا باختيار قائد المالية
+const PRE_YM="2026-12";
 // في شهر 12 يمكن الدفع مسبقاً عن السنة القادمة
 const payYear=()=>activeYear()+(new Date().getMonth()===11?1:0);
 function feeMonthsAll(){ const end=`${Math.max(payYear(), viewYear())}-12`; const st=S.settings.feeStart||"2026-12"; const out=[];
@@ -1925,13 +1940,15 @@ async fees(){
     list();
   };
   // ---------- حفظ الدفعات (وكل دفعة بتنعكس على الصندوق) ----------
-  const save=async(r,ms,on,d=today())=>{ const b=writeBatch(db);
+  const save=async(r,ms,on,d=today(),pre=false)=>{ const b=writeBatch(db);
+    const grp=on&&ms.length>1?`${r.num}-${Date.now()}`:""; // دفعة واحدة غطّت عدة أشهر
+    const extra=ym=>({...(grp?{grp}:{}),...(ym===PRE_YM&&!pre?{legacy:true}:{})});
     ms.forEach(ym=>{ const id=feeKey(r.num,ym);
-      if(on){ b.set(doc(db,"payments",id),{num:r.num,ym,amount:fee,date:d,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
-        b.set(doc(db,"fund","fee-"+id),{type:"in",amount:fee,item:`رسوم ${ymLabel(ym)} – ${r.name}`,date:d,ref:`#${r.num}`,source:"fees",num:r.num,name:r.name,ym,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); }
+      if(on){ b.set(doc(db,"payments",id),{num:r.num,ym,amount:fee,date:d,...extra(ym),by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
+        if(!extra(ym).legacy) b.set(doc(db,"fund","fee-"+id),{type:"in",amount:fee,item:`رسوم ${ymLabel(ym)} – ${r.name}`,date:d,ref:`#${r.num}`,source:"fees",num:r.num,name:r.name,ym,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); }
       else { const ids=new Set([id,...(byNum[r.num]||[]).filter(p=>paymentYm(p)===ym).map(p=>p.id)]); ids.forEach(x=>{ b.delete(doc(db,"payments",x)); b.delete(doc(db,"fund","fee-"+x)); }); } });
     await b.commit();
-    ms.forEach(ym=>{ if(on){ r.pm.add(ym); const p={id:feeKey(r.num,ym),num:r.num,ym,amount:fee,date:d}; (byNum[r.num]=byNum[r.num]||[]).push(p); pays.push(p); }
+    ms.forEach(ym=>{ if(on){ r.pm.add(ym); const p={id:feeKey(r.num,ym),num:r.num,ym,amount:fee,date:d,...extra(ym)}; (byNum[r.num]=byNum[r.num]||[]).push(p); pays.push(p); }
       else { r.pm.delete(ym); byNum[r.num]=(byNum[r.num]||[]).filter(p=>paymentYm(p)!==ym); } });
   };
   const saveJoin=async(r,on,d=today())=>{ const b=writeBatch(db), id="join-"+r.num;
@@ -2014,6 +2031,9 @@ async fees(){
     let yr=S.feeYear&&years.includes(S.feeYear)?S.feeYear:String(activeYear()); if(!years.includes(yr)) yr=years[0];
     const paint=()=>{ const late=lateOf(r.pm), jd=joinDue(r), mine=(byNum[r.num]||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
       const ms=feeMonthsAll().filter(x=>x.startsWith(yr+"-"));
+      // الأشهر التي سُجّلت بدفعة واحدة تظهر بسطر واحد
+      const by={}; mine.forEach(p=>{ if(p.grp) (by[p.grp]=by[p.grp]||[]).push(p); });
+      const G=Object.values(by).filter(g=>g.length>1).map(g=>g.sort((a,b)=>paymentYm(a).localeCompare(paymentYm(b)))), inG=new Set(G.flat().map(p=>p.id));
       $("#main").innerHTML=`<div class="card"><div class="between"><div><h3 style="margin:0">${esc(r.name)}</h3><div class="muted"><span dir="ltr">#${r.num}</span>${r.raht?" · "+esc(r.raht):""}</div></div>
         ${owes(r)?`<span class="badge no">عليه ${fmtMoney(owes(r))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
         ${late.length?`<p class="muted" style="margin:10px 0 0">متأخر: ${late.map(ymLabel).join("، ")}</p>`:""}</div>
@@ -2035,12 +2055,13 @@ async fees(){
         ${senders.length>1?`<label for="fm-as" style="margin-top:0">أرسل بصفتي</label><select id="fm-as">${senders.map(k=>`<option value="${k}">${esc(SNAME[k])}</option>`).join("")}</select>`:""}
         <label for="fm-cm">عن</label><select id="fm-cm">${late.map(ym=>`<option value="${ym}">رسوم ${ymLabel(ym)}</option>`).join("")}${jd&&!r.pm.join?'<option value="join">رسوم الانتساب</option>':""}</select>
         <button class="btn block wasend" id="fm-claim" style="margin-top:12px">${ICONS.wa}فتح رسالة المطالبة</button></div>`:""}
-      ${mine.length?`<div class="card list"><h3>الدفعات المسجلة</h3>${mine.map(p=>`<div class="it"><div class="grow"><b>${p.type==="join"?"رسوم الانتساب":paymentYm(p)?ymLabel(paymentYm(p)):esc(p.note||"دفعة قديمة")}${p.legacy?' <span class="badge">سابقة</span>':""}</b><div class="muted">${fmtMoney(p.amount)} · <span dir="ltr">${esc(p.date||"")}</span></div></div>${fin?`<button class="edbtn" data-pe="${esc(p.id)}" aria-label="تعديل أو حذف">${ICONS.edit}</button>`:""}</div>`).join("")}</div>`:""}`;
+      ${mine.length?`<div class="card list"><h3>الدفعات المسجلة</h3>${G.map(g=>`<div class="it"><div class="grow"><b>${esc(monthRange(g.map(paymentYm)))}${g.some(p=>p.legacy)?` <span class="badge">${g.every(p=>p.legacy)?"سابقة":"منها سابقة"}</span>`:""}</b><div class="muted">${fmtMoney(g.reduce((a,p)=>a+(+p.amount||0),0))} · <span dir="ltr">${esc(g[0].date||"")}</span></div></div>${fin?`<button class="btn sm ghost" data-pg="${esc(g[0].grp)}">إلغاء الدفعة</button>`:""}</div>`).join("")}${mine.filter(p=>!inG.has(p.id)).map(p=>`<div class="it"><div class="grow"><b>${p.type==="join"?"رسوم الانتساب":paymentYm(p)?ymLabel(paymentYm(p)):esc(p.note||"دفعة قديمة")}${p.legacy?' <span class="badge">سابقة</span>':""}</b><div class="muted">${fmtMoney(p.amount)} · <span dir="ltr">${esc(p.date||"")}</span></div></div>${fin?`<button class="edbtn" data-pe="${esc(p.id)}" aria-label="تعديل أو حذف">${ICONS.edit}</button>`:""}</div>`).join("")}</div>`:""}`;
       $("#fm-y")&&($("#fm-y").onchange=e=>{ yr=S.feeYear=e.target.value; paint(); });
       const d=()=>$("#fm-d")?.value||today();
       $("#main").querySelectorAll("[data-ym]").forEach(b=>b.onclick=async()=>{ const ym=b.dataset.ym;
-        try{ if(r.pm.has(ym)){ if(!await ask(`إلغاء دفعة ${ymLabel(ym)} لـ ${r.name}؟`,"إلغاء الدفعة")) return; await save(r,[ym],false); toast("أُلغيت الدفعة وحُذفت من الصندوق"); }
-          else { b.disabled=true; await save(r,[ym],true,d()); toast(`سُجّل دفع ${ymLabel(ym)}، وأُضيف للصندوق`); }
+        try{ if(r.pm.has(ym)){ if(!await ask(`إلغاء دفعة ${ymLabel(ym)} لـ ${r.name}؟`,"إلغاء الدفعة")) return; await save(r,[ym],false); toast("أُلغيت الدفعة، والصندوق محدّث"); }
+          else { const o=ym===PRE_YM?await askFees(`تسجيل دفع ${ymLabel(ym)} لـ ${r.name}؟`,[ym],fee):{pre:false}; if(!o) return;
+            b.disabled=true; await save(r,[ym],true,d(),o.pre); toast(ym===PRE_YM&&!o.pre?`سُجّل دفع ${ymLabel(ym)} دون إضافته للصندوق`:`سُجّل دفع ${ymLabel(ym)}، وأُضيف للصندوق`); }
           paint(); }catch(e){ toast("تعذّر الحفظ: "+e.message); paint(); } });
       if($("#fm-amt")){ const amt=$("#fm-amt"), pv=$("#fm-pv"), btn=$("#fm-pay"), hint=pv.innerHTML;
         const calc=()=>spreadPay(r.pm,+toEnDigits(amt.value).replace(/[٫,]/g,".")||0);
@@ -2048,13 +2069,16 @@ async fees(){
           if(x.err) pv.textContent=x.err; else if(!x.months.length) pv.innerHTML=hint;
           else pv.innerHTML=`<b>${esc(`يغطي ${monthRange(x.months)}`)}</b><br>${esc(x.left>0?`المتبقي بعدها حتى نهاية ${payYear()}: ${fmtMoney(x.left)}`:`يكتمل الاشتراك حتى نهاية ${payYear()}`)}`; };
         btn.onclick=async()=>{ const x=calc(), a=x.months.length*fee; if(!x.months.length) return;
-          if(!await ask(`تسجيل ${fmtMoney(a)} من ${r.name}؟ يغطي ${monthRange(x.months)}`,"تسجيل",false)) return;
-          btn.disabled=true; try{ await save(r,x.months,true,$("#fm-ad").value||today()); toast(`سُجّل ${fmtMoney(a)}، وأُضيف للصندوق`); paint(); }catch(e){ btn.disabled=false; toast("تعذّر الحفظ: "+e.message); } }; }
-      $("#fm-all")&&($("#fm-all").onclick=async()=>{ const rest=ms.filter(x=>!r.pm.has(x)); if(!await ask(`تسجيل دفع ${rest.length} أشهر (${fmtMoney(rest.length*fee)}) لـ ${r.name}؟`,"تسجيل",false)) return;
-        try{ await save(r,rest,true,d()); toast("تم الحفظ، والصندوق محدّث"); paint(); }catch(e){ toast("تعذّر الحفظ: "+e.message); } });
+          const o=await askFees(`تسجيل ${fmtMoney(a)} من ${r.name}؟ يغطي ${monthRange(x.months)}`,x.months,fee); if(!o) return;
+          btn.disabled=true; try{ await save(r,x.months,true,$("#fm-ad").value||today(),o.pre); toast("تم الحفظ، والصندوق محدّث"); paint(); }catch(e){ btn.disabled=false; toast("تعذّر الحفظ: "+e.message); } }; }
+      $("#fm-all")&&($("#fm-all").onclick=async()=>{ const rest=ms.filter(x=>!r.pm.has(x)); const o=await askFees(`تسجيل دفع ${rest.length} أشهر (${fmtMoney(rest.length*fee)}) لـ ${r.name}؟`,rest,fee); if(!o) return;
+        try{ await save(r,rest,true,d(),o.pre); toast("تم الحفظ، والصندوق محدّث"); paint(); }catch(e){ toast("تعذّر الحفظ: "+e.message); } });
       $("#fm-join")&&($("#fm-join").onclick=async()=>{ try{ if(r.pm.join){ if(!await ask(`إلغاء رسوم انتساب ${r.name}؟`,"إلغاء الدفعة")) return; await saveJoin(r,false); toast("أُلغيت الدفعة وحُذفت من الصندوق"); }
           else { $("#fm-join").disabled=true; await saveJoin(r,true,d()); toast("سُجّلت رسوم الانتساب، وأُضيفت للصندوق"); } paint(); }catch(e){ toast("تعذّر الحفظ: "+e.message); paint(); } });
       $("#fm-claim")&&($("#fm-claim").onclick=()=>openClaim(r,$("#fm-cm").value));
+      $("#main").querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{ const g=by[b.dataset.pg], l=g.map(paymentYm), f=g.filter(p=>!p.legacy).reduce((a,p)=>a+(+p.amount||0),0);
+        if(!await ask(`إلغاء دفعة ${r.name}: ${monthRange(l)}؟ ${f?`سيُخصم من الصندوق ${fmtMoney(f)}.`:"لن يتغيّر الصندوق."}`,"إلغاء الدفعة")) return;
+        try{ b.disabled=true; await save(r,l,false); toast("أُلغيت الدفعة، والصندوق محدّث"); paint(); }catch(e){ toast("تعذّر الحفظ: "+e.message); paint(); } });
       $("#main").querySelectorAll("[data-pe]").forEach(b=>b.onclick=()=>editPayment(r,mine.find(p=>p.id===b.dataset.pe),paint));
     };
     paint();
@@ -2803,7 +2827,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222012258";
+const BUILD="20261222013131";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
