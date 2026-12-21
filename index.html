@@ -466,6 +466,7 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}de
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 @media (max-width:430px){.row.wrap{flex-wrap:wrap}.row.wrap>*{flex:1 1 118px}}
 @media (max-width:350px){.qrt img{width:92px;height:92px}.idb h2{font-size:18px}nav.tabs button.on{padding:0 11px}}
+header.top #h-logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 4px 9px light-dark(rgba(70,20,30,.16),rgba(0,0,0,.4)))}
 /* شاشات الدخول والتفعيل والانتساب */
 .auth{padding:0 0 calc(12px + env(safe-area-inset-bottom))}
 .ah{position:relative;overflow:hidden;width:100%;background:var(--hero);color:#fff;border-radius:0 0 36px 36px;flex:none}
@@ -660,7 +661,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222020738";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222021832";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -905,9 +906,19 @@ const pct = v => v==null ? "—" : Math.round(v*100)+"%";
 
 // ================= التنقل بين شاشات الدخول =================
 const VIEWS=["v-login","v-activate","v-apply","v-status","v-forgot","v-done"];
+// الخروج من أي نموذج بيمسح المكتوب فيه، عشان ما يبيّن للي بعده على نفس الجوال («السابق» بيخلّيه)
+function wipeView(v){ const r=$("#"+v);
+  r.querySelectorAll('.eye[aria-pressed="true"]').forEach(b=>b.click());
+  r.querySelectorAll("input,select").forEach(x=>{ if(x.type==="checkbox") x.checked=false; else x.value=""; if(x.id.endsWith("-o")) x.classList.add("hidden"); });
+  if(v==="v-apply") $("#p-eduw").innerHTML=""; if(v==="v-activate"){ $("#a-rules").classList.remove("chk"); document.querySelectorAll("#a-rules li").forEach(l=>l.classList.remove("ok")); }
+  const m=$("#m-"+v.slice(2)); if(m&&m.innerHTML) m.innerHTML=""; }
+const viewDirty=v=>[...document.querySelectorAll(`#${v} input,#${v} select`)].some(x=>x.type==="checkbox"?x.checked:x.value.trim());
+async function leaveView(){ const v=VIEWS.find(x=>!$("#"+x).classList.contains("hidden"));
+  if((v==="v-activate"||v==="v-apply")&&viewDirty(v)&&!await ask("هل تريد الخروج؟ سيُحذف ما كتبته.","خروج")) return;
+  showView("v-login"); }
 function showView(id, num){
   if(id==="v-apply"&&!$("#p-eduw").innerHTML){ $("#p-eduw").innerHTML=eduHTML("p"); bindEdu("p"); }
-  VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==id));
+  VIEWS.forEach(v=>{ $("#"+v).classList.toggle("hidden",v!==id); if(v!==id&&v!=="v-login"&&!(id==="v-done"&&v==="v-status")) wipeView(v); });
   $("#auth").classList.toggle("sub",id!=="v-login"); $("#ah-t").textContent=$("#"+id).dataset.t||"";
   if(id==="v-activate") msg("#m-activate",""); if(id==="v-apply") msg("#m-apply","");
   goStep(id,0);
@@ -943,7 +954,7 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Enter"||e.target.tagName!==
 ["input","change"].forEach(t=>$("#auth").addEventListener(t,e=>{ const v=e.target.closest(".vw"), m=v&&$("#m-"+v.id.slice(2)); if(m&&m.innerHTML) m.innerHTML=""; }));
 new MutationObserver(ms=>{ const m=ms.map(x=>x.target).find(x=>x.id?.startsWith("m-")&&x.firstChild&&x.offsetParent); if(m) m.scrollIntoView({block:"nearest",behavior:"smooth"}); }).observe($("#auth"),{childList:true,subtree:true});
 $("#ah").insertAdjacentHTML("afterbegin",topo(195,100,.15));
-document.addEventListener("click",e=>{ const b=e.target.closest?.("#auth [data-go]"); if(b) showView(b.dataset.go, b.dataset.num); });
+document.addEventListener("click",e=>{ const b=e.target.closest?.("#auth [data-go]"); if(b) b.classList.contains("ahk")?leaveView():showView(b.dataset.go, b.dataset.num); });
 // حالة رقم العضوية (عامة بالرقم فقط): new = لم يُفعّل، active = مفعّل، reset = أعاد أمين السر تعيينه
 // الصفة هي الأساس: «رائد رهط» = متابعة رهطه، «رائد أكبر» = الرائد الأكبر. باقي الأدوار من صفحة الأدوار
 const RANK_ROLES=["follower","senior"];
@@ -1052,8 +1063,7 @@ $("#b-apply").onclick = async () => {
       eduStatus:ed.eduStatus,university:ed.university,major:ed.major,studyYear:ed.studyYear,job:ed.job,city:v("#p-city"),skill1:getSkill("p-s1"),skill2:getSkill("p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
     await setDoc(doc(db,"applicationStatus",sk),{status:"pending",at:serverTimestamp()});
     $("#s-nid").value=v("#p-nid"); $("#s-dob").value=v("#p-dob");   // جاهزة لزر «متابعة طلبي»
-    document.querySelectorAll("#v-apply input,#v-apply select").forEach(x=>{ if(x.type==="checkbox") x.checked=false; else x.value=""; if(x.id.endsWith("-o")) x.classList.add("hidden"); });
-    $("#p-eduw").innerHTML=""; $("#b-apply").disabled=false; msg("#m-apply",""); showView("v-done");
+    $("#b-apply").disabled=false; msg("#m-apply",""); showView("v-done");
   }catch(e){ $("#b-apply").disabled=false; msg("#m-apply","تعذّر الإرسال: "+esc(e.message)); }
 };
 
@@ -1232,7 +1242,7 @@ function render(){
   S.tab=tab; S.sub=sub;
   $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   const inner = !!sub || tab==="account"; $("#main").classList.toggle("inner",inner);
-  $("#b-back").classList.toggle("hidden",!inner); $("#h-logo").classList.add("hidden"); $("#main").classList.toggle("t-ann",tab==="ann"); $("#app").classList.toggle("isin",inner);
+  $("#b-back").classList.toggle("hidden",!inner); $("#h-logo").classList.toggle("hidden",inner||tab==="home"); $("#main").classList.toggle("t-ann",tab==="ann"); $("#app").classList.toggle("isin",inner);
   $("#h-title").textContent = tab==="home" ? (myName().split(" ")[0]||"نظام العشيرة") : (TITLES[sub||tab]||"نظام العشيرة"); $("#h-title").toggleAttribute("data-notr",tab==="home");
   $("#h-sub").textContent = inner?"":tab==="home"?greet():tab==="rec"?`سنة ${viewYear()}`:"عشيرة الجوالة";
   movePill();
@@ -3069,7 +3079,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222020738";
+const BUILD="20261222021832";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
