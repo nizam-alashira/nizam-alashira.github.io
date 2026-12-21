@@ -21,6 +21,13 @@ const EN = {
   "أول مرة تدخل؟": "First time here?", "فعّل حسابك": "Activate your account", "لست عضواً بعد؟": "Not a member yet?",
   "طلب انتساب": "Apply to join", "متابعة طلبي": "My application", "→ الرجوع لتسجيل الدخول": "← Back to sign in",
   "تفعيل حسابي": "Activate my account",
+  "طلبك وصل وهو": "Your application arrived and is", "عند أمين السر. سيظهر هنا فور اعتماده.": "with the secretary. The result will appear here once approved.", "حساب": "Account", "مفعّل مسبقاً. سجّل الدخول، وإذا نسيت كلمة السر راجع أمين السر.": "is already active. Sign in, or ask the secretary if you forgot the password.", "حسابك رقم": "Your account", "غير مفعّل بعد. فعّله أول مرة ببياناتك، ثم ادخل بكلمة السر التي اخترتها.": "isn't active yet. Activate it once with your details, then sign in with the password you choose.", "طلبك مقبول مسبقاً ورقم عضويتك": "Your application is already approved. Your membership no. is", "تم قبول انتسابك وحسابك": "You're in, and your account is", ". ادخل برقم عضويتك وكلمة السر.": ". Sign in with your membership no. and password.", "رقم عضويتك:": "Membership no.:", "تم قبول انتسابك، وحسابك": "You're in, and your account", "مُعاد تعيينه. فعّله من جديد بكلمة سر جديدة.": "was reset. Activate it again with a new password.", "تم قبول انتسابك. رقم عضويتك:": "You're in. Membership no.:", ". فعّله الآن ببياناتك واختر كلمة سر.": ". Activate it now with your details and choose a password.",
+  "أهلاً بك": "Welcome", "أول مرة تدخل؟ فعّل حسابك": "First time here? Activate your account", "الرجوع لتسجيل الدخول": "Back to sign in",
+  "بياناتك": "Your details", "أدخلها كما هي في سجل العشيرة.": "Enter them exactly as in the crew records.", "التالي": "Next", "السابق": "Back", "اختر كلمة تتذكرها ولا يعرفها غيرك.": "Pick one you'll remember and no one else knows.", "تفعيل الحساب": "Activate account",
+  "من أنت؟": "Who are you?", "بياناتك الشخصية.": "Your personal details.", "دراستك وسكنك": "Study and home", "لنتعرّف عليك أكثر.": "So we can get to know you.", "مهاراتك": "Your skills", "ما الذي تتقنه؟": "What are you good at?",
+  "\u200f10 أرقام": "10 digits", "اكتب مكان السكن": "Enter where you live", "اختر المهارة الأساسية": "Choose your main skill",
+  "وصل طلبك": "Application received", "ستراجعه القيادة، ويمكنك متابعته من هنا برقمك الوطني وتاريخ ميلادك.": "Leadership will review it. Track it here with your national ID and date of birth.", "تم استلام الطلب": "Received", "مراجعة القيادة": "Leadership review", "النتيجة": "Result",
+  "أين وصل طلبك؟": "Where is your application?", "أدخل البيانات التي كتبتها في الطلب.": "Enter the details you used in the application.", "كيف تسترجع حسابك؟": "Recover your account",
   "للأعضاء المسجلين في سجل العشيرة. أدخل بياناتك كما هي في السجل.": "For members already in the crew register. Enter your details exactly as registered.",
   "رقم الهاتف": "Phone number", "تاريخ الميلاد": "Date of birth", "الرقم الوطني": "National ID", "كلمة سر جديدة": "New password",
   "تأكيد كلمة السر": "Confirm password", "تفعيل": "Activate", "10 أرقام": "10 digits", "مثال: 0030": "e.g. 0030",
@@ -237,6 +244,7 @@ const EN = {
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^خطوة (\d) من (\d)$/, m => `Step ${m[1]} of ${m[2]}`],
   [/^سُجّلت (\d+) دفعة سابقة$/, m => `${m[1]} earlier payments recorded`],
   [/^ترتيب الرهوط (\d{4})$/, m => `Patrol ranking ${m[1]}`],
   [/^باقي (\d+) مقعد$/, m => `${m[1]} seats left`],

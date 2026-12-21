@@ -376,7 +376,7 @@ button.fmem{cursor:pointer}
 --grad:linear-gradient(145deg,#E1304A,#B8102A);--hero:linear-gradient(140deg,#D3203A 0%,#8E0E22 52%,#3B0A13 100%);
 --glass:light-dark(rgba(255,255,255,.66),rgba(38,29,32,.62));--gedge:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.13));--sh:0 8px 26px light-dark(rgba(70,20,30,.07),rgba(0,0,0,.30));--glow:light-dark(rgba(215,38,61,.11),rgba(215,38,61,.26));--ease:cubic-bezier(.22,.8,.26,1)}
 html,body{background:var(--bg)}
-#app::before,.auth::before{content:"";position:fixed;inset:0 0 auto 0;height:340px;z-index:0;pointer-events:none;background:radial-gradient(430px 300px at 85% -40px,var(--glow),transparent 70%)}
+#app::before{content:"";position:fixed;inset:0 0 auto 0;height:340px;z-index:0;pointer-events:none;background:radial-gradient(430px 300px at 85% -40px,var(--glow),transparent 70%)}
 [dir=ltr] #app::before{background:radial-gradient(430px 300px at 15% -40px,var(--glow),transparent 70%)}
 #app>main{position:relative;z-index:1}
 header.top{background:none;border:0;transition:background .25s;padding:calc(12px + env(safe-area-inset-top)) 18px 10px}
@@ -466,6 +466,25 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}de
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 @media (max-width:430px){.row.wrap{flex-wrap:wrap}.row.wrap>*{flex:1 1 118px}}
 @media (max-width:350px){.qrt img{width:92px;height:92px}.idb h2{font-size:18px}nav.tabs button.on{padding:0 11px}}
+/* شاشات الدخول والتفعيل والانتساب */
+.auth{padding:0 0 calc(12px + env(safe-area-inset-bottom))}
+.ah{position:relative;overflow:hidden;width:100%;background:var(--hero);color:#fff;border-radius:0 0 36px 36px;flex:none}
+.ah>div{position:relative;max-width:452px;margin:0 auto}.ah .topo{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.ahb{text-align:center;padding:calc(62px + env(safe-area-inset-top)) 16px 92px}.ahs{display:none;padding:calc(16px + env(safe-area-inset-top)) 16px 22px}
+.auth.sub .ahb{display:none}.auth.sub .ahs{display:block}
+.ah img.logo{display:block;margin:0 auto 8px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.35))}.ah h1{margin:0;font-size:27px;line-height:1.4;color:#fff}.ah .tag{margin:0;color:#FFD9DE}
+.ah .topbtns{inset-inline-start:auto;inset-inline-end:16px}.ah .lgb{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.22);color:#fff;min-height:40px}.ah .lgb.ic{width:40px;height:40px}
+.ahr{display:flex;align-items:center;gap:12px}.ahr b{flex:1;font-size:20px}.ahr small{font-size:14px;color:#FFD9DE;white-space:nowrap}
+.ahk{width:44px;height:44px;flex:none;border-radius:22px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;cursor:pointer;padding:0}.ahk svg{width:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}[dir=ltr] .ahk svg{transform:scaleX(-1)}
+.sg{display:flex;gap:6px;margin-top:18px}.sg:empty{display:none}.sg i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.24);transition:background .35s}.sg i.on{background:#fff}
+.vw{width:100%;max-width:452px;padding:22px 16px 0;position:relative}.vw .panel{max-width:none;padding:6px 18px 20px;margin-top:14px}.vw h2{font-size:22px;font-weight:700;margin:0}.vw .muted{margin:2px 0 0;font-size:14.500px}
+#v-login{padding-top:0;margin-top:-62px}#v-login .panel{margin:0;padding:20px}#v-login .panel h2{font-size:20px}#v-login .btn.block{margin-top:18px}#v-login>.btn.block{margin-top:16px}#v-login .sep{margin:16px 0 12px}
+.vw [id^=m-]{scroll-margin:16px 0 90px}.vw .act{display:flex;gap:10px;margin-top:18px}.vw .act .btn{flex:1;margin:0}.vw .act:not(.eq) .btn.ghost{flex:0 0 104px}.vw .steps{padding-top:14px;margin:0}
+.stp{animation:stin .34s var(--ease)}.stp.bk{animation-name:stbk}@keyframes stin{from{opacity:0;transform:translateX(-26px)}}@keyframes stbk{from{opacity:0;transform:translateX(26px)}}[dir=ltr] .stp{animation-name:stbk}[dir=ltr] .stp.bk{animation-name:stin}
+.donev{text-align:center;padding-top:34px}.donev h2{font-size:26px}.okc{width:104px;height:104px;border-radius:52px;background:var(--grad);display:grid;place-items:center;margin:0 auto 26px;box-shadow:0 0 0 12px var(--redb),0 16px 30px rgba(184,16,42,.3);animation:okp .5s var(--ease)}.okc svg{width:52px;fill:none;stroke:#fff;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;animation:okd .5s .25s ease-out backwards}@keyframes okp{from{transform:scale(.4);opacity:0}}@keyframes okd{from{stroke-dashoffset:24}}
+.vw .panel.tl{display:grid;gap:16px;padding:20px 18px;margin-top:26px;text-align:start}.tl div{display:flex;gap:12px;align-items:center;font-size:15.500px;font-weight:500;color:var(--mut)}.tl u{text-decoration:none;width:28px;height:28px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:14px;flex:none}.tl .d{font-weight:600;color:var(--ink)}.tl .d u{background:var(--grad);color:#fff}
+@media (prefers-reduced-motion:reduce){.stp,.okc,.okc svg{animation:none}}
+@media (max-height:700px){.ahb{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:78px}.ah img.logo{width:76px;height:76px}}
 </style>
 </head>
 <body>
@@ -473,13 +492,22 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}de
 
 <!-- ======== شاشات الدخول ======== -->
 <section id="auth" class="auth hidden">
-  <div class="topbtns"><button class="lgb" data-lang-toggle data-notr></button><button class="lgb ic" data-theme-toggle aria-label="تبديل الوضع الداكن"></button></div>
-  <img class="logo" src="logo.svg" alt="شعار نظام العشيرة">
-  <h1>نظام العشيرة</h1>
-  <p class="tag">عشيرة الجوالة · مجموعة الوفاق الكشفية</p>
+  <header class="ah" id="ah">
+    <div class="ahb">
+      <div class="topbtns"><button class="lgb" data-lang-toggle data-notr></button><button class="lgb ic" data-theme-toggle aria-label="تبديل الوضع الداكن"></button></div>
+      <img class="logo" src="logo.svg" alt="شعار نظام العشيرة">
+      <h1>نظام العشيرة</h1>
+      <p class="tag">عشيرة الجوالة · مجموعة الوفاق الكشفية</p>
+    </div>
+    <div class="ahs">
+      <div class="ahr"><button class="ahk" data-go="v-login" aria-label="الرجوع لتسجيل الدخول"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><b id="ah-t"></b><small id="ah-n" aria-live="polite"></small></div>
+      <div class="sg" id="ah-s" aria-hidden="true"></div>
+    </div>
+  </header>
 
-  <div id="v-login" class="panel">
-    <h2>تسجيل الدخول</h2>
+  <div id="v-login" class="vw">
+    <div class="panel">
+    <h2>أهلاً بك</h2>
     <label for="l-num">رقم العضوية</label>
     <input id="l-num" inputmode="numeric" maxlength="4" placeholder="مثال: 0030" dir="ltr" autocomplete="username">
     <label for="l-pass">كلمة السر</label>
@@ -487,70 +515,101 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}de
     <button class="btn block" id="b-login">دخول</button>
     <div id="m-login"></div>
     <button class="lnk fg" data-go="v-forgot">نسيت كلمة السر؟</button>
+    </div>
+    <button class="btn soft block" data-go="v-activate">أول مرة تدخل؟ فعّل حسابك</button>
+    <div class="sep"><span>لست عضواً بعد؟</span></div>
+    <div class="act eq"><button class="btn ghost" data-go="v-apply">طلب انتساب</button><button class="btn ghost" data-go="v-status">متابعة طلبي</button></div>
   </div>
 
-  <div id="v-forgot" class="panel hidden">
-    <h2>نسيت كلمة السر؟</h2>
+  <div id="v-forgot" class="vw hidden" data-t="نسيت كلمة السر؟"><div class="stp">
+    <h2>كيف تسترجع حسابك؟</h2>
     <p class="muted">لحماية حسابك، استرجاعه يتم عن طريق أمين السر:</p>
-    <ol class="steps">
+    <div class="panel"><ol class="steps">
       <li>تواصل مع <b>أمين السر</b> واطلب إعادة تعيين حسابك.</li>
       <li>بعد إبلاغك بذلك، افتح «تفعيل حسابي» وأدخل رقم عضويتك وهاتفك وتاريخ ميلادك ورقمك الوطني.</li>
       <li>اختر كلمة سر جديدة وادخل فيها.</li>
-    </ol>
-    <button class="btn block" data-go="v-activate">تفعيل حسابي من جديد</button>
+    </ol></div>
+    <div class="act"><button class="btn" data-go="v-activate">تفعيل حسابي من جديد</button></div>
+  </div></div>
+
+  <div id="v-activate" class="vw hidden" data-t="تفعيل حسابي">
+    <div class="stp">
+      <h2>بياناتك</h2><p class="muted">أدخلها كما هي في سجل العشيرة.</p>
+      <div class="panel">
+        <label for="a-num">رقم العضوية <span class="req">*</span></label>
+        <input id="a-num" inputmode="numeric" maxlength="4" placeholder="0030" dir="ltr">
+        <label for="a-phone">رقم الهاتف <span class="req">*</span></label>
+        <input id="a-phone" inputmode="tel" placeholder="07xxxxxxxx" dir="ltr">
+        <label for="a-dob">تاريخ الميلاد <span class="req">*</span></label>
+        <input id="a-dob" type="date">
+        <label for="a-nid">الرقم الوطني <span class="req">*</span></label>
+        <input id="a-nid" inputmode="numeric" maxlength="14" dir="ltr" placeholder="&rlm;10 أرقام">
+      </div>
+      <div id="m-activate"></div>
+      <div class="act"><button class="btn" data-next>التالي</button></div>
+    </div>
+    <div class="stp hidden">
+      <h2>كلمة السر</h2><p class="muted">اختر كلمة تتذكرها ولا يعرفها غيرك.</p>
+      <div class="panel">
+        <label for="a-pass">كلمة سر جديدة <span class="req">*</span></label>
+        <input id="a-pass" type="password" dir="ltr" autocomplete="new-password">
+        <ul class="pr" id="a-rules" aria-live="polite"><li data-r="len">8 أحرف أو أكثر</li><li data-r="up">حرف كبير A-Z</li><li data-r="lo">حرف صغير a-z</li><li data-r="sp">رمز خاص !@#$</li></ul>
+        <label for="a-pass2">تأكيد كلمة السر <span class="req">*</span></label>
+        <input id="a-pass2" type="password" dir="ltr" autocomplete="new-password">
+      </div>
+      <div class="act"><button class="btn ghost" data-prev>السابق</button><button class="btn" id="b-activate">تفعيل الحساب</button></div>
+    </div>
   </div>
 
-  <div id="v-activate" class="panel hidden">
-    <h2>تفعيل حسابي</h2>
-    <p class="muted">للأعضاء المسجلين في سجل العشيرة. أدخل بياناتك كما هي في السجل.</p>
-    <label for="a-num">رقم العضوية <span class="req">*</span></label>
-    <input id="a-num" inputmode="numeric" maxlength="4" placeholder="0030" dir="ltr">
-    <label for="a-phone">رقم الهاتف <span class="req">*</span></label>
-    <input id="a-phone" inputmode="tel" placeholder="07xxxxxxxx" dir="ltr">
-    <label for="a-dob">تاريخ الميلاد <span class="req">*</span></label>
-    <input id="a-dob" type="date">
-    <label for="a-nid">الرقم الوطني <span class="req">*</span></label>
-    <input id="a-nid" inputmode="numeric" maxlength="14" dir="ltr" placeholder="10 أرقام">
-    <label for="a-pass">كلمة سر جديدة</label>
-    <input id="a-pass" type="password" dir="ltr" autocomplete="new-password">
-    <ul class="pr" id="a-rules" aria-live="polite"><li data-r="len">8 أحرف أو أكثر</li><li data-r="up">حرف كبير A-Z</li><li data-r="lo">حرف صغير a-z</li><li data-r="sp">رمز خاص !@#$</li></ul>
-    <label for="a-pass2">تأكيد كلمة السر</label>
-    <input id="a-pass2" type="password" dir="ltr">
-    <button class="btn block" id="b-activate">تفعيل</button>
-    <div id="m-activate"></div>
+  <div id="v-apply" class="vw hidden" data-t="طلب انتساب">
+    <div class="stp">
+      <h2>من أنت؟</h2><p class="muted">بياناتك الشخصية.</p>
+      <div class="panel">
+        <label for="p-name">الاسم الرباعي <span class="req">*</span></label><input id="p-name" required autocomplete="name">
+        <label for="p-nid">الرقم الوطني <span class="req">*</span></label><input id="p-nid" inputmode="numeric" maxlength="14" dir="ltr" placeholder="&rlm;10 أرقام" required>
+        <label for="p-phone">رقم الهاتف <span class="req">*</span></label><input id="p-phone" inputmode="tel" dir="ltr" placeholder="07xxxxxxxx" required>
+        <label for="p-dob">تاريخ الميلاد <span class="req">*</span></label><input id="p-dob" type="date" required>
+      </div>
+      <div id="m-apply"></div>
+      <div class="act"><button class="btn" data-next>التالي</button></div>
+    </div>
+    <div class="stp hidden">
+      <h2>دراستك وسكنك</h2><p class="muted">لنتعرّف عليك أكثر.</p>
+      <div class="panel">
+        <div id="p-eduw"></div>
+        <label for="p-city">مكان السكن <span class="req">*</span></label><input id="p-city" required>
+      </div>
+      <div class="act"><button class="btn ghost" data-prev>السابق</button><button class="btn" data-next>التالي</button></div>
+    </div>
+    <div class="stp hidden">
+      <h2>مهاراتك</h2><p class="muted">ما الذي تتقنه؟</p>
+      <div class="panel">
+        <label for="p-s1">المهارة الأساسية <span class="req">*</span></label><div id="p-s1-box"></div>
+        <label for="p-s2">مهارة إضافية <span class="opt">(اختياري)</span></label><div id="p-s2-box"></div>
+        <label class="chk" style="margin-top:18px"><input type="checkbox" id="p-pledge"> أتعهد بصحة المعلومات الواردة في الطلب. <span class="req">*</span></label>
+      </div>
+      <div class="act"><button class="btn ghost" data-prev>السابق</button><button class="btn" id="b-apply">إرسال الطلب</button></div>
+    </div>
   </div>
 
-  <div id="v-apply" class="panel hidden">
-    <h2>طلب انتساب للعشيرة</h2>
-    <p class="muted">الحقول المعلّمة بـ <span class="req">*</span> إجبارية.</p>
-    <label for="p-name">الاسم الرباعي <span class="req">*</span></label><input id="p-name" required>
-    <label for="p-nid">الرقم الوطني <span class="req">*</span></label><input id="p-nid" inputmode="numeric" maxlength="14" dir="ltr" required>
-    <label for="p-phone">رقم الهاتف <span class="req">*</span></label><input id="p-phone" inputmode="tel" dir="ltr" placeholder="07xxxxxxxx" required>
-    <label for="p-dob">تاريخ الميلاد <span class="req">*</span></label><input id="p-dob" type="date" required>
-    <div id="p-eduw"></div>
-    <label for="p-city">مكان السكن <span class="req">*</span></label><input id="p-city" required>
-    <label for="p-s1">المهارة الأساسية <span class="req">*</span></label><div id="p-s1-box"></div>
-    <label for="p-s2">مهارة إضافية <span class="opt">(اختياري)</span></label><div id="p-s2-box"></div>
-    <label class="chk" style="margin-top:14px"><input type="checkbox" id="p-pledge"> أتعهد بصحة المعلومات الواردة في الطلب. <span class="req">*</span></label>
-    <button class="btn block" id="b-apply">إرسال الطلب</button>
-    <div id="m-apply"></div>
-  </div>
+  <div id="v-done" class="vw hidden" data-t="طلب انتساب"><div class="stp donev">
+    <div class="okc"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg></div>
+    <h2>وصل طلبك</h2><p class="muted">ستراجعه القيادة، ويمكنك متابعته من هنا برقمك الوطني وتاريخ ميلادك.</p>
+    <div class="panel tl"><div class="d"><u>✓</u><span>تم استلام الطلب</span></div><div><u>2</u><span>مراجعة القيادة</span></div><div><u>3</u><span>النتيجة</span></div></div>
+    <div class="act"><button class="btn" id="b-track">متابعة طلبي</button></div>
+  </div></div>
 
-  <div id="v-status" class="panel hidden">
-    <h2>متابعة طلب الانتساب</h2>
-    <label for="s-nid">الرقم الوطني</label><input id="s-nid" inputmode="numeric" maxlength="14" dir="ltr">
-    <label for="s-dob">تاريخ الميلاد</label><input id="s-dob" type="date">
-    <button class="btn block" id="b-status">عرض حالة الطلب</button>
+  <div id="v-status" class="vw hidden" data-t="متابعة طلبي"><div class="stp">
+    <h2>أين وصل طلبك؟</h2><p class="muted">أدخل البيانات التي كتبتها في الطلب.</p>
+    <div class="panel">
+      <label for="s-nid">الرقم الوطني</label><input id="s-nid" inputmode="numeric" maxlength="14" dir="ltr" placeholder="&rlm;10 أرقام">
+      <label for="s-dob">تاريخ الميلاد</label><input id="s-dob" type="date">
+    </div>
     <div id="m-status"></div>
-  </div>
+    <div class="act"><button class="btn" id="b-status">عرض حالة الطلب</button></div>
+  </div></div>
 
-  <div class="alt" id="alt-login">
-    <p class="first">أول مرة تدخل؟ <button class="lnk" data-go="v-activate">فعّل حسابك</button></p>
-    <div class="sep"><span>لست عضواً بعد؟</span></div>
-    <div class="row"><button class="btn soft" data-go="v-apply">طلب انتساب</button><button class="btn ghost" data-go="v-status">متابعة طلبي</button></div>
-  </div>
-  <p class="sig" style="order:9"><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>
-  <div class="alt hidden" id="alt-back"><button class="lnk" data-go="v-login">→ الرجوع لتسجيل الدخول</button></div>
+  <p class="sig"><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>
 </section>
 
 <!-- ======== التطبيق ======== -->
@@ -601,14 +660,14 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222015210";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222020738";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
   const r=document.documentElement; if(m==="light"||m==="dark") r.dataset.m=m; else delete r.dataset.m;
   try{ localStorage.setItem("nz_mode", m||"auto"); }catch(e){}
   const dark = m==="dark" || (m!=="light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark?"#0F0B0C":"#F8F5F4");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", !document.getElementById("auth").classList.contains("hidden")?"#A6172D":dark?"#0F0B0C":"#F8F5F4");
 }
 const getMode=()=>{ try{ return localStorage.getItem("nz_mode")||"auto"; }catch(e){ return "auto"; } };
 applyMode(getMode());
@@ -845,13 +904,45 @@ const monthLegend=()=>'<div class="mlg"><span><i style="background:var(--okb)"><
 const pct = v => v==null ? "—" : Math.round(v*100)+"%";
 
 // ================= التنقل بين شاشات الدخول =================
+const VIEWS=["v-login","v-activate","v-apply","v-status","v-forgot","v-done"];
 function showView(id, num){
   if(id==="v-apply"&&!$("#p-eduw").innerHTML){ $("#p-eduw").innerHTML=eduHTML("p"); bindEdu("p"); }
-  ["v-login","v-activate","v-apply","v-status","v-forgot"].forEach(v=>$("#"+v).classList.add("hidden"));
-  $("#"+id).classList.remove("hidden"); window.scrollTo(0,0);
-  $("#alt-login").classList.toggle("hidden",id!=="v-login"); $("#alt-back").classList.toggle("hidden",id==="v-login");
+  VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==id));
+  $("#auth").classList.toggle("sub",id!=="v-login"); $("#ah-t").textContent=$("#"+id).dataset.t||"";
+  if(id==="v-activate") msg("#m-activate",""); if(id==="v-apply") msg("#m-apply","");
+  goStep(id,0);
   if(num){ if(id==="v-activate") $("#a-num").value=num; if(id==="v-login"){ $("#l-num").value=num; $("#l-pass").focus(); } }
 }
+// خطوات التفعيل والانتساب: خطوة واحدة ظاهرة، وكل المكتوب بيضل مكانه
+const stepOf=id=>[...document.querySelectorAll("#"+id+" .stp")].findIndex(x=>!x.classList.contains("hidden"));
+function goStep(id,n){
+  const st=[...document.querySelectorAll("#"+id+" .stp")], cur=stepOf(id), many=st.length>1;
+  st.forEach((x,i)=>{ x.classList.toggle("bk",n<cur); x.classList.toggle("hidden",i!==n); });
+  $("#ah-n").textContent=many?`خطوة ${n+1} من ${st.length}`:""; $("#ah-s").innerHTML=many?st.map((_,i)=>`<i class="${i<=n?"on":""}"></i>`).join(""):"";
+  const m=many&&$("#m-"+id.slice(2)); if(m) st[n].querySelector(".act").before(m);
+  window.scrollTo(0,0);
+}
+// فحص كل خطوة لحالها: بيرجّع نص الخطأ، أو فاضي إذا كلها تمام
+const fv=id=>$(id).value.trim();
+const STEPCHK={
+  "v-activate":[()=>!fv("#a-num")||!fv("#a-phone")||!fv("#a-dob")||!fv("#a-nid")?"أكمل كل الحقول":!validNid(fv("#a-nid"))?"تأكد من الرقم الوطني":""],
+  "v-apply":[()=>fv("#p-name").split(/\s+/).length<3||!fv("#p-phone")||!fv("#p-dob")||!fv("#p-nid")?"أكمل الحقول الإجبارية: الاسم (ثلاثي على الأقل)، الرقم الوطني، الهاتف، تاريخ الميلاد":!validNid(fv("#p-nid"))?"تأكد من الرقم الوطني":"",
+    ()=>readEdu("p").err||(!fv("#p-city")?"اكتب مكان السكن":""),
+    ()=>!getSkill("p-s1")?"اختر المهارة الأساسية":!$("#p-pledge").checked?"يجب الموافقة على التعهد بصحة المعلومات":""]};
+const chkSteps=(id,upto)=>{ const C=STEPCHK[id]; for(let i=0;i<Math.min(C.length,upto+1);i++){ const e=C[i](); if(e){ if(stepOf(id)!==i) goStep(id,i); msg("#m-"+id.slice(2),e); return false; } } return true; };
+document.addEventListener("click",async e=>{ const b=e.target.closest?.("#auth [data-next],#auth [data-prev]"); if(!b) return;
+  const id=b.closest(".vw").id, n=stepOf(id), m="#m-"+id.slice(2);
+  if(b.hasAttribute("data-prev")){ msg(m,""); return goStep(id,n-1); }
+  if(!chkSteps(id,n)) return;
+  if(id==="v-activate"){ b.disabled=true; try{ if(!await actLookup()) return; }catch(x){ return msg(m,"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى."); } finally{ b.disabled=false; } }
+  if(stepOf(id)!==n||$("#"+id).classList.contains("hidden")) return;
+  msg(m,""); goStep(id,n+1);
+});
+document.addEventListener("keydown",e=>{ if(e.key!=="Enter"||e.target.tagName!=="INPUT"||e.target.type==="checkbox") return; const s=e.target.closest(".vw .stp"); if(s){ e.preventDefault(); s.querySelector(".act .btn:not(.ghost)").click(); } });
+// الخطأ بيختفي أول ما يبلّش يعدّل، وبيبيّن لحاله لو كان تحت الشاشة
+["input","change"].forEach(t=>$("#auth").addEventListener(t,e=>{ const v=e.target.closest(".vw"), m=v&&$("#m-"+v.id.slice(2)); if(m&&m.innerHTML) m.innerHTML=""; }));
+new MutationObserver(ms=>{ const m=ms.map(x=>x.target).find(x=>x.id?.startsWith("m-")&&x.firstChild&&x.offsetParent); if(m) m.scrollIntoView({block:"nearest",behavior:"smooth"}); }).observe($("#auth"),{childList:true,subtree:true});
+$("#ah").insertAdjacentHTML("afterbegin",topo(195,100,.15));
 document.addEventListener("click",e=>{ const b=e.target.closest?.("#auth [data-go]"); if(b) showView(b.dataset.go, b.dataset.num); });
 // حالة رقم العضوية (عامة بالرقم فقط): new = لم يُفعّل، active = مفعّل، reset = أعاد أمين السر تعيينه
 // الصفة هي الأساس: «رائد رهط» = متابعة رهطه، «رائد أكبر» = الرائد الأكبر. باقي الأدوار من صفحة الأدوار
@@ -904,21 +995,25 @@ $("#b-login").onclick = async () => {
   done();
 };
 
+// بيتأكد إن الرقم مش مفعّل وإن البيانات مطابقة للسجل (بينعمل من الخطوة الأولى، وبينعاد عند التفعيل)
+async function actLookup(){
+  const num=pad4(fv("#a-num")), info=await numInfo(num);
+  if(info?.state==="active"){ msg("#m-activate",`حساب <b dir="ltr">#${num}</b> مفعّل مسبقاً. سجّل الدخول، وإذا نسيت كلمة السر راجع أمين السر.${goBtn("v-login","تسجيل الدخول",num)}`); return null; }
+  const key=await activationKey(num,$("#a-phone").value,$("#a-dob").value,$("#a-nid").value), a=await getDoc(doc(db,"activations",key));
+  if(!a.exists()){ msg("#m-activate", info
+      ? "البيانات لا تطابق سجل العشيرة لهذا الرقم. تأكد من رقم الهاتف وتاريخ الميلاد والرقم الوطني كما هي في السجل، أو راجع أمين السر."
+      : "رقم العضوية غير موجود في سجل العشيرة، أو البيانات غير مطابقة. تأكد من الرقم، أو راجع أمين السر."); return null; }
+  return {num,info,key,a};
+}
 $("#b-activate").onclick = async () => {
-  const num=pad4($("#a-num").value), phone=$("#a-phone").value, dob=$("#a-dob").value, nid=$("#a-nid").value, p1=$("#a-pass").value, p2=$("#a-pass2").value;
-  if(!$("#a-num").value||!phone||!dob||!nid) return msg("#m-activate","أكمل كل الحقول");
-  if(!validNid(nid)) return msg("#m-activate","تأكد من الرقم الوطني");
+  if(!chkSteps("v-activate",0)) return;
+  const p1=$("#a-pass").value, p2=$("#a-pass2").value;
   if(!pwOk(p1)){ $("#a-rules").classList.add("chk"); return msg("#m-activate","كلمة السر لا تحقق الشروط المطلوبة"); }
   if(p1!==p2) return msg("#m-activate","كلمتا السر غير متطابقتين");
   $("#b-activate").disabled=true;
   try{
-    const info=await numInfo(num);
-    if(info?.state==="active"){ $("#b-activate").disabled=false; return msg("#m-activate",`حساب <b dir="ltr">#${num}</b> مفعّل مسبقاً. سجّل الدخول، وإذا نسيت كلمة السر راجع أمين السر.${goBtn("v-login","تسجيل الدخول",num)}`); }
-    const key=await activationKey(num,phone,dob,nid);
-    const a=await getDoc(doc(db,"activations",key));
-    if(!a.exists()) { $("#b-activate").disabled=false; return msg("#m-activate", info
-      ? "البيانات لا تطابق سجل العشيرة لهذا الرقم. تأكد من رقم الهاتف وتاريخ الميلاد والرقم الوطني كما هي في السجل، أو راجع أمين السر."
-      : "رقم العضوية غير موجود في سجل العشيرة، أو البيانات غير مطابقة. تأكد من الرقم، أو راجع أمين السر."); }
+    const L=await actLookup(); if(!L){ $("#b-activate").disabled=false; return; }
+    const {num,info,key,a}=L;
     S.activating=true;
     const cred=await createUserWithEmailAndPassword(auth, emailFor(num, info?.gen||0), p1);
     const u={memberNumber:num,name:a.data().name||"",roles:info?.keepRoles||[],key,createdAt:serverTimestamp()};
@@ -945,12 +1040,8 @@ document.addEventListener("change",e=>{ const sel=e.target.closest?.("select[dat
   const o=document.getElementById(sel.id+"-o"); o.classList.toggle("hidden",sel.value!=="أخرى"); if(sel.value==="أخرى") o.focus(); });
 $("#p-s1-box").innerHTML=skillField("p-s1"); $("#p-s2-box").innerHTML=skillField("p-s2","",false);
 $("#b-apply").onclick = async () => {
-  const v=id=>$(id).value.trim();
-  if(v("#p-name").split(/\s+/).length<3||!v("#p-phone")||!v("#p-dob")||!v("#p-nid")) return msg("#m-apply","أكمل الحقول الإجبارية: الاسم (ثلاثي على الأقل)، الرقم الوطني، الهاتف، تاريخ الميلاد");
-  const ed=readEdu("p"); if(ed.err) return msg("#m-apply",ed.err);
-  if(!v("#p-city")||!getSkill("p-s1")) return msg("#m-apply","أكمل الحقول الإجبارية: مكان السكن، المهارة الأساسية");
-  if(!$("#p-pledge").checked) return msg("#m-apply","يجب الموافقة على التعهد بصحة المعلومات");
-  if(!validNid(v("#p-nid"))) return msg("#m-apply","تأكد من الرقم الوطني");
+  if(!chkSteps("v-apply",2)) return;
+  const v=fv, ed=readEdu("p");
   $("#b-apply").disabled=true;
   try{
     const sk=await statusKey(v("#p-nid"),v("#p-dob"));
@@ -960,10 +1051,13 @@ $("#b-apply").onclick = async () => {
     await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),
       eduStatus:ed.eduStatus,university:ed.university,major:ed.major,studyYear:ed.studyYear,job:ed.job,city:v("#p-city"),skill1:getSkill("p-s1"),skill2:getSkill("p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
     await setDoc(doc(db,"applicationStatus",sk),{status:"pending",at:serverTimestamp()});
-    msg("#m-apply","تم إرسال طلبك. تابع حالته من «متابعة طلبي» برقمك الوطني وتاريخ ميلادك.",true);
+    $("#s-nid").value=v("#p-nid"); $("#s-dob").value=v("#p-dob");   // جاهزة لزر «متابعة طلبي»
+    document.querySelectorAll("#v-apply input,#v-apply select").forEach(x=>{ if(x.type==="checkbox") x.checked=false; else x.value=""; if(x.id.endsWith("-o")) x.classList.add("hidden"); });
+    $("#p-eduw").innerHTML=""; $("#b-apply").disabled=false; msg("#m-apply",""); showView("v-done");
   }catch(e){ $("#b-apply").disabled=false; msg("#m-apply","تعذّر الإرسال: "+esc(e.message)); }
 };
 
+$("#b-track").onclick=()=>{ showView("v-status"); $("#b-status").click(); };
 $("#b-status").onclick = async () => {
   const nid=$("#s-nid").value, dob=$("#s-dob").value;
   if(!nid||!dob) return msg("#m-status","أدخل الرقم الوطني وتاريخ الميلاد");
@@ -1020,7 +1114,7 @@ const RULES_HTML='<li data-r="len">8 أحرف أو أكثر</li><li data-r="up">
 setTimeout(()=>hideBoot(),15000);   // أمان: لا تبقى شاشة التحميل للأبد لو انقطع الاتصال
 function hideBoot(){ const b=$("#boot"); if(!b||b.classList.contains("gone")) return; b.classList.add("gone"); setTimeout(()=>b.remove(),300); }
 onAuthStateChanged(auth, async user => {
-  if(!user){ $("#app").classList.add("hidden"); $("#auth").classList.remove("hidden"); hideBoot(); return; }
+  if(!user){ $("#app").classList.add("hidden"); $("#auth").classList.remove("hidden"); applyMode(getMode()); hideBoot(); return; }
   if(S.activating) return;   // أثناء التفعيل: ننتظر إنشاء ملف المستخدم ثم نعيد التحميل
   S.user=user;
   const p=await getDoc(doc(db,"users",user.uid));
@@ -1030,7 +1124,7 @@ onAuthStateChanged(auth, async user => {
   try{ const m=await getDoc(doc(db,"members",S.profile.memberNumber)); S.member=m.exists()?m.data():{name:S.profile.name}; }catch(e){ S.member={name:S.profile.name}; }
   applyRankRoles();
   if(S.member.name&&S.member.name!==S.profile.name){ S.profile.name=S.member.name; syncMyName(user.uid,S.member.name); }
-  $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden");
+  $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden"); applyMode(getMode());
   $("#b-av").textContent=initial(); buildTabs(); render(); hideBoot();
   // تأكيد حالة الحساب «مفعّل» (للحسابات القديمة قبل إضافة الحالة)
   numInfo(S.profile.memberNumber).then(i=>{ if(i?.state!=="active") setDoc(doc(db,"numbers",S.profile.memberNumber),{state:"active",at:serverTimestamp()},{merge:true}).catch(()=>{}); });
@@ -2975,7 +3069,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222015210";
+const BUILD="20261222020738";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
