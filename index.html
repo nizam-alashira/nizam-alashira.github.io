@@ -6,6 +6,7 @@
 <title>نظام العشيرة</title>
 <meta name="theme-color" content="#F8F5F4">
 <link rel="manifest" href="manifest.webmanifest">
+<script>addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__inst=e});addEventListener("appinstalled",function(){window.__inst=null})</script>
 <script>/* تطبيق الوضع واللغة المحفوظين قبل ظهور أي شيء */try{var _m=localStorage.getItem("nz_mode"),_r=document.documentElement;if(_m==="light"||_m==="dark")_r.dataset.m=_m;if(localStorage.getItem("nz_lang")==="en"){_r.lang="en";_r.dir="ltr";}}catch(e){}</script>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -467,6 +468,13 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}de
 @media (max-width:430px){.row.wrap{flex-wrap:wrap}.row.wrap>*{flex:1 1 118px}}
 @media (max-width:350px){.qrt img{width:92px;height:92px}.idb h2{font-size:18px}nav.tabs button.on{padding:0 11px}}
 header.top #h-logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 4px 9px light-dark(rgba(70,20,30,.16),rgba(0,0,0,.4)))}
+.rph{display:flex;justify-content:space-between;align-items:center;gap:12px}.rph h2{margin:0;font-size:24px;color:#fff}.rph>b{font-size:46px;font-weight:700;line-height:1.1}.rpk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.rpk>div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:10px 6px;text-align:center;box-shadow:none}.rpk b{display:block;font-size:22px;color:#fff}.rpk span{font-size:13px;color:#FFD9DE}
+.rpi .rps{max-height:62vh;overflow:auto;border-radius:18px;margin-bottom:12px;border:1px solid var(--line)}.rpi img{display:block;width:100%}.btn .ico{width:20px;height:20px;vertical-align:-4px}
+.calb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:12px;border:0;border-top:1px solid var(--line);background:none;color:var(--red);font-weight:600;font-size:15px;padding:12px 0 0;cursor:pointer}.calb svg{width:20px;height:20px}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.inst{text-align:center}.inst>img{border-radius:18px;box-shadow:0 8px 20px rgba(70,20,30,.2)}.inst h3{margin:12px 0 2px;font-size:20px}.mdl .inst p{font-size:15px;font-weight:400;color:var(--mut);margin:0 0 14px}.inst ol{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px;text-align:start}.inst li{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:16px;padding:10px 12px;font-size:15px}.inst li b{font-weight:600}.inst li span{width:38px;height:38px;border-radius:12px;background:var(--redb);color:var(--red);display:grid;place-items:center;flex:none}.inst li svg{width:21px;height:21px}
+.calb svg,.inst li svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.inst li svg[fill]{fill:currentColor;stroke:none}
+.instb{width:100%;text-align:start;cursor:pointer;margin-bottom:14px;padding:14px 16px}
 /* شاشات الدخول والتفعيل والانتساب */
 .auth{padding:0 0 calc(12px + env(safe-area-inset-bottom))}
 .ah{position:relative;overflow:hidden;width:100%;background:var(--hero);color:#fff;border-radius:0 0 36px 36px;flex:none}
@@ -661,7 +669,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222022427";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222023730";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1138,7 +1146,7 @@ onAuthStateChanged(auth, async user => {
   $("#b-av").textContent=initial(); buildTabs(); render(); hideBoot();
   // تأكيد حالة الحساب «مفعّل» (للحسابات القديمة قبل إضافة الحالة)
   numInfo(S.profile.memberNumber).then(i=>{ if(i?.state!=="active") setDoc(doc(db,"numbers",S.profile.memberNumber),{state:"active",at:serverTimestamp()},{merge:true}).catch(()=>{}); });
-  setTimeout(popAnnouncements, 600); setTimeout(updateBadges, 1500);
+  setTimeout(popAnnouncements, 600); setTimeout(offerInstall, 2500); setTimeout(updateBadges, 1500);
   setTimeout(cleanOldImages, 4000);
   setTimeout(updateHonor, 6000); setTimeout(()=>{ try{ const k="rkDone:"+today(); if(isStaff()&&localStorage.getItem(k)!=="1"){ computeRankings(activeYear(),true).then(()=>localStorage.setItem(k,"1")).catch(()=>{}); } }catch(e){} }, 9000);
 });
@@ -1194,6 +1202,9 @@ const ICONS = {
   user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
   globe: I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
   look: I('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>'),
+  report: I('<path d="M6 3h9l4 4v14H6z"/><path d="M9.500 17v-3M12.500 17v-6M15.500 17v-4"/>'),
+  share: I('<path d="M12 15V4M8 7.500L12 3.500l4 4"/><path d="M7 11H5v10h14V11h-2"/>'),
+  cal: I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.500 15.500h5"/>'),
   meetings: I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>'),
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.3l-5.6 2.9 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>',
   wa: '<svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>',
@@ -1201,6 +1212,7 @@ const ICONS = {
   skills: I('<path d="M12 3l2.7 5.5 6 .9-4.4 4.3 1 6L12 16.9 6.6 19.7l1-6L3.3 9.4l6-.9z"/>'),
   custody: I('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'),
   activities: I('<path d="M3 20l6-12 4 7 3-4 5 9z"/><circle cx="17" cy="6" r="2"/>'),
+  phone2: I('<rect x="6" y="2.500" width="12" height="19" rx="3"/><path d="M12 7v6M9.500 10.500L12 13l2.500-2.500M10.500 18h3"/>'),
   phone: I('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
   trophy: I('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M10 17h4M12 13v4M8 21h8"/>'),
   tasks: I('<path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17h8"/>'),
@@ -1208,7 +1220,7 @@ const ICONS = {
 };
 const TITLES={home:"بطاقتي",rec:"سجلي",clan:"العشيرة",ann:"الإعلانات",lead:"القيادة",account:"حسابي",
   attendance:"الحضور والغياب",fees:"رسوم الأعضاء",fund:"صندوق العشيرة",apps:"طلبات الانتساب",members:"الأعضاء",announce:"نشر إعلان",
-  backup:"النسخ الاحتياطي",plan:"خطة العشيرة",tasks:"التكاليف",skills:"دليل المهارات",custody:"العهدة",activities:"الأنشطة والرحلات",overview:"المتابعة",meetings:"اللقاءات",notes:"الملاحظات",roles:"الأدوار",settings:"الإعدادات",audit:"سجل العمليات"};
+  backup:"النسخ الاحتياطي",report:"التقرير الشهري",plan:"خطة العشيرة",tasks:"التكاليف",skills:"دليل المهارات",custody:"العهدة",activities:"الأنشطة والرحلات",overview:"المتابعة",meetings:"اللقاءات",notes:"الملاحظات",roles:"الأدوار",settings:"الإعدادات",audit:"سجل العمليات"};
 function buildTabs(){
   const t=[["home","بطاقتي"],["rec","سجلي"],["clan","العشيرة"],["ann","الإعلانات"]];
   if(anyRole()) t.push(["lead","القيادة"]);
@@ -1303,6 +1315,7 @@ async function viewAccount(){
     <p class="muted" style="margin-top:10px">لتصحيح أي معلومة تواصل مع أمين السر.</p></div>
   <div class="card"><h3>المظهر</h3>${modeSeg().replace('class="mseg"','class="mseg" style="padding:0"')}<p class="muted" style="margin:8px 0 0">«تلقائي» يتبع إعداد جهازك.</p></div>
   <div class="card"><h3>اللغة</h3>${langSeg().replace('class="mseg"','class="mseg" style="padding:0"')}</div>
+  ${!isInstalled()&&isPhone()?`<button class="card lrow instb" id="acc-inst"><span class="ic">${ICONS.phone2}</span><span class="tx"><b>ثبّت التطبيق على هاتفك</b><small>يفتح من أيقونته مباشرة</small></span>${ICONS.chev}</button>`:""}
   <div class="card"><h3>تغيير كلمة السر</h3>
     <label for="cp-old">كلمة السر الحالية</label><input id="cp-old" type="password" dir="ltr" autocomplete="current-password">
     <label for="cp-new">كلمة السر الجديدة</label><input id="cp-new" type="password" dir="ltr" autocomplete="new-password">
@@ -1312,7 +1325,7 @@ async function viewAccount(){
   <button class="btn block ghost" id="acc-out">${ICONS.out.replace('<svg','<svg class="ico"')} تسجيل الخروج</button>
   <p class="sig"><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>`;
   addEyes($("#main")); bindRules("#cp-new","#cp-rules");
-  $("#acc-out").onclick=doSignOut;
+  $("#acc-out").onclick=doSignOut; $("#acc-inst")&&($("#acc-inst").onclick=installSheet);
   $("#cp-save").onclick=async()=>{
     const o=$("#cp-old").value,n=$("#cp-new").value,n2=$("#cp-new2").value;
     if(!o) return msg("#m-cp","اكتب كلمة السر الحالية");
@@ -1382,6 +1395,19 @@ async function meetingNear(dir){
                   : query(collection(db,"attendance"),where("date","<=",today()),orderBy("date","desc"),limit(1));
   const s=await getDocs(q); return s.empty?null:{id:s.docs[0].id,...s.docs[0].data()};
 }
+// ---------- أضف للتقويم ----------
+// الأردن على توقيت +03:00 طول السنة. الزر ظاهر لمدير النظام فقط لحد ما ينفحص على الجوالات
+const CAL_ALL=false;
+function calEvent(mt,pl){ const st=mt.start||"17:00", a=new Date(`${mt.date}T${st}:00+03:00`), b=mt.end&&mt.end>st?new Date(`${mt.date}T${mt.end}:00+03:00`):new Date(+a+72e5), z=d=>d.toISOString().replace(/[-:]|\.\d+/g,"");
+  const ty=mt.type||"لقاء", title=`${ty} عشيرة الجوالة`, desc=[pl?.title,pl&&planAxes(pl).length?"المحاور: "+planAxes(pl).join("، "):"",location.origin].filter(Boolean).join("\n");
+  const e=t=>t.replace(/[\\;,]/g,x=>"\\"+x).replace(/\n/g,"\\n");
+  return {google:"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:title,dates:z(a)+"/"+z(b),ctz:"Asia/Amman",details:desc}),
+    ics:["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//nizam-alashira//AR","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",`UID:${mt.id}@nizam-alashira`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(a)}`,`DTEND:${z(b)}`,`SUMMARY:${e(title)}`,`DESCRIPTION:${e(desc)}`,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+e(title),"TRIGGER:-P1D","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")}; }
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function addCal(mt,pl){ const E=calEvent(mt,pl), w=document.createElement("div"); w.className="mdl";
+  w.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="أضف للتقويم"><h3 style="margin:0 0 4px">أضف للتقويم</h3><p class="muted" style="font-size:14px;font-weight:400;text-align:start;margin:0 0 14px">إن تغيّر موعد اللقاء فأضفه من جديد.</p>
+    ${isIOS()?`<a class="btn block" id="cal-i" href="data:text/calendar;charset=utf-8,${encodeURIComponent(E.ics)}" download="meeting.ics">تقويم الآيفون</a>`:""}<a class="btn block ${isIOS()?"soft":""}" id="cal-g" target="_blank" rel="noopener" style="margin-top:8px">تقويم Google</a><button class="btn block ghost" data-a="0" style="margin-top:8px">إلغاء</button></div>`;
+  w.querySelector("#cal-g").href=E.google; w.onclick=e=>{ if(e.target===w||e.target.closest("[data-a],a")) setTimeout(()=>w.remove(),e.target.closest("a")?400:0); }; document.body.append(w); }
 async function renderMeetingCard(plan){
   const box=$("#mt-card"); if(!box) return; const num=S.profile.memberNumber;
   let mt=null; try{ mt=await meetingNear(1); }catch(e){}
@@ -1402,7 +1428,9 @@ async function renderMeetingCard(plan){
       : st && !editing ? `<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>${mine.note?`<p class="rvn" style="margin-top:6px" data-notr>${esc(mine.note)}</p>`:""}<div><button class="lnk" id="rv-edit" style="margin-top:8px">تغيير</button></div>`
       : `<p class="rvq">هل ستحضر؟</p><div class="seg rv" id="rv">${Object.entries(RSVP).map(([k,l])=>`<button data-v="${k}" class="${st===k?"on":""}">${l}</button>`).join("")}</div>
         <div id="rv-more" class="${st&&st!=="حاضر"?"":"hidden"}"><label for="rv-note">السبب <span class="req">*</span></label><input id="rv-note" maxlength="150" placeholder="مثال: لديّ امتحان حتى الساعة 5" value="${esc(mine?.note||"")}"><button class="btn block" id="rv-send">إرسال</button></div>`}
+      ${!started&&(CAL_ALL||has("admin"))?`<button class="calb" id="mt-cal">${ICONS.cal}<span>أضف للتقويم</span></button>`:""}
     </div>`;
+    $("#mt-cal")&&($("#mt-cal").onclick=()=>addCal(mt,pl));
     $("#rv-edit")&&($("#rv-edit").onclick=()=>draw(true));
     let pick=st;
     box.querySelectorAll("#rv [data-v]").forEach(b=>b.onclick=async()=>{ pick=b.dataset.v;
@@ -1871,6 +1899,19 @@ function markSeen(ids){ try{ localStorage.setItem(seenKey(),JSON.stringify([...n
 function setAnnBadge(n){ const b=$("#ann-bdg"); if(!b) return; b.textContent=n>9?"9+":n; b.classList.toggle("hidden",!n); }
 const annImgs=a=>(a.images||[]).filter(u=>String(u).startsWith("data:image/"));
 // الإعلانات اللي ما انقرأت بتطلع كعدد على تبويب الإعلانات
+// ================= تثبيت التطبيق =================
+// بتطلع لحالها مرة وحدة على الجوال إذا التطبيق مش مثبّت، وبعدها بتضل موجودة في «حسابي»
+const isInstalled=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isPhone=()=>isIOS()||/Android/i.test(navigator.userAgent);
+function offerInstall(){ if(isInstalled()||!isPhone()||!S.user) return; try{ if(localStorage.getItem("nz_inst")) return; }catch(e){ return; }
+  if(document.querySelector(".mdl")||S.tab!=="home") return void setTimeout(offerInstall,4000);
+  try{ localStorage.setItem("nz_inst","1"); }catch(e){} installSheet(); }
+function installSheet(){ const ios=isIOS(), pr=window.__inst, w=document.createElement("div"); w.className="mdl";
+  const steps=ios?[[ICONS.share,"اضغط زر المشاركة في المتصفح"],[ICONS.plus,"اختر «إضافة إلى الشاشة الرئيسية»"],[ICONS.check,"اضغط «إضافة»"]]:[['<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',"افتح قائمة المتصفح (النقاط الثلاث)"],[ICONS.plus,"اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»"],[ICONS.check,"أكّد الإضافة"]];
+  w.innerHTML=`<div class="box inst" role="dialog" aria-modal="true" aria-label="ثبّت التطبيق على هاتفك"><img src="icon-180.png" alt="" width="68" height="68"><h3>ثبّت التطبيق على هاتفك</h3><p>يفتح من أيقونته مباشرة، وبدون شريط المتصفح.</p>
+    ${pr?"":`<ol>${steps.map(([i,t])=>`<li><span>${i}</span><b>${t}</b></li>`).join("")}</ol>`}${ios?'<p class="muted" style="font-size:13.5px">قد يطلب منك تسجيل الدخول مرة واحدة بعد التثبيت.</p>':""}
+    ${pr?'<button class="btn block" data-a="go">تثبيت الآن</button>':""}<button class="btn block ${pr?"ghost":""}" data-a="x" style="margin-top:8px">${pr?"لاحقاً":"فهمت"}</button></div>`;
+  w.onclick=async e=>{ const a=e.target.dataset?.a; if(a==="go"){ w.remove(); try{ pr.prompt(); await pr.userChoice; }catch(x){} window.__inst=null; } else if(a==="x"||e.target===w) w.remove(); }; document.body.append(w); }
 async function popAnnouncements(){
   let items; try{ items=await myAnnouncements(); }catch(e){ return; }
   const seen=new Set(getSeen()); setAnnBadge(items.filter(a=>!seen.has(a.id)).length);
@@ -1906,6 +1947,7 @@ async function viewLead(sub){
       has("attendance")&&["attendance","الحضور والغياب","الإحصاء المسبق والمسح والتأكيد"],
       has("attendance")&&["meetings","اللقاءات","المواعيد والإحصاء والتقييمات"],
       anyRole()&&["overview","المتابعة",!isStaff()&&S.profile.followRaht?"التزام رهطك والتنبيهات":"التزام الأعضاء والتنبيهات"],
+      isStaff()&&["report","التقرير الشهري","ملخّص الشهر بصورة جاهزة للمشاركة"],
       anyRole()&&["notes","الملاحظات","ملاحظة على عضو"],
       anyRole()&&["skills","دليل المهارات","من يملك كل مهارة"]]],
     ["الأعضاء",[
@@ -1973,7 +2015,79 @@ function groupByRaht(list){
   Object.entries(extra).forEach(([k,l])=>{ if(l.length) g[k]=l; }); return g;
 }
 
+// ================= التقرير الشهري =================
+// كل قسم بيطلع بس للي إله صلاحية يقرأه: الرسوم للمالية والرائد الأكبر، والصندوق للمالية
+async function reportData(ym){
+  const y=+ym.slice(0,4), mo=+ym.slice(5), type=typesFor(y)[mo-1], R={ym,type,off:OFF(type)};
+  const all=await allMembers(), act=all.filter(m=>!INACTIVE.has(m.status)); R.members=act.length; R.fresh=all.filter(m=>(m.joinDate||"").startsWith(ym)).length;
+  const nums=new Set(act.map(m=>m.num));
+  const sum=recs=>{ const c={}; STATUSES.forEach(k=>c[k]=0); let n=0,ok=0; Object.entries(recs).forEach(([k,r])=>{ if(!nums.has(k)||c[r.status]==null) return; c[r.status]++; n++; if(COUNTS.has(r.status)) ok++; }); return {c,n,ok,v:n?ok/n:null}; };
+  const recs=await monthRecords(mo,y); R.att=sum(recs);
+  let py=y,pm=mo-1; if(!pm){ pm=12; py--; } const pt=typesFor(py)[pm-1]; if(type!=="مؤتمر"&&pt!=="مؤتمر"&&!OFF(pt)&&R.att.n) try{ R.prev=sum(await monthRecords(pm,py)).v; }catch(e){}
+  R.rahts=(S.settings.rahts||[]).map(k=>{ let n=0,ok=0; act.forEach(m=>{ const r=groupKey(m)===k&&recs[m.num]; if(r&&STATUSES.includes(r.status)){ n++; if(COUNTS.has(r.status)) ok++; } }); return {k,v:n?ok/n:null}; }).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+  try{ const d=await getDoc(doc(db,"attendance",ym)); if(d.exists()) R.date=d.data().date||""; }catch(e){}
+  try{ const q=await getDocs(collection(db,"attendance",ym,"ratings")), st=q.docs.map(d=>+d.data().stars).filter(Boolean); if(st.length) R.stars={v:st.reduce((a,b)=>a+b,0)/st.length,n:st.length}; }catch(e){}
+  try{ const tk=(await tasksOfYear(y)).filter(t=>t.ym===ym); if(tk.length){ const mk=await Promise.all(tk.map(t=>getDocs(collection(db,"tasks",t.id,"status")).then(q=>q.docs.filter(d=>nums.has(d.id)&&d.data().state===TK_DONE).length))); R.tasks={n:tk.length,v:act.length?mk.reduce((a,b)=>a+b,0)/(tk.length*act.length):0}; } }catch(e){}
+  try{ R.acts=(await getDocs(collection(db,"activities"))).docs.map(d=>d.data()).filter(a=>(a.date||"").startsWith(ym)).map(a=>({t:a.title,n:+a.count||0})); }catch(e){ R.acts=[]; }
+  if(has("finance")||has("senior")) try{ const by={}; let got=0; (await getDocs(collection(db,"payments"))).docs.forEach(d=>{ const p=d.data(); if((p.date||"").startsWith(ym)) got+=+p.amount||0; if((p.date||"").slice(0,7)<=ym) (by[p.num]||(by[p.num]=[])).push(p); });
+    const due=act.filter(m=>feeDue(m)), fee=+S.settings.monthlyFee||0, fm=feeMonthsAll().filter(x=>x<=ym); let paid=0,late=0,lateN=0;
+    due.forEach(m=>{ const pm=paidMonths(by[m.num]), l=fm.filter(x=>!pm.has(x)).length; if(pm.has(ym)) paid++; if(l){ late+=l*fee; lateN++; } });
+    R.fees={got,paid,due:due.length,late,lateN}; }catch(e){}
+  if(has("finance")) try{ let open=0,tin=0,tout=0; (await getDocs(query(collection(db,"fund"),orderBy("date","desc")))).docs.forEach(d=>{ const r=d.data(), a=+r.amount||0, k=(r.date||"").slice(0,7); if(k<ym) open+=r.type==="in"?a:-a; else if(k===ym){ if(r.type==="in") tin+=a; else tout+=a; } }); R.fund={open,tin,tout,end:open+tin-tout}; }catch(e){}
+  return R;
+}
+const repN=v=>String(+(+v||0).toFixed(2));
+// نفس الأقسام للصفحة وللصورة
+function reportRows(R){ const o=[];
+  if(R.fees) o.push(["الرسوم",[["المحصّل خلال الشهر",fmtMoney(R.fees.got)],["دفعوا رسوم الشهر",`${R.fees.paid} من ${R.fees.due}`],["المتأخر حتى نهاية الشهر",R.fees.late?`${fmtMoney(R.fees.late)} على ${R.fees.lateN}`:"لا يوجد"]]]);
+  if(R.fund) o.push(["الصندوق",[["رصيد أول الشهر",fmtMoney(R.fund.open)],["الوارد",fmtMoney(R.fund.tin)],["الصادر",fmtMoney(R.fund.tout)],["رصيد آخر الشهر",fmtMoney(R.fund.end),1]]]);
+  const g=[["الأعضاء المستمرون",String(R.members)],["انضموا هذا الشهر",String(R.fresh)]];
+  if(R.stars) g.push(["تقييم اللقاء",`${repN(R.stars.v.toFixed(1))} من 5`]); if(R.tasks) g.push(["إتمام التكاليف",pct(R.tasks.v)]);
+  (R.acts||[]).forEach(a=>g.push([`نشاط: ${a.t}`,`${a.n} مشترك`])); o.push(["العشيرة",g]); return o; }
+const repTiles=R=>[["حضروا",R.att.c["حاضر"]+R.att.c["مغادرة مبكرة"]],["تأخروا",R.att.c["متأخر"]],["بعذر",R.att.c["غائب بعذر"]],["غابوا",R.att.c["غائب"]]];
+const repDelta=R=>R.prev==null||R.att.v==null?"":`الشهر السابق: ${pct(R.prev)}`;
+async function reportImage(R){
+  const W=1080,F="'IBM Plex Sans Arabic',Tahoma,sans-serif", rows=reportRows(R), P=56;
+  try{ await Promise.all([700,600,500].map(w=>document.fonts.load(`${w} 40px ${F}`))); }catch(e){}
+  const logo=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src="logo.svg"; });
+  const heroH=R.att.n?600:330, rh=R.rahts.length?110+R.rahts.length*62+34:0, H=heroH+34+(rh?rh+28:0)+rows.reduce((a,[,l])=>a+96+l.length*62+22+28,0)+84;
+  const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.direction="rtl"; x.textBaseline="alphabetic";
+  const rr=(X,Y,w,h,r)=>{ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+w,Y,X+w,Y+h,r); x.arcTo(X+w,Y+h,X,Y+h,r); x.arcTo(X,Y+h,X,Y,r); x.arcTo(X,Y,X+w,Y,r); x.closePath(); };
+  const T=(t,X,Y,sz,w,col,al="right")=>{ x.font=`${w} ${sz}px ${F}`; x.fillStyle=col; x.textAlign=al; x.fillText(t,X,Y); };
+  x.fillStyle="#F8F5F4"; x.fillRect(0,0,W,H); x.save(); x.beginPath(); x.moveTo(0,0); x.lineTo(W,0); x.lineTo(W,heroH-56); x.arcTo(W,heroH,W-56,heroH,56); x.arcTo(0,heroH,0,heroH-56,56); x.closePath(); x.clip();
+  const g=x.createLinearGradient(0,0,W*.8,heroH); g.addColorStop(0,"#D3203A"); g.addColorStop(.52,"#8E0E22"); g.addColorStop(1,"#3B0A13"); x.fillStyle=g; x.fillRect(0,0,W,heroH);
+  x.strokeStyle="rgba(255,255,255,.12)"; x.lineWidth=2.4; for(let k=1;k<=13;k++){ x.beginPath(); for(let d=0;d<=360;d+=5){ const t=d*Math.PI/180,q=k*80*(1+.16*Math.sin(3*t+k*.35)+.08*Math.cos(5*t-k*.2)); x.lineTo(180+q*Math.cos(t),90+q*Math.sin(t)*.78); } x.stroke(); } x.restore();
+  if(logo) x.drawImage(logo,W-P-96,50,96,96); T("التقرير الشهري",W-P-120,96,42,700,"#fff"); T("عشيرة الجوالة · مجموعة الوفاق الكشفية",W-P-120,138,25,500,"#FFD9DE");
+  T(ymLabel(R.ym),W-P,232,46,700,"#fff"); T([R.type,R.date].filter(Boolean).join(" · "),W-P,276,27,500,"#FFD9DE");
+  if(R.att.n){ x.direction="ltr"; T(pct(R.att.v),P,250,104,700,"#fff","left"); x.direction="rtl"; T(repDelta(R)||"نسبة الحضور",P,300,25,500,"#FFD9DE","left");
+    const w=(W-2*P-3*20)/4; repTiles(R).forEach(([l,v],i)=>{ const X=W-P-w-i*(w+20); x.fillStyle="rgba(255,255,255,.14)"; rr(X,370,w,170,30); x.fill(); T(String(v),X+w/2,460,62,700,"#fff","center"); T(l,X+w/2,508,27,500,"#FFD9DE","center"); }); }
+  let Y=heroH+34; const card=(h,t)=>{ x.fillStyle="#fff"; x.strokeStyle="#EFE7E5"; x.lineWidth=2; rr(P-16,Y,W-2*P+32,h,38); x.fill(); x.stroke(); T(t,W-P-20,Y+62,33,700,"#1D1416"); };
+  if(rh){ card(rh,"الحضور حسب الرهط"); R.rahts.forEach((r,i)=>{ const y=Y+124+i*62; T(r.k,W-P-20,y,28,500,"#1D1416"); x.fillStyle="#EFE6E4"; rr(P+130,y-22,W-2*P-420,24,12); x.fill(); const bw=(W-2*P-420)*r.v; if(bw>24){ x.fillStyle="#C2162F"; rr(P+130+(W-2*P-420)-bw,y-22,bw,24,12); x.fill(); } x.direction="ltr"; T(pct(r.v),P+20,y,28,700,"#1D1416","left"); x.direction="rtl"; }); Y+=rh+28; }
+  rows.forEach(([t,l])=>{ const h=96+l.length*62+22; card(h,t); l.forEach(([k,v,b],i)=>{ const y=Y+126+i*62; if(i){ x.strokeStyle="#F1EAE8"; x.beginPath(); x.moveTo(P+20,y-41); x.lineTo(W-P-20,y-41); x.stroke(); } x.font=`500 28px ${F}`; let kk=k; while(x.measureText(kk).width>600&&kk.length>8) kk=kk.slice(0,-2); if(kk!==k) kk+="…"; T(kk,W-P-20,y,28,500,b?"#1D1416":"#75676A"); T(v,P+20,y,30,700,b?"#C2162F":"#1D1416","left"); }); Y+=h+28; });
+  T(`نظام العشيرة · ${today()}`,W/2,H-40,23,500,"#75676A","center");
+  return c.toDataURL("image/png");
+}
+async function shareImage(url,name,title){ const blob=await (await fetch(url)).blob(), file=new File([blob],name,{type:"image/png"});
+  if(navigator.canShare?.({files:[file]})){ try{ await navigator.share({files:[file],title}); return; }catch(e){ if(e.name==="AbortError") return; } }
+  const l=document.createElement("a"); l.href=url; l.download=name; document.body.append(l); l.click(); l.remove(); }
+
 const LEAD = {
+// ---------- التقرير الشهري ----------
+async report(){
+  const st=S.settings.feeStart||"2026-12", now=ymNow(), l=[]; let [y,m]=st.split("-").map(Number); for(;;){ const k=monthKey(m,y); if(k>now) break; l.unshift(k); if(++m>12){ m=1; y++; } } if(!l.length) l.push(now);
+  $("#main").innerHTML=`<div class="ypick"><label for="rp-m">الشهر</label><select id="rp-m" style="max-width:190px">${l.map(k=>`<option value="${k}">${ymLabel(k)}</option>`).join("")}</select></div><div id="rp"></div>`;
+  let token=0; const draw=async()=>{ const t=++token, box=$("#rp"), ym=$("#rp-m").value; box.innerHTML='<div class="sk"><i></i><i class="s"></i><i></i></div>';
+    const R=await reportData(ym); if(t!==token||!box.isConnected) return; const A=R.att, dl=repDelta(R);
+    box.innerHTML=`<div class="hero">${topo(60,20,.11)}<div class="rph"><div><h2>${ymLabel(ym)}</h2><small><span>${esc(R.type)}</span>${R.date?` · <span dir="ltr">${esc(R.date)}</span>`:""}</small></div>${A.n?`<b dir="ltr">${pct(A.v)}</b>`:""}</div>
+      ${A.n?`<small>${dl||"نسبة الحضور"}</small><div class="qk rpk">${repTiles(R).map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join("")}</div>`:`<small>${R.off?"لا لقاء في هذا الشهر.":"لم يُسجَّل حضور هذا الشهر بعد."}</small>`}</div>
+    <button class="btn block" id="rp-sh" style="margin:0 0 14px">${ICONS.share.replace("<svg",'<svg class="ico"')} مشاركة التقرير صورة</button>
+    ${R.rahts.length?`<div class="card"><h3>الحضور حسب الرهط</h3><div class="hbars">${R.rahts.map(r=>`<div class="r"><span>${esc(r.k)}</span><div class="t"><i style="width:${r.v*100}%"></i></div><b>${pct(r.v)}</b></div>`).join("")}</div></div>`:""}
+    ${reportRows(R).map(([t,rows])=>`<div class="card"><h3>${t}</h3>${rows.map(([k,v,b])=>`<div class="kv"><span>${esc(k)}</span><b ${b?'style="color:var(--red)"':""}>${esc(v)}</b></div>`).join("")}</div>`).join("")}
+    <p class="muted" style="text-align:center;font-size:13px">التقرير أرقام فقط، بدون أسماء.</p>`;
+    $("#rp-sh").onclick=async e=>{ const b=e.currentTarget; b.disabled=true; try{ const url=await reportImage(R); const w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box mcard rpi" role="dialog" aria-modal="true" aria-label="التقرير الشهري"><div class="rps"><img src="${url}" alt="تقرير ${ymLabel(ym)}"></div><button class="btn block" data-a="s">مشاركة أو حفظ</button><button class="btn block ghost" data-a="x" style="margin-top:8px">إغلاق</button></div>`;
+        w.onclick=ev=>{ const a=ev.target.dataset?.a; if(a==="s") shareImage(url,`report-${ym}.png`,"التقرير الشهري"); else if(a==="x"||ev.target===w) w.remove(); }; document.body.append(w); }catch(x){ toast("تعذّر إنشاء الصورة"); } b.disabled=false; }; };
+  $("#rp-m").onchange=draw; await draw();
+},
 // ---------- الحضور ----------
 async attendance(){
   const now=new Date(); const m=now.getMonth()+1;
@@ -3079,7 +3193,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222022427";
+const BUILD="20261222023730";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
