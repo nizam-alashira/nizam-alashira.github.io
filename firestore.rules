@@ -55,6 +55,15 @@ service cloud.firestore {
       allow read: if anyRole();
       allow write: if role('secretary');
     }
+    // رقم النسخة: أي مستخدم بيزيده لما يعدّل، والكل بيقرأه ليعرف إذا لازم يجيب بيانات جديدة
+    match /meta/version {
+      allow read: if hasUser();
+      allow write: if hasUser() && request.resource.data.keys().hasOnly(['v']);
+    }
+    // أرقام ترتيب الرهوط لمجلس القيادة بس
+    match /council/{id} {
+      allow read, write: if staff();
+    }
 
     // ---------- الأعضاء ----------
     match /members/{num} {

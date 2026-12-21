@@ -180,7 +180,9 @@ const EN = {
   "دفعة سابقة": "Earlier payment", "متأخر حتى الآن": "Overdue so far", "ملتزم ✓": "Up to date ✓", "متأخر شهر": "1 month overdue", "متأخر شهرين": "2 months overdue", "مدفوع": "Paid", "متأخر": "Late", "لم يحن بعد": "Not due yet",
   "أرسل المطالبة بصفتي": "Send the request as", "أشهر مدفوعة": "Months paid", "لا دفعات مسجلة.": "No payments recorded.", "تاريخ الدفع": "Paid on",
   "اضغط على العضو لتسجيل أكثر من شهر مرة وحدة.": "Tap a member to record several months at once.", "أُلغيت الدفعة": "Payment cancelled", "تم الحفظ": "Saved",
-  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "العشيرة": "Clan", "ما في أنشطة ولا ترتيب لهاي السنة بعد.": "No activities or rankings this year yet.", "متأخرة عن موعدها": "Overdue", "موعد الإرجاع": "Return by", "حدّد موعد الإرجاع": "Set a return date", "موعد الإرجاع لازم يكون بعد التسليم": "Return date must be after handover",
+  "إلغاء الدفعة": "Cancel payment", "السنة كاملة": "Whole year", "ترتيب الرهوط": "Patrol ranking", "ترتيب الرهوط بيبلّش يطلع بعد أول لقاء بيتسجّل فيه حضور. الرهوط بتتنافس على:": "The patrol ranking starts after the first meeting with recorded attendance. Patrols compete on:", "النسب ظاهرة لمجلس القيادة بس.": "Percentages are visible to the leadership council only.",
+  "تسجيل دفعات سابقة (محسوبة بالصندوق)": "Record earlier payments (already in the fund)", "دفعات سابقة": "Earlier payments", "سابقة": "Earlier", "للمبالغ المسجّلة بالصندوق من قبل فقط: بتنحسب مدفوعة للعضو وما بتنضاف للصندوق. الدفعات العادية، حتى المتأخرة، سجّلها من صفحة العضو.": "Only for amounts already recorded in the fund: marked paid for the member without adding to the fund. Record normal payments, even late ones, from the member page.",
+  "كل الأعضاء مسجّلين دافعين لهالشهر.": "All members are marked paid for this month.", "علّم على اللي دفعوا": "Tick those who paid", "العشيرة": "Clan", "ما في أنشطة ولا ترتيب لهاي السنة بعد.": "No activities or rankings this year yet.", "متأخرة عن موعدها": "Overdue", "موعد الإرجاع": "Return by", "حدّد موعد الإرجاع": "Set a return date", "موعد الإرجاع لازم يكون بعد التسليم": "Return date must be after handover",
   "شو بدك تعمل؟": "What do you want to do?", "تسجيل الإرجاع": "Record return", "تمديد موعد الإرجاع": "Extend return date", "موعد الإرجاع الجديد (للتمديد)": "New return date (to extend)", "اختر موعد جديد من اليوم أو بعده": "Choose a date from today on", "انمدّد الموعد": "Date extended", "مشاركة على واتساب": "Share on WhatsApp", "دليل المهارات": "Skills directory", "مين عنده أي مهارة": "Who has which skill", "العهدة": "Custody", "أدوات العشيرة ومين مستلمها": "Clan equipment and who has it", "أمين العهدة": "Custody officer",
   "الأنشطة والرحلات": "Activities and trips", "التسجيل ومالية كل نشاط لحاله": "Registration and per-activity finances", "الأكثر التزاماً بالحضور": "Best attendance", "الأكثر إتماماً للتكاليف": "Most assignments completed", "الأكثر تحصيلاً للرسوم": "Best fee collection",
   "ما في بيانات كافية بعد.": "Not enough data yet.", "(رهطك)": "(your patrol)", "النسب بتطلع لمجلس القيادة بس. الأعضاء بيشوفوا الترتيب بدون أرقام.": "Percentages are shown to the leadership council only. Members see the order without numbers.",
@@ -235,6 +237,7 @@ const EN = {
 
 const money = v => `${v} JOD`;
 const PAT = [
+  [/^انسجّلت (\d+) دفعة سابقة$/, m => `${m[1]} earlier payments recorded`],
   [/^ترتيب الرهوط (\d{4})$/, m => `Patrol ranking ${m[1]}`],
   [/^باقي (\d+) مقعد$/, m => `${m[1]} seats left`],
   [/^المسجّلين \((\d+)\)(?: · حضر (\d+))?$/, m => `Registered (${m[1]})${m[2]?` · attended ${m[2]}`:""}`],
