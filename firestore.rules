@@ -193,9 +193,21 @@ service cloud.firestore {
     match /activities/{id} {
       allow read: if hasUser();
       allow create, delete: if role('training');
-      allow update: if role('training') || role('finance');
+      // العضو يعدّل «العدد» فقط وبمقدار 1، مع تسجيله أو إلغاء تسجيله بنفس العملية
+      allow update: if role('training') || role('finance')
+        || (hasUser() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+            && ((request.resource.data.count == resource.data.get('count', 0) + 1
+                 && !exists(/databases/$(db)/documents/activities/$(id)/regs/$(myNum()))
+                 && existsAfter(/databases/$(db)/documents/activities/$(id)/regs/$(myNum()))
+                 && getAfter(/databases/$(db)/documents/activities/$(id)/regs/$(myNum())).data.waitlist == false)
+             || (request.resource.data.count == resource.data.get('count', 0) - 1
+                 && exists(/databases/$(db)/documents/activities/$(id)/regs/$(myNum()))
+                 && !existsAfter(/databases/$(db)/documents/activities/$(id)/regs/$(myNum()))
+                 && get(/databases/$(db)/documents/activities/$(id)/regs/$(myNum())).data.waitlist == false)));
       match /regs/{num} {
-        allow read: if hasUser();
+        // قائمة المسجّلين (الأسماء والأرقام) للمنظّمين فقط؛ العضو يقرأ تسجيله هو
+        allow get: if (hasUser() && myNum() == num) || role('training') || role('finance');
+        allow list: if role('training') || role('finance');
         allow create: if (hasUser() && myNum() == num
                           && request.resource.data.keys().hasOnly(['num','name','at','waitlist'])
                           && request.resource.data.num == num)
