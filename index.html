@@ -669,7 +669,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222023730";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222024133";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1363,13 +1363,13 @@ async function viewHome(){
       <button class="gbtn" data-copy="${esc(num)}" aria-label="نسخ رقم العضوية"><span dir="ltr">#${esc(num)}</span>${ICONS.copy}</button></div>
       <button class="qrt" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button></div>
   </div>
-  <div id="mt-card"></div><div id="hm-two"></div><div id="rt-card"></div>
+  <div id="mt-card"></div><div id="cal-test"></div><div id="hm-two"></div><div id="rt-card"></div>
 `;
   drawQR($("#qr"), `NZ:${num}`);
   $("#b-mcard").onclick=()=>memberCard(num, m);
   $("#qr-b").onclick=()=>{ const w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box qrbig" role="dialog" aria-modal="true" aria-label="رمز الحضور"><h3 data-notr>${esc(m.name||S.profile.name)}</h3><img id="qr2" alt=""><p style="margin:12px 0 0;font-size:15px">اعرض هذا الرمز على قائد الحضور</p><button class="btn block ghost" data-a="0">إغلاق</button></div>`;
     w.onclick=e=>{ if(e.target===w||e.target.dataset?.a) w.remove(); }; document.body.append(w); drawQR(w.querySelector("#qr2"),`NZ:${num}`); };
-  renderMeetingCard(plan); renderRateCard(); renderHomeTwo();
+  renderMeetingCard(plan); renderRateCard(); renderHomeTwo(); calTest();
 }
 // مربعان سريعان: التكاليف والرسوم
 async function renderHomeTwo(){
@@ -1408,6 +1408,11 @@ function addCal(mt,pl){ const E=calEvent(mt,pl), w=document.createElement("div")
   w.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="أضف للتقويم"><h3 style="margin:0 0 4px">أضف للتقويم</h3><p class="muted" style="font-size:14px;font-weight:400;text-align:start;margin:0 0 14px">إن تغيّر موعد اللقاء فأضفه من جديد.</p>
     ${isIOS()?`<a class="btn block" id="cal-i" href="data:text/calendar;charset=utf-8,${encodeURIComponent(E.ics)}" download="meeting.ics">تقويم الآيفون</a>`:""}<a class="btn block ${isIOS()?"soft":""}" id="cal-g" target="_blank" rel="noopener" style="margin-top:8px">تقويم Google</a><button class="btn block ghost" data-a="0" style="margin-top:8px">إلغاء</button></div>`;
   w.querySelector("#cal-g").href=E.google; w.onclick=e=>{ if(e.target===w||e.target.closest("[data-a],a")) setTimeout(()=>w.remove(),e.target.closest("a")?400:0); }; document.body.append(w); }
+// مؤقت: لقاء وهمي لتجربة التقويم، عند عارف اللبدي فقط، ولا يُحفظ في قاعدة البيانات
+function calTest(){ const b=$("#cal-test"), n=myName(); if(!b||!has("admin")||!n.startsWith("عارف")||!n.includes("لبدي")) return;
+  const d=new Date(Date.now()+864e5), mt={id:"test-"+Date.now(),date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,start:"17:00",end:"19:00",type:"تجربة: لقاء"};
+  b.innerHTML=`<div class="card"><div class="mt">${dayTile(mt.date)}<div class="grow"><div class="muted">يظهر عندك فقط</div><h3>لقاء تجريبي</h3><span class="muted" dir="ltr">17:00 – 19:00</span></div></div><button class="calb" id="cal-t">${ICONS.cal}<span>أضف للتقويم</span></button></div>`;
+  $("#cal-t").onclick=()=>addCal(mt,null); }
 async function renderMeetingCard(plan){
   const box=$("#mt-card"); if(!box) return; const num=S.profile.memberNumber;
   let mt=null; try{ mt=await meetingNear(1); }catch(e){}
@@ -3193,7 +3198,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222023730";
+const BUILD="20261222024133";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
