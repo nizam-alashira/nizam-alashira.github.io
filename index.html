@@ -82,6 +82,7 @@ header.top img{width:34px;height:34px;flex:none}
 .umh b{display:block;overflow-wrap:anywhere}.umh small{display:block;color:var(--mut);font-size:13px}
 .umi{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:15px;text-align:start;cursor:pointer}
 .umi:hover{background:var(--card)}
+.umi.lbl{cursor:default;pointer-events:none;user-select:none;padding:8px 10px 2px;font-size:13px;font-weight:700;color:var(--mut)}.umi.lbl:hover{background:none}
 .umi>svg,.ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .umi>svg{color:var(--mut)}.umi>span{flex:1}
 .umi.out{color:var(--red)}.umi.out>svg{color:var(--red)}
@@ -500,7 +501,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261221155546";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261221155637";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1012,8 +1013,8 @@ function openUM(){
   const m=$("#um");
   m.innerHTML=`<div class="umh"><span class="av sm" data-notr>${esc(initial())}</span><span><b>${esc(myName()||"—")}</b><small><span dir="ltr">#${esc(S.profile.memberNumber)}</span>${rolesText()?" · "+esc(rolesText()):""}</small></span></div>
   <button class="umi" data-um="account" role="menuitem">${ICONS.user}<span>حسابي</span></button>
-  <div class="umi" style="cursor:default">${ICONS.look}<span>المظهر</span></div>${modeSeg()}
-  <div class="umi" style="cursor:default">${ICONS.globe}<span>اللغة</span></div>${langSeg()}
+  <div class="umi lbl">${ICONS.look}<span>المظهر</span></div>${modeSeg()}
+  <div class="umi lbl">${ICONS.globe}<span>اللغة</span></div>${langSeg()}
   <button class="umi out" data-um="out" role="menuitem">${ICONS.out}<span>تسجيل الخروج</span></button>
   <p class="sig" style="margin:10px 0 4px"><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>`;
   m.classList.remove("hidden"); $("#b-av").setAttribute("aria-expanded","true");
@@ -2653,7 +2654,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261221155546";
+const BUILD="20261221155637";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
