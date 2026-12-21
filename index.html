@@ -504,7 +504,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261221170316";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222004750";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -546,7 +546,7 @@ const ROLES = {
   media:{t:"قائد الإعلام",d:"الإعلانات"},
   training:{t:"قائد التطوير والتدريب",d:"الخطة والتكاليف"},
   senior:{t:"الرائد الأكبر",d:"متابعة كل الرهوط ورواد الرهوط"},
-  custody:{t:"أمين العهدة",d:"أدوات العشيرة ومين مستلمها"},
+  custody:{t:"أمين العهدة",d:"أدوات العشيرة ومن استلمها"},
   follower:{t:"رائد رهط",d:"متابعة أفراد رهطه"}
 };
 const DEFAULT_SETTINGS = {
@@ -828,7 +828,7 @@ $("#b-apply").onclick = async () => {
   try{
     const sk=await statusKey(v("#p-nid"),v("#p-dob"));
     const prev=await getDoc(doc(db,"applicationStatus",sk));
-    if(prev.exists() && prev.data().status==="pending"){ $("#b-apply").disabled=false; return msg("#m-apply","عندك طلب انتساب مُرسل وهو قيد المراجعة. تابعه من «متابعة طلبي».",true); }
+    if(prev.exists() && prev.data().status==="pending"){ $("#b-apply").disabled=false; return msg("#m-apply","لديك طلب انتساب مُرسل وهو قيد المراجعة. تابعه من «متابعة طلبي».",true); }
     if(prev.exists() && prev.data().status==="approved"){ $("#b-apply").disabled=false; return msg("#m-apply",`طلبك مقبول مسبقاً ورقم عضويتك <b dir="ltr">#${esc(prev.data().number)}</b>.${goBtn("v-status","متابعة طلبي")}`,true); }
     await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),
       eduStatus:ed.eduStatus,university:ed.university,major:ed.major,studyYear:ed.studyYear,job:ed.job,city:v("#p-city"),skill1:getSkill("p-s1"),skill2:getSkill("p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
@@ -1131,7 +1131,7 @@ async function renderMeetingCard(plan){
       ${started? (st?`<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>`:"") + '<p class="muted" style="margin:8px 0 0">بدأ اللقاء، والتأكيد الآن عند قائد الحضور.</p>'
       : st && !editing ? `<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>${mine.note?`<p class="rvn" style="margin-top:6px" data-notr>${esc(mine.note)}</p>`:""}<div><button class="lnk" id="rv-edit" style="margin-top:8px">تغيير</button></div>`
       : `<p class="rvq">هل ستحضر؟</p><div class="seg rv" id="rv">${Object.entries(RSVP).map(([k,l])=>`<button data-v="${k}" class="${st===k?"on":""}">${l}</button>`).join("")}</div>
-        <div id="rv-more" class="${st&&st!=="حاضر"?"":"hidden"}"><label for="rv-note">السبب <span class="req">*</span></label><input id="rv-note" maxlength="150" placeholder="مثال: عندي امتحان للساعة 5" value="${esc(mine?.note||"")}"><button class="btn block" id="rv-send">إرسال</button></div>`}
+        <div id="rv-more" class="${st&&st!=="حاضر"?"":"hidden"}"><label for="rv-note">السبب <span class="req">*</span></label><input id="rv-note" maxlength="150" placeholder="مثال: لديّ امتحان حتى الساعة 5" value="${esc(mine?.note||"")}"><button class="btn block" id="rv-send">إرسال</button></div>`}
     </div>`;
     $("#rv-edit")&&($("#rv-edit").onclick=()=>draw(true));
     let pick=st;
@@ -1402,11 +1402,11 @@ async function custodyPage(){
   const assetFields=a=>[{k:"name",label:"اسم الأداة",value:a?.name||""},{k:"qty",label:"العدد الكلي",type:"number",value:a?.qty??1},{k:"cond",label:"الحالة",type:"select",value:a?.cond||"سليمة",options:COND},{k:"place",label:"مكان التخزين (اختياري)",value:a?.place||""}];
   $("#cu-add").onclick=()=>editSheet({title:"أداة جديدة",fields:assetFields(),onSave:async v=>{ if(!v.name||!(+v.qty>0)){ toast("اكتب الاسم والعدد"); return false; } await addDoc(collection(db,"assets"),{...v,qty:+v.qty,createdAt:serverTimestamp()}); toast("تمت إضافة الأداة"); custodyPage(); }});
   $("#main").querySelectorAll("[data-as]").forEach(b=>b.onclick=()=>{ const a=assets.find(x=>x.id===b.dataset.as);
-    editSheet({title:a.name,fields:assetFields(a),onSave:async v=>{ if(!v.name||!(+v.qty>=out(a.id))){ toast(`العدد لازم يكون ${out(a.id)} أو أكثر`); return false; } await updateDoc(a.ref,{...v,qty:+v.qty}); toast("تم التعديل"); custodyPage(); },
+    editSheet({title:a.name,fields:assetFields(a),onSave:async v=>{ if(!v.name||!(+v.qty>=out(a.id))){ toast(`يجب أن يكون العدد ${out(a.id)} أو أكثر`); return false; } await updateDoc(a.ref,{...v,qty:+v.qty}); toast("تم التعديل"); custodyPage(); },
       onDelete:out(a.id)?null:async()=>{ await deleteDoc(a.ref); toast("تم حذف الأداة"); custodyPage(); }, note:out(a.id)?"لا يمكن حذفها وبعضها عند الأعضاء.":""}); });
   $("#cu-give")&&($("#cu-give").onclick=async()=>{ const a=assets.find(x=>x.id===$("#cu-a").value), m=act.find(x=>x.num===$("#cu-m").value), q=+$("#cu-q").value;
     if(!a||!m) return; const av=(+a.qty||0)-out(a.id); if(!(q>=1&&q<=av)) return toast(`المتوفر ${av} فقط`);
-    const due=$("#cu-due").value; if(!due) return toast("حدّد موعد الإرجاع"); if(due<($("#cu-d").value||today())) return toast("موعد الإرجاع لازم يكون بعد التسليم");
+    const due=$("#cu-due").value; if(!due) return toast("حدّد موعد الإرجاع"); if(due<($("#cu-d").value||today())) return toast("يجب أن يكون موعد الإرجاع بعد التسليم");
     $("#cu-give").disabled=true;
     try{ await addDoc(collection(db,"loans"),{assetId:a.id,assetName:a.name,num:m.num,name:m.name,qty:q,from:$("#cu-d").value||today(),due,note:$("#cu-n").value.trim(),open:true,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
       toast(`انسلّمت لـ ${m.name.split(" ")[0]}`); custodyPage(); }catch(e){ $("#cu-give").disabled=false; toast("تعذّر الحفظ: "+e.message); } });
@@ -1452,7 +1452,7 @@ async function activitiesPage(){
   <p class="grp">مفتوحة</p><div class="card list">${openL.length?openL.map(row).join(""):'<p class="empty" style="margin:0">لا توجد أنشطة مفتوحة.</p>'}</div>
   ${closed.length?`<p class="grp">مغلقة</p><div class="card list">${closed.map(row).join("")}</div>`:""}`;
   $("#ac-save")&&($("#ac-save").onclick=async()=>{ const t=$("#ac-t").value.trim(), d=$("#ac-d").value; if(!t||!d) return toast("اكتب اسم النشاط وتاريخه");
-    const dl=$("#ac-dl").value||d; if(dl>d) return toast("آخر موعد للتسجيل لازم يكون قبل النشاط");
+    const dl=$("#ac-dl").value||d; if(dl>d) return toast("يجب أن يكون آخر موعد للتسجيل قبل النشاط");
     $("#ac-save").disabled=true;
     try{ const r=await addDoc(collection(db,"activities"),{title:t,date:d,place:$("#ac-p").value.trim(),fee:+$("#ac-f").value||0,seats:+$("#ac-s").value||0,deadline:dl,details:$("#ac-x").value.trim(),status:"open",by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
       toast("تمت إضافة النشاط وسيظهر للأعضاء"); activityPage(r.id); }catch(e){ $("#ac-save").disabled=false; toast("تعذّر الحفظ: "+e.message); } });
@@ -1529,11 +1529,11 @@ async function renderMyActivities(){
       ${up.map(([a,r],i)=>{ const left=(+a.seats||0)?Math.max(0,a.seats-cnt[i]):null, can=today()<=(a.deadline||a.date);
         return `<div class="it" style="align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0"><div class="grow"><b>${esc(a.title)}</b><div class="muted" style="font-size:13px"><span dir="ltr">${esc(a.date)}</span>${a.place?" · "+esc(a.place):""} · ${+a.fee?fmtMoney(a.fee):"مجاني"}${left!=null?` · ${left?`باقي ${left} مقعد`:"اكتملت المقاعد"}`:""}</div>
           ${a.details?`<p style="margin:4px 0 0;font-size:14px;white-space:pre-wrap">${esc(a.details)}</p>`:""}
-          ${r?`<p style="margin:6px 0 0;font-size:13px">${r.waitlist?'<span class="badge wait">قائمة الانتظار</span>':'<span class="badge ok">مسجّل</span>'} ${+a.fee&&!r.waitlist?(r.paid?'<span class="badge ok">دافع</span>':`<span class="badge no">سلّم ${fmtMoney(a.fee)} لمنظّم النشاط</span>`):""}</p>`:""}</div>
+          ${r?`<p style="margin:6px 0 0;font-size:13px">${r.waitlist?'<span class="badge wait">قائمة الانتظار</span>':'<span class="badge ok">مسجّل</span>'} ${+a.fee&&!r.waitlist?(r.paid?'<span class="badge ok">مدفوع</span>':`<span class="badge no">سلّم ${fmtMoney(a.fee)} لمنظّم النشاط</span>`):""}</p>`:""}</div>
           ${can?(r?(!r.paid?`<button class="btn sm ghost" data-unreg="${a.id}">إلغاء</button>`:""):`<button class="btn sm" data-reg="${a.id}" data-full="${left===0?1:0}">${left===0?"انتظار":"سجّلني"}</button>`):'<span class="muted" style="font-size:12px">انتهى التسجيل</span>'}</div>`; }).join("")}
       ${yr.length?`<p class="muted" style="margin:10px 0 0">مشاركتك في الأنشطة هذه السنة: حضرت <b>${att}</b> من أصل <b>${yr.length}</b> سجّلت فيها.</p>`:""}</div>`;
     box.querySelectorAll("[data-reg]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
-      try{ const wl=b.dataset.full==="1", bt=writeBatch(db); bt.set(doc(db,"activities",b.dataset.reg,"regs",num),{num,name:myName(),at:serverTimestamp(),waitlist:wl}); if(!wl) bt.update(doc(db,"activities",b.dataset.reg),{count:increment(1)}); await bt.commit(); dirty(); toast(b.dataset.full==="1"?"انضفت لقائمة الانتظار":"تم تسجيلك في النشاط"); renderMyActivities(); }catch(e){ b.disabled=false; toast("تعذّر التسجيل: "+e.message); } });
+      try{ const wl=b.dataset.full==="1", bt=writeBatch(db); bt.set(doc(db,"activities",b.dataset.reg,"regs",num),{num,name:myName(),at:serverTimestamp(),waitlist:wl}); if(!wl) bt.update(doc(db,"activities",b.dataset.reg),{count:increment(1)}); await bt.commit(); dirty(); toast(b.dataset.full==="1"?"أُضفت إلى قائمة الانتظار":"تم تسجيلك في النشاط"); renderMyActivities(); }catch(e){ b.disabled=false; toast("تعذّر التسجيل: "+e.message); } });
     box.querySelectorAll("[data-unreg]").forEach(b=>b.onclick=async()=>{ if(!await ask("إلغاء تسجيلك في النشاط؟","إلغاء التسجيل")) return;
       try{ const r0=mine[all.findIndex(a=>a.id===b.dataset.unreg)], bt=writeBatch(db); bt.delete(doc(db,"activities",b.dataset.unreg,"regs",num)); if(r0&&!r0.waitlist) bt.update(doc(db,"activities",b.dataset.unreg),{count:increment(-1)}); await bt.commit(); dirty(); toast("أُلغي تسجيلك"); renderMyActivities(); }catch(e){ toast("تعذّر: "+e.message); } });
   }catch(e){}
@@ -1645,11 +1645,11 @@ async function viewLead(sub){
       (has("finance")||has("senior")||!!S.profile.followRaht&&(S.profile.roles||[]).includes("follower"))&&["fees","رسوم الأعضاء",has("finance")?"الدفعات والمتبقي ومطالبة الأعضاء":"المتبقي ومطالبة الأعضاء"],
       has("finance")&&["fund","صندوق العشيرة","الوارد والصادر والرصيد"],
       (has("training")||has("finance"))&&["activities","الأنشطة والرحلات","التسجيل ومالية كل نشاط على حدة"],
-      has("custody")&&["custody","العهدة","أدوات العشيرة ومين مستلمها"]]],
+      has("custody")&&["custody","العهدة","أدوات العشيرة ومن استلمها"]]],
     ["المحتوى",[
       has("media")&&["announce","الإعلانات","نشر إعلان جديد"],
       has("training")&&["plan","الخطة","خطة اللقاءات والأنشطة"],
-      has("training")&&["tasks","التكاليف","محاور كل لقاء وتكاليفه ومين أتمّها"]]],
+      has("training")&&["tasks","التكاليف","محاور كل لقاء وتكاليفه ومن أتمّها"]]],
     ["الإدارة",[
       has("admin")&&["roles","الأدوار","توزيع الصلاحيات"],
       has("admin")&&["settings","الإعدادات","الرسوم والرهوط وأنواع الأشهر"]]]
@@ -1940,7 +1940,7 @@ async fees(){
       w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="دفعات سابقة"><h3>دفعات سابقة</h3>
         <p class="muted" style="margin:-4px 0 8px;font-size:13px;font-weight:400">للمبالغ المسجّلة في الصندوق مسبقاً فقط: تُحتسب مدفوعة للعضو ولا تُضاف إلى الصندوق. سجّل الدفعات العادية، حتى المتأخرة، من صفحة العضو.</p>
         <label for="lg-m" style="margin-top:0">الشهر</label><select id="lg-m">${months.map(x=>`<option value="${x}" ${x===ym?"selected":""}>${ymLabel(x)}</option>`).join("")}</select>
-        <div class="lgl">${l.length?l.map(r=>`<label class="chk"><input type="checkbox" data-lg="${r.num}"> ${esc(r.name)} <span class="muted" dir="ltr">#${r.num}</span></label>`).join(""):'<p class="muted">كل الأعضاء مسجّلين دافعين لهالشهر.</p>'}</div>
+        <div class="lgl">${l.length?l.map(r=>`<label class="chk"><input type="checkbox" data-lg="${r.num}"> ${esc(r.name)} <span class="muted" dir="ltr">#${r.num}</span></label>`).join(""):'<p class="muted">كل الأعضاء مسدّدون لهذا الشهر.</p>'}</div>
         <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="x">إلغاء</button><button class="btn" data-a="ok">حفظ</button></div></div>`;
       $("#lg-m").onchange=e=>draw(e.target.value);
       w.onclick=async e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="x"||e.target===w) return w.remove();
@@ -1970,7 +1970,7 @@ async fees(){
         if(a==="go"){ const l=who().filter(x=>waPhone(x.phone)); if(!l.length) return toast("لا يوجد من تصله رسالة"); queue(l,$("#bk-m").value,$("#bk-as")?.value||senders[0],0,0); } };
     };
     const queue=(l,mo,as,i,sent)=>{
-      if(i>=l.length){ w.innerHTML=`<div class="box pop" style="text-align:center"><h3>انتهى</h3><p class="muted" style="font-weight:400">انبعتت ${sent} من ${l.length} مطالبة.</p><button class="btn block" data-a="x">إغلاق</button></div>`; w.onclick=e=>{ if(e.target.closest?.("[data-a]")||e.target===w) close(); }; return; }
+      if(i>=l.length){ w.innerHTML=`<div class="box pop" style="text-align:center"><h3>انتهى</h3><p class="muted" style="font-weight:400">أُرسلت ${sent} من ${l.length} مطالبة.</p><button class="btn block" data-a="x">إغلاق</button></div>`; w.onclick=e=>{ if(e.target.closest?.("[data-a]")||e.target===w) close(); }; return; }
       const r=l[i], text=claimText(r,mo,as), url=`https://wa.me/${waPhone(r.phone)}?text=${encodeURIComponent(text)}`;
       w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="مطالبة ${esc(r.name)}"><div class="between"><h3 style="margin:0">${esc(r.name)}</h3><span class="muted">${i+1} من ${l.length}</span></div>
         <div class="bar" style="margin:10px 0"><i style="width:${(i/l.length)*100}%"></i></div>
@@ -2223,7 +2223,7 @@ async announce(){
     imgs=await Promise.all(files.map(f=>compressImage(f)));
     $("#an-prev").innerHTML=imgs.map(d=>`<img src="${d}" alt="معاينة صورة الإعلان">`).join("");};
   $("#an-save").onclick=async()=>{const t=$("#an-t").value.trim(),b=$("#an-b").value.trim(); if(!t||!b) return toast("أكمل العنوان والنص");
-    const fr=$("#an-fr").value||today(), to=$("#an-to").value||addDaysISO(fr,7); if(to<fr) return toast("تاريخ النهاية لازم يكون بعد البداية");
+    const fr=$("#an-fr").value||today(), to=$("#an-to").value||addDaysISO(fr,7); if(to<fr) return toast("يجب أن يكون تاريخ النهاية بعد البداية");
     $("#an-save").disabled=true;
     await addDoc(collection(db,"announcements"),{title:t,body:b,images:imgs,target:$("#an-g").value,date:today(),from:fr,until:to,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
     audit("إعلان",t); toast("تم النشر"); LEAD.announce();};
@@ -2296,8 +2296,8 @@ async plan(){
   pickM(); $("#pl-m").onchange=pickM;
   $("#pl-save").onclick=async()=>{const t=$("#pl-t").value.trim(),d=$("#pl-d").value; if(!t||!d) return toast("أدخل التاريخ والعنوان");
     const axes=[...document.querySelectorAll("[data-ax]")].map(i=>i.value.trim()); if(axes.some(a=>!a)) return toast(axes.length>1?"اكتب اسم المحورين":"اكتب اسم المحور");
-    if(!d.startsWith(yr+"-")) return toast(`التاريخ لازم يكون بسنة ${yr}، أو غيّر السنة من الأعلى`);
-    const pm=+$("#pl-m").value; if(d<$("#pl-d").min||d>$("#pl-d").max) return toast(`التاريخ لازم يكون في ${MONTHS[pm-1]}`);
+    if(!d.startsWith(yr+"-")) return toast(`يجب أن يكون التاريخ في سنة ${yr}، أو غيّر السنة من الأعلى`);
+    const pm=+$("#pl-m").value; if(d<$("#pl-d").min||d>$("#pl-d").max) return toast(`يجب أن يكون التاريخ في ${MONTHS[pm-1]}`);
     if($("#pl-save").disabled) return; $("#pl-save").disabled=true;
     await addDoc(collection(db,"plan"),{date:d,ym:`${yr}-${String(pm).padStart(2,"0")}`,type:$("#pl-y").value,title:t,axes,by:S.user.uid});
     audit("خطة",t); LEAD.plan();};
@@ -2660,7 +2660,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261221170316";
+const BUILD="20261222004750";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
