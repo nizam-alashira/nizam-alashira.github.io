@@ -504,7 +504,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222011359";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222012258";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -602,7 +602,7 @@ const yearPick = () => !anyRole() ? "" : `<div class="ypick"><label for="yr-pick
 document.addEventListener("click",e=>{ if(e.target.closest?.("[data-addyear]")) addYear(); });
 document.addEventListener("change",e=>{ if(e.target.id==="yr-pick"||e.target.id==="rec-y"){ S.year=+e.target.value; render(); } });
 const fmtMoney = v => `${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }; // بتوقيت الجهاز
 const has = r => !!S.profile && (S.profile.roles||[]).some(x => x===r || x==="admin");
 const isStaff = () => ["admin","attendance","finance","secretary","media","training","senior","custody"].some(r => (S.profile?.roles||[]).includes(r));
 const anyRole = () => (S.profile?.roles||[]).length > 0;
@@ -692,7 +692,9 @@ const feeKey=(num,ym)=>`${ym}-${num}`;
 const ymNow=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
 const ymLabel=ym=>`شهر ${+ym.slice(5)} / ${ym.slice(0,4)}`;
 // كل أشهر الرسوم من بداية الحسبة لآخر السنة الحالية
-function feeMonthsAll(){ const end=`${Math.max(activeYear(), viewYear())}-12`; const st=S.settings.feeStart||"2026-12"; const out=[];
+// في شهر 12 يمكن الدفع مسبقاً عن السنة القادمة
+const payYear=()=>activeYear()+(new Date().getMonth()===11?1:0);
+function feeMonthsAll(){ const end=`${Math.max(payYear(), viewYear())}-12`; const st=S.settings.feeStart||"2026-12"; const out=[];
   let [y,m]=st.split("-").map(Number); while(`${y}-${String(m).padStart(2,"0")}`<=end){ out.push(`${y}-${String(m).padStart(2,"0")}`); if(++m>12){ m=1; y++; } } return out; }
 // أشهر سنة معيّنة
 const feeMonths=(y=viewYear())=>feeMonthsAll().filter(x=>x.startsWith(y+"-"));
@@ -708,6 +710,19 @@ function paidMonths(pays){
 const joinDue=m=>!!m && !INACTIVE.has(m.status) && (m.joinFee===true || (m.joinFee===undefined && m.status==="مستجد"));
 // المتأخر: كل الأشهر المستحقة لحد اليوم من كل السنين
 const lateOf=pm=>feeMonthsAll().filter(ym=>ym<=ymNow()&&!pm.has(ym));
+// توزيع مبلغ على الأشهر غير المدفوعة بالترتيب (الأقدم أولاً) حتى نهاية السنة الفعّالة
+function spreadPay(pm, amount){
+  const fee=+S.settings.monthlyFee||0, free=feeMonthsAll().filter(ym=>+ym.slice(0,4)<=payYear()&&!pm.has(ym)), max=free.length*fee;
+  if(!(fee>0)||!(amount>0)) return {months:[],max};
+  const n=Math.round(amount/fee); if(Math.abs(n*fee-amount)>1e-6) return {months:[],max,err:`المبلغ يجب أن يكون من مضاعفات ${fmtMoney(fee)}`};
+  if(n>free.length) return {months:[],max,err:free.length?`المبلغ أكبر من المتبقي. أقصى مبلغ حتى نهاية ${payYear()}: ${fmtMoney(max)}`:`كل الأشهر مدفوعة حتى نهاية ${payYear()}`};
+  return {months:free.slice(0,n),max,left:max-amount};
+}
+// «شهر 1 / 2027 إلى شهر 5 / 2027» والأشهر المتفرقة تُفصل بفاصلة
+function monthRange(l){
+  const all=feeMonthsAll(), g=[]; l.forEach(ym=>{ const x=g[g.length-1]; if(x&&all.indexOf(ym)===all.indexOf(x[1])+1) x[1]=ym; else g.push([ym,ym]); });
+  return g.map(([a,b])=>a===b?ymLabel(a):`${ymLabel(a)} إلى ${ymLabel(b)}`).join("، ");
+}
 function monthStrip(pm, big, years){ const now=ymNow(), fm=feeMonthsAll();
   years=years||[String(viewYear())];
   const rows=years.map(y=>[y,fm.filter(x=>x.startsWith(y+"-"))]).filter(([,l])=>l.length);
@@ -1995,13 +2010,18 @@ async fees(){
         byNum[r.num]=(byNum[r.num]||[]).filter(x=>x.id!==p.id); r.pm=paidMonths(byNum[r.num]); toast("حُذفت الدفعة ومن الصندوق"); back(); }}); };
   // ---------- صفحة العضو: كل إشي عن رسومه بمكان واحد ----------
   const openMember=r=>{ S.inner=true; $("#h-title").textContent=r.name; window.scrollTo(0,0);
-    const years=[...new Set([...feeMonthsAll().map(x=>x.slice(0,4))])].filter(y=>+y<=Math.max(activeYear(),viewYear())).sort().reverse();
+    const years=[...new Set([...feeMonthsAll().map(x=>x.slice(0,4))])].filter(y=>+y<=Math.max(payYear(),viewYear())).sort().reverse();
     let yr=S.feeYear&&years.includes(S.feeYear)?S.feeYear:String(activeYear()); if(!years.includes(yr)) yr=years[0];
     const paint=()=>{ const late=lateOf(r.pm), jd=joinDue(r), mine=(byNum[r.num]||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
       const ms=feeMonthsAll().filter(x=>x.startsWith(yr+"-"));
       $("#main").innerHTML=`<div class="card"><div class="between"><div><h3 style="margin:0">${esc(r.name)}</h3><div class="muted"><span dir="ltr">#${r.num}</span>${r.raht?" · "+esc(r.raht):""}</div></div>
         ${owes(r)?`<span class="badge no">عليه ${fmtMoney(owes(r))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
         ${late.length?`<p class="muted" style="margin:10px 0 0">متأخر: ${late.map(ymLabel).join("، ")}</p>`:""}</div>
+      ${fin&&fee>0&&spreadPay(r.pm,0).max>0?`<div class="card"><h3>تسجيل دفعة</h3>
+        <div class="row"><div><label for="fm-amt" style="margin-top:0">المبلغ المدفوع (د.أ)</label><input id="fm-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="مثال: 5"></div>
+        <div><label for="fm-ad" style="margin-top:0">تاريخ الدفع</label><input id="fm-ad" type="date" value="${today()}"></div></div>
+        <p class="muted" id="fm-pv" role="status" style="margin:10px 0 0;font-size:14px">يُوزَّع المبلغ على الأشهر غير المدفوعة، من الأقدم إلى الأحدث. المتبقي حتى نهاية ${payYear()}: ${fmtMoney(spreadPay(r.pm,0).max)}</p>
+        <button class="btn block" id="fm-pay" style="margin-top:12px" disabled>تسجيل الدفعة</button></div>`:""}
       <div class="card"><div class="between"><h3 style="margin:0">الأشهر</h3>${years.length>1?`<select id="fm-y" style="max-width:110px">${years.map(y=>`<option ${y===yr?"selected":""}>${y}</option>`).join("")}</select>`:`<b>${yr}</b>`}</div>
         <div class="mgrid">${ms.map(ym=>{const p=r.pm.has(ym),lg=r.pm.legacy?.has(ym),due=ym<=now;
           return `<button class="mc ${p?"p":due?"l":""}" data-ym="${ym}" ${fin&&!lg?"":"disabled"} aria-label="${ymLabel(ym)}: ${p?"مدفوع":due?"متأخر":"لم يحن"}"><b>${MONTHS[+ym.slice(5)-1]}</b><span>${p?(lg?"دفعة قديمة":"مدفوع"):due?"متأخر":"لم يحن"}</span></button>`}).join("")}</div>
@@ -2022,6 +2042,14 @@ async fees(){
         try{ if(r.pm.has(ym)){ if(!await ask(`إلغاء دفعة ${ymLabel(ym)} لـ ${r.name}؟`,"إلغاء الدفعة")) return; await save(r,[ym],false); toast("أُلغيت الدفعة وحُذفت من الصندوق"); }
           else { b.disabled=true; await save(r,[ym],true,d()); toast(`سُجّل دفع ${ymLabel(ym)}، وأُضيف للصندوق`); }
           paint(); }catch(e){ toast("تعذّر الحفظ: "+e.message); paint(); } });
+      if($("#fm-amt")){ const amt=$("#fm-amt"), pv=$("#fm-pv"), btn=$("#fm-pay"), hint=pv.innerHTML;
+        const calc=()=>spreadPay(r.pm,+toEnDigits(amt.value).replace(/[٫,]/g,".")||0);
+        amt.oninput=()=>{ const x=calc(); btn.disabled=!x.months.length; pv.style.color=x.err?"var(--bad)":""; 
+          if(x.err) pv.textContent=x.err; else if(!x.months.length) pv.innerHTML=hint;
+          else pv.innerHTML=`<b>${esc(`يغطي ${monthRange(x.months)}`)}</b><br>${esc(x.left>0?`المتبقي بعدها حتى نهاية ${payYear()}: ${fmtMoney(x.left)}`:`يكتمل الاشتراك حتى نهاية ${payYear()}`)}`; };
+        btn.onclick=async()=>{ const x=calc(), a=x.months.length*fee; if(!x.months.length) return;
+          if(!await ask(`تسجيل ${fmtMoney(a)} من ${r.name}؟ يغطي ${monthRange(x.months)}`,"تسجيل",false)) return;
+          btn.disabled=true; try{ await save(r,x.months,true,$("#fm-ad").value||today()); toast(`سُجّل ${fmtMoney(a)}، وأُضيف للصندوق`); paint(); }catch(e){ btn.disabled=false; toast("تعذّر الحفظ: "+e.message); } }; }
       $("#fm-all")&&($("#fm-all").onclick=async()=>{ const rest=ms.filter(x=>!r.pm.has(x)); if(!await ask(`تسجيل دفع ${rest.length} أشهر (${fmtMoney(rest.length*fee)}) لـ ${r.name}؟`,"تسجيل",false)) return;
         try{ await save(r,rest,true,d()); toast("تم الحفظ، والصندوق محدّث"); paint(); }catch(e){ toast("تعذّر الحفظ: "+e.message); } });
       $("#fm-join")&&($("#fm-join").onclick=async()=>{ try{ if(r.pm.join){ if(!await ask(`إلغاء رسوم انتساب ${r.name}؟`,"إلغاء الدفعة")) return; await saveJoin(r,false); toast("أُلغيت الدفعة وحُذفت من الصندوق"); }
@@ -2775,7 +2803,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222011359";
+const BUILD="20261222012258";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
