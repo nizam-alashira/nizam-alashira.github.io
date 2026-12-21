@@ -504,7 +504,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261221161041";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261221164423";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1222,12 +1222,14 @@ async function myNotes(num){
 // لوحة الشرف بتنحسب تلقائياً من حضور السنة الحالية (أعلى 10، وعند التساوي الأقل تأخير ومغادرة)
 let honorTimer=null;
 const queueHonor=()=>{ clearTimeout(honorTimer); honorTimer=setTimeout(updateHonor,2500); };
+// اسم مختصر (الأول + العائلة) لما يظهر لعموم الأعضاء
+const shortName=n=>{ const p=String(n||"").trim().split(/\s+/); return p.length>2?`${p[0]} ${p[p.length-1]}`:p.join(" "); };
 async function updateHonor(){
   if(!isStaff()) return;
   try{ const y=activeYear(); const [members,recs]=await Promise.all([allMembers(),Promise.all(Array.from({length:12},(_,i)=>monthRecords(i+1,y)))]);
     const prevY=S.year; S.year=y;
     const top=members.filter(m=>!INACTIVE.has(m.status)).map(m=>{ const r={}; recs.forEach((mr,i)=>{ if(mr[m.num]) r[i+1]=mr[m.num].status; }); const st=computeStats(r,m); return {name:m.name,rate:st.rate,pen:st.c["متأخر"]+st.c["مغادرة مبكرة"]}; })
-      .filter(x=>x.rate!=null).sort((a,b)=>b.rate-a.rate||a.pen-b.pen).slice(0,10).map(x=>({name:x.name,rate:pct(x.rate)}));
+      .filter(x=>x.rate!=null).sort((a,b)=>b.rate-a.rate||a.pen-b.pen).slice(0,10).map(x=>({name:shortName(x.name),rate:pct(x.rate)}));
     S.year=prevY;
     await _setDoc(doc(db,"public","honor"),{list:top,updated:today(),year:y});
   }catch(e){}
@@ -1236,7 +1238,7 @@ async function renderHonor(){
   const el=$("#honor"); if(!el) return;
   try{ const h=await getDoc(doc(db,"public","honor"));
     if(!h.exists() || !(h.data().list||[]).length || (h.data().year && h.data().year!==activeYear())){ el.remove(); return; }
-    el.innerHTML=`<h3><span class="ii">${ICONS.award}</span>لوحة الشرف</h3>${h.data().list.map((x,i)=>`<div class="list"><div class="it"><b>${i+1}</b><div class="grow">${esc(x.name)}</div><span class="pill">${esc(x.rate)}</span></div></div>`).join("")}<p class="muted">آخر تحديث: ${esc(h.data().updated||"")}</p>`;
+    el.innerHTML=`<h3><span class="ii">${ICONS.award}</span>لوحة الشرف</h3>${h.data().list.map((x,i)=>`<div class="list"><div class="it"><b>${i+1}</b><div class="grow">${esc(shortName(x.name))}</div><span class="pill">${esc(x.rate)}</span></div></div>`).join("")}<p class="muted">آخر تحديث: ${esc(h.data().updated||"")}</p>`;
   }catch(e){ el.remove(); }
 }
 
@@ -2657,7 +2659,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261221161041";
+const BUILD="20261221164423";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
