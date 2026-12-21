@@ -92,7 +92,7 @@ const EN = {
   "مثال: رسوم سنوية كاملة": "e.g. full annual fee", "حفظ الدفعة": "Save payment", "حالة الأعضاء": "Members' status", "المدفوع": "Paid",
   "المتبقي": "Due", "الحالة": "Status", "مدفوع": "Paid", "جزئي": "Partial", "غير مدفوع": "Unpaid", "غير مُلزَم": "Exempt",
   "أدخل مبلغاً صحيحاً": "Enter a valid amount", "تم تسجيل الدفعة": "Payment recorded", "الرصيد الحالي": "Current balance",
-  "حركة جديدة": "New entry", "وارد": "Income", "صادر": "Expense", "البند": "Item", "مثال: رسوم شهر يناير، مستلزمات نشاط": "e.g. January fees, activity supplies",
+  "حركة جديدة": "New entry", "وارد": "Income", "صادر": "Expense", "البند": "Item", "مثال: رسوم شهر 1، مستلزمات نشاط": "e.g. January fees, activity supplies", "مثال: رسوم شهر يناير، مستلزمات نشاط": "e.g. January fees, activity supplies",
   "رقم الإيصال أو ملاحظة": "Receipt no. or note", "حفظ الحركة": "Save entry", "الحركات": "Entries", "لا حركات بعد.": "No entries yet.",
   "أدخل المبلغ والبند": "Enter the amount and item",
   // الانتساب والأعضاء
@@ -225,7 +225,7 @@ const EN = {
   "تم التعديل، والصندوق محدّث": "Updated, fund synced", "حُذفت الدفعة ومن الصندوق": "Payment deleted from fees and fund",
   "وقت الحضور": "Arrival time", "وقت المغادرة المبكرة": "Early leave time", "العذر أو ملاحظة": "Excuse or note", "تم حذف التسجيل": "Record cleared",
   "تعديل الإعلان": "Edit announcement", "تعديل بند الخطة": "Edit plan item", "المحاور": "Topics", "التكليف": "Assignment", "العنوان": "Title", "النص": "Text", "موجّه إلى": "Sent to", "العشيرة كلها": "Whole clan", "المالية": "Finances", "عام": "General", "الرسوم الشهرية (د.أ)": "Monthly fee (JOD)", "رسوم الانتساب للجدد (د.أ)": "Joining fee for new members (JOD)",
-  "يُطلب في كل سنة 12 شهراً فقط (وأول سنة من شهر البداية)، وتُجمع المتأخرات من كل السنوات. المتابعة لكل سنة على حدة من يناير إلى ديسمبر، والسنة تتقدم تلقائياً.": "Each year charges 12 months only (the first year from the start month), and arrears from all years add up. Follow-up is per year, January to December, and the year advances on its own.",
+  "يُطلب في كل سنة 12 شهراً فقط (وأول سنة من شهر البداية)، وتُجمع المتأخرات من كل السنوات. المتابعة لكل سنة على حدة من شهر 1 إلى شهر 12، والسنة تتقدم تلقائياً.": "Each year charges 12 months only (the first year from the start month), and arrears from all years add up. Follow-up is per year, January to December, and the year advances on its own.",
   "مأخوذة من خطة العشيرة. المؤتمر يُسجَّل في شهر 12، وأشهر التوقف لا تُحتسب.": "Taken from the clan plan. The conference is recorded in month 12; break months don't count.",
   "صور الإعلانات": "Announcement images", "تُحذف الصور تلقائياً بعد (يوم)": "Delete images automatically after (days)",
   "حتى لا تمتلئ مساحة قاعدة البيانات. يبقى نص الإعلان وتُحذف الصور فقط. 0 = لا تحذف.": "So the database doesn't fill up. The text stays; only images are removed. 0 = never.",
@@ -303,7 +303,7 @@ const PAT = [
   [/^أشهر متأخرة \((.+)\)$/, m => `Overdue months (${m[1]})`],
   [/^متأخر (\d+) (شهر|أشهر)$/, m => `${m[1]} month${m[1]==="1"?"":"s"} overdue`],
   [/^علّم الأشهر المدفوعة \((.+) لكل شهر\)$/, m => `Tick the paid months (${m[1]} each)`],
-  [/^كيف كان لقاء (.+)؟$/, m => `How was the meeting on ${m[1]}?`],
+  [/^كيف كان لقاء (.+)؟$/, m => `How was the meeting on ${core(m[1]) || m[1]}?`],
   [/^مطالبة (?!الأعضاء)(.+)$/, m => `Fee request · ${m[1]}`],
   [/^أعلن: (.+)$/, m => `Said: ${EN[m[1]] || m[1]}`],
   [/^أعلنت: (.+)$/, m => `You said: ${EN[m[1]] || m[1]}`],
@@ -332,6 +332,7 @@ const PAT = [
   [/^الأعضاء \((\d+)\)$/, m => `Members (${m[1]})`],
   [/^رسوم الأعضاء (\d{4})$/, m => `Member fees ${m[1]}`],
   [/^تعذّر (التحميل|الحفظ|الإرسال|التفعيل|التغيير|فتح الكاميرا): (.+)$/, m => `${{"التحميل":"Couldn't load","الحفظ":"Couldn't save","الإرسال":"Couldn't send","التفعيل":"Couldn't activate","التغيير":"Couldn't change","فتح الكاميرا":"Couldn't open the camera"}[m[1]]}: ${m[2]}`],
+  [/^(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت) (\d{1,2})\/(\d{1,2})$/, m => `${{"الأحد":"Sunday","الاثنين":"Monday","الثلاثاء":"Tuesday","الأربعاء":"Wednesday","الخميس":"Thursday","الجمعة":"Friday","السبت":"Saturday"}[m[1]]} ${m[2]} ${Object.values(MONTHS)[m[3] - 1]}`],
   [/^غادر (\d\d:\d\d)$/, m => `Left ${m[1]}`],
   [/^لقاء (.+)$/, m => MONTHS[m[1]] ? `${MONTHS[m[1]]} meeting` : null],
   [/^– (.+)$/, m => `– ${core(m[1]) || m[1]}`],
@@ -339,7 +340,15 @@ const PAT = [
 ];
 const SEP = /( · |، |: | – )/;
 const AR = /[\u0600-\u06FF]/;
+const MN_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const monthsBack = k => k.replace(/رسوم شهر (\d{1,2}) \/ (\d{4})/g, (_, a, y) => `رسوم شهر ${MN_AR[a - 1]} ${y}`)
+  .replace(/شهر (\d{1,2}) \/ (\d{4})/g, (_, a, y) => `${MN_AR[a - 1]} ${y}`)
+  .replace(/شهر (\d{1,2})(?!\d)/g, (_, a) => MN_AR[a - 1] || _);
 function core(k) {
+  if (/شهر \d/.test(k)) { const r1 = core0(monthsBack(k)); if (r1 != null) return r1; }
+  return core0(k);
+}
+function core0(k) {
   if (EN[k] != null) return EN[k];
   for (const [re, f] of PAT) { const m = k.match(re); if (m) { const r = f(m); if (r != null) return r; } }
   const parts = k.split(SEP);

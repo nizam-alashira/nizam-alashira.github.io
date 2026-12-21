@@ -504,7 +504,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261221160319";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261221161041";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -537,7 +537,7 @@ const INACTIVE = new Set(["منسحب","مفصول","منتقل للقيادة"]
 const RANKS = ["فرد رهط","رائد رهط","رائد أكبر","قائد"];
 const rankTag = (m, missing) => m?.rank ? `<span class="rk rk-${RANKS.indexOf(m.rank)}">${esc(m.rank)}</span>` : (missing?'<span class="rk rk-x">بدون صفة</span>':"");
 const MEMBER_STATUS = ["مستمر","مستجد","مجمّد مؤقتاً","منقطع","منسحب","مفصول","منتقل للقيادة"];
-const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const MONTHS = Array.from({length:12},(_,i)=>`شهر ${i+1}`); // الأشهر بالأرقام (الترجمة الإنجليزية تحوّلها لأسماء)
 const ROLES = {
   admin:{t:"مدير النظام",d:"كل الصلاحيات"},
   attendance:{t:"قائد الحضور والغياب",d:"تسجيل الحضور"},
@@ -690,7 +690,7 @@ function feeDue(member){ return member && INACTIVE.has(member.status) ? 0 : S.se
 // الرسوم: كل سنة مطلوب فيها 12 شهر فقط (سنة 2026 فيها ديسمبر فقط)، ومالياً كل السنين تنحسب مع بعض
 const feeKey=(num,ym)=>`${ym}-${num}`;
 const ymNow=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
-const ymLabel=ym=>`${MONTHS[+ym.slice(5)-1]} ${ym.slice(0,4)}`;
+const ymLabel=ym=>`شهر ${+ym.slice(5)} / ${ym.slice(0,4)}`;
 // كل أشهر الرسوم من بداية الحسبة لآخر السنة الحالية
 function feeMonthsAll(){ const end=`${Math.max(activeYear(), viewYear())}-12`; const st=S.settings.feeStart||"2026-12"; const out=[];
   let [y,m]=st.split("-").map(Number); while(`${y}-${String(m).padStart(2,"0")}`<=end){ out.push(`${y}-${String(m).padStart(2,"0")}`); if(++m>12){ m=1; y++; } } return out; }
@@ -1105,7 +1105,7 @@ async function viewHome(){
 }
 
 // ---------- اللقاء القادم + الإحصاء المسبق ----------
-const fmtDay=d=>{ try{ return new Date(d+"T12:00").toLocaleDateString(LANG==="en"?"en-GB":"ar-EG-u-nu-latn",{weekday:"long",day:"numeric",month:"long"}); }catch(e){ return d; } };
+const fmtDay=d=>{ try{ const x=new Date(d+"T12:00"); return LANG==="en"? x.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}) : `${x.toLocaleDateString("ar-EG",{weekday:"long"})} ${x.getDate()}/${x.getMonth()+1}`; }catch(e){ return d; } };
 const nowHM=()=>new Date().toTimeString().slice(0,5);
 async function meetingNear(dir){
   const q = dir>0 ? query(collection(db,"attendance"),where("date",">=",today()),orderBy("date"),limit(1))
@@ -1708,7 +1708,7 @@ async attendance(){
   const addMin=(t,n)=>{const [h,mi]=t.split(":").map(Number);const x=h*60+mi+n;return String(Math.floor(x/60)%24).padStart(2,"0")+":"+String(x%60).padStart(2,"0");};
   $("#main").innerHTML=`
   <div class="card"><h3>جلسة اللقاء</h3>
-    ${yearPick()}<label for="at-m" style="margin-top:0">الشهر</label><select id="at-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${x} (${i+1}) – ${MT()[i]}</option>`).join("")}</select>
+    ${yearPick()}<label for="at-m" style="margin-top:0">الشهر</label><select id="at-m">${MONTHS.map((x,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${x} – ${MT()[i]}</option>`).join("")}</select>
     <label for="at-d">تاريخ اللقاء</label><input id="at-d" type="date">
     <div class="row"><div><label for="at-t">وقت البداية</label><input id="at-t" type="time"></div><div><label for="at-e">وقت النهاية</label><input id="at-e" type="time"></div></div>
     <label for="at-g">مهلة التأخير (دقائق)</label><input id="at-g" type="number" min="0" max="60" inputmode="numeric">
@@ -1910,7 +1910,7 @@ async fees(){
   const save=async(r,ms,on,d=today())=>{ const b=writeBatch(db);
     ms.forEach(ym=>{ const id=feeKey(r.num,ym);
       if(on){ b.set(doc(db,"payments",id),{num:r.num,ym,amount:fee,date:d,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
-        b.set(doc(db,"fund","fee-"+id),{type:"in",amount:fee,item:`رسوم شهر ${ymLabel(ym)} – ${r.name}`,date:d,ref:`#${r.num}`,source:"fees",num:r.num,name:r.name,ym,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); }
+        b.set(doc(db,"fund","fee-"+id),{type:"in",amount:fee,item:`رسوم ${ymLabel(ym)} – ${r.name}`,date:d,ref:`#${r.num}`,source:"fees",num:r.num,name:r.name,ym,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()}); }
       else { const ids=new Set([id,...(byNum[r.num]||[]).filter(p=>paymentYm(p)===ym).map(p=>p.id)]); ids.forEach(x=>{ b.delete(doc(db,"payments",x)); b.delete(doc(db,"fund","fee-"+x)); }); } });
     await b.commit();
     ms.forEach(ym=>{ if(on){ r.pm.add(ym); const p={id:feeKey(r.num,ym),num:r.num,ym,amount:fee,date:d}; (byNum[r.num]=byNum[r.num]||[]).push(p); pays.push(p); }
@@ -1955,7 +1955,7 @@ async fees(){
     const step1=()=>{ const mo=months[0]||"join";
       w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="مطالبة المتأخرين"><h3>مطالبة المتأخرين دفعة واحدة</h3>
         <p class="muted" style="margin:-4px 0 8px;font-size:14px;font-weight:400">تُفتح رسالة واتساب لكل عضو بالترتيب، وتضغط إرسال لكل واحد.</p>
-        <label for="bk-m" style="margin-top:0">عن</label><select id="bk-m">${months.map(ym=>`<option value="${ym}">رسوم شهر ${ymLabel(ym)}</option>`).join("")}${rows.some(r=>joinDue(r)&&!r.pm.join)?'<option value="join">رسوم الانتساب</option>':""}</select>
+        <label for="bk-m" style="margin-top:0">عن</label><select id="bk-m">${months.map(ym=>`<option value="${ym}">رسوم ${ymLabel(ym)}</option>`).join("")}${rows.some(r=>joinDue(r)&&!r.pm.join)?'<option value="join">رسوم الانتساب</option>':""}</select>
         ${senders.length>1?`<label for="bk-as">أرسل بصفتي</label><select id="bk-as">${senders.map(k=>`<option value="${k}">${esc(SNAME[k])}</option>`).join("")}</select>`:""}
         <label for="bk-r">الرهط</label><select id="bk-r"><option value="">كل الرهوط</option>${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select>
         <p class="muted" id="bk-n" style="margin:10px 0 0;font-size:14px;font-weight:400"></p>
@@ -2010,7 +2010,7 @@ async fees(){
         ${fin?`<button class="btn block ${r.pm.join?"ghost":""}" id="fm-join" style="margin-top:12px">${r.pm.join?"إلغاء دفعة الانتساب":"تسجيل دفع الانتساب"}</button>`:""}</div>`:""}
       ${(late.length||(jd&&!r.pm.join))&&waPhone(r.phone)?`<div class="card"><h3>مطالبة واتساب</h3>
         ${senders.length>1?`<label for="fm-as" style="margin-top:0">أرسل بصفتي</label><select id="fm-as">${senders.map(k=>`<option value="${k}">${esc(SNAME[k])}</option>`).join("")}</select>`:""}
-        <label for="fm-cm">عن</label><select id="fm-cm">${late.map(ym=>`<option value="${ym}">رسوم شهر ${ymLabel(ym)}</option>`).join("")}${jd&&!r.pm.join?'<option value="join">رسوم الانتساب</option>':""}</select>
+        <label for="fm-cm">عن</label><select id="fm-cm">${late.map(ym=>`<option value="${ym}">رسوم ${ymLabel(ym)}</option>`).join("")}${jd&&!r.pm.join?'<option value="join">رسوم الانتساب</option>':""}</select>
         <button class="btn block wasend" id="fm-claim" style="margin-top:12px">${ICONS.wa}فتح رسالة المطالبة</button></div>`:""}
       ${mine.length?`<div class="card list"><h3>الدفعات المسجلة</h3>${mine.map(p=>`<div class="it"><div class="grow"><b>${p.type==="join"?"رسوم الانتساب":paymentYm(p)?ymLabel(paymentYm(p)):esc(p.note||"دفعة قديمة")}${p.legacy?' <span class="badge">سابقة</span>':""}</b><div class="muted">${fmtMoney(p.amount)} · <span dir="ltr">${esc(p.date||"")}</span></div></div>${fin?`<button class="edbtn" data-pe="${esc(p.id)}" aria-label="تعديل أو حذف">${ICONS.edit}</button>`:""}</div>`).join("")}</div>`:""}`;
       $("#fm-y")&&($("#fm-y").onchange=e=>{ yr=S.feeYear=e.target.value; paint(); });
@@ -2053,7 +2053,7 @@ async meetings(){
   <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${data.filter(d=>d.meta.date).length}</div><div class="l">لقاءات محددة الموعد</div></div>
     <div class="kpi"><div class="v">${avgAll==null?"—":avgAll.toFixed(1)+" / 5"}</div><div class="l">متوسط التقييم (${allR.length})</div></div></div>
   ${canType?`<div class="card"><h3>نوع كل شهر</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">إذا أُلغيت فعالية شهر أو تحوّل لقاء إلى نشاط، غيّره من هنا. الشهر الملغى لا يُحتسب في الالتزام.</p>
-    <div class="mtgrid">${MONTHS.map((x,i)=>`<label class="mtc"><span>${x}</span><select data-mtt="${i}" aria-label="نوع شهر ${x}">${MTYPES.map(t=>`<option ${MT()[i]===t?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}</div></div>`:""}
+    <div class="mtgrid">${MONTHS.map((x,i)=>`<label class="mtc"><span>${x}</span><select data-mtt="${i}" aria-label="نوع ${x}">${MTYPES.map(t=>`<option ${MT()[i]===t?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}</div></div>`:""}
   <div class="card list">${data.filter(d=>!OFF(MT()[d.m-1])).map(d=>{const c=k=>d.rsvp.filter(r=>r.status===k).length; const av=d.ratings.length?d.ratings.reduce((a,r)=>a+r.stars,0)/d.ratings.length:null;
     return `<div class="it" style="display:block"><div class="between"><b>${MONTHS[d.m-1]} <span class="muted">· ${MT()[d.m-1]}</span></b><span style="display:flex;align-items:center;gap:6px">${d.meta.date?`<span class="muted" dir="ltr">${esc(d.meta.date)} ${esc(d.meta.start||"")}</span>${can?`<button class="edbtn" data-med="${d.m}" aria-label="تعديل أو حذف موعد ${MONTHS[d.m-1]}">${ICONS.edit}</button>`:""}`:'<span class="muted">بدون موعد</span>'}</span></div>
     ${d.rsvp.length?`<div class="chips"><span class="rvt حاضر">سيحضر ${c("حاضر")}</span><span class="rvt متأخر">سيتأخر ${c("متأخر")}</span><span class="rvt معتذر">معتذر ${c("معتذر")}</span></div>`:""}
@@ -2116,7 +2116,7 @@ async fund(){
   <div class="card"><h3>حركة جديدة</h3>
     <div class="seg two" id="fd-type"><button data-t="in" class="on">وارد</button><button data-t="out">صادر</button></div>
     <div class="row wrap"><div><label for="fd-a">المبلغ</label><input id="fd-a" type="number" step="0.5" min="0"></div><div><label for="fd-d">التاريخ</label><input id="fd-d" type="date" value="${today()}"></div></div>
-    <label for="fd-i">البند</label><input id="fd-i" placeholder="مثال: رسوم شهر يناير، مستلزمات نشاط">
+    <label for="fd-i">البند</label><input id="fd-i" placeholder="مثال: رسوم شهر 1، مستلزمات نشاط">
     <label for="fd-r">رقم الإيصال أو ملاحظة</label><input id="fd-r">
     <button class="btn block" id="fd-save">حفظ الحركة</button></div>
   <div class="card"><h3>الحركات</h3>${rows.length?`<div class="tbl-wrap"><table><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th></tr>${rows.map((r,i)=>`<tr class="clk" data-fr="${i}" title="اضغط للتعديل أو الحذف"><td>${esc(r.date)}</td><td>${esc(r.item)}<div class="muted">${esc(r.ref||"")}${r.source?" · تلقائي":""}</div></td><td style="color:${r.type==="in"?"var(--ok)":"var(--bad)"};font-weight:700;white-space:nowrap"><span dir="ltr">${r.type==="in"?"+":"−"}${r.amount}</span> <span class="ii" style="margin:0;color:var(--mut)">${ICONS.edit}</span></td></tr>`).join("")}</table></div><p class="muted" style="margin:8px 0 0;font-size:13px">اضغط على أي حركة لتعديلها أو حذفها.</p>`:'<p class="muted">لا حركات بعد.</p>'}</div>`;
@@ -2294,7 +2294,7 @@ async plan(){
   $("#pl-save").onclick=async()=>{const t=$("#pl-t").value.trim(),d=$("#pl-d").value; if(!t||!d) return toast("أدخل التاريخ والعنوان");
     const axes=[...document.querySelectorAll("[data-ax]")].map(i=>i.value.trim()); if(axes.some(a=>!a)) return toast(axes.length>1?"اكتب اسم المحورين":"اكتب اسم المحور");
     if(!d.startsWith(yr+"-")) return toast(`التاريخ لازم يكون بسنة ${yr}، أو غيّر السنة من الأعلى`);
-    const pm=+$("#pl-m").value; if(d<$("#pl-d").min||d>$("#pl-d").max) return toast(`التاريخ لازم يكون بشهر ${MONTHS[pm-1]}`);
+    const pm=+$("#pl-m").value; if(d<$("#pl-d").min||d>$("#pl-d").max) return toast(`التاريخ لازم يكون في ${MONTHS[pm-1]}`);
     if($("#pl-save").disabled) return; $("#pl-save").disabled=true;
     await addDoc(collection(db,"plan"),{date:d,ym:`${yr}-${String(pm).padStart(2,"0")}`,type:$("#pl-y").value,title:t,axes,by:S.user.uid});
     audit("خطة",t); LEAD.plan();};
@@ -2406,7 +2406,7 @@ async settings(){
   <div><label for="se-j">رسوم الانتساب للجدد (د.أ)</label><input id="se-j" type="number" step="0.5" min="0" value="${st.joinFee??5}"></div></div>
   <label for="se-fsm">بداية حسبة الرسوم</label><div class="row"><select id="se-fsm" aria-label="شهر البداية">${MONTHS.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}" ${(st.feeStart||"2026-12").slice(5)===String(i+1).padStart(2,"0")?"selected":""}>${m}</option>`).join("")}</select>
     <select id="se-fsy" aria-label="سنة البداية">${allYears().map(y=>`<option ${(st.feeStart||"2026-12").startsWith(y+"-")?"selected":""}>${y}</option>`).join("")}</select></div>
-  <p class="muted" style="margin:6px 0 0;font-size:13px">يُطلب في كل سنة 12 شهراً فقط (وأول سنة من شهر البداية)، وتُجمع المتأخرات من كل السنوات. المتابعة لكل سنة على حدة من يناير إلى ديسمبر، والسنة تتقدم تلقائياً.</p></div>
+  <p class="muted" style="margin:6px 0 0;font-size:13px">يُطلب في كل سنة 12 شهراً فقط (وأول سنة من شهر البداية)، وتُجمع المتأخرات من كل السنوات. المتابعة لكل سنة على حدة من شهر 1 إلى شهر 12، والسنة تتقدم تلقائياً.</p></div>
   <div class="card"><h3>عام</h3>
   <div class="row wrap"><div><label for="se-s">وقت البداية الافتراضي</label><input id="se-s" type="time" value="${st.defaultStart}"></div>
   <div><label for="se-e">وقت النهاية الافتراضي</label><input id="se-e" type="time" value="${st.defaultEnd||"19:00"}"></div>
@@ -2657,7 +2657,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261221160319";
+const BUILD="20261221161041";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
