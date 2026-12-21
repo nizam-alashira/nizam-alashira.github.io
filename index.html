@@ -661,7 +661,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222021832";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222022427";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1242,7 +1242,7 @@ function render(){
   S.tab=tab; S.sub=sub;
   $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   const inner = !!sub || tab==="account"; $("#main").classList.toggle("inner",inner);
-  $("#b-back").classList.toggle("hidden",!inner); $("#h-logo").classList.toggle("hidden",inner||tab==="home"); $("#main").classList.toggle("t-ann",tab==="ann"); $("#app").classList.toggle("isin",inner);
+  $("#b-back").classList.toggle("hidden",!inner); $("#h-logo").classList.toggle("hidden",inner); $("#main").classList.toggle("t-ann",tab==="ann"); $("#app").classList.toggle("isin",inner);
   $("#h-title").textContent = tab==="home" ? (myName().split(" ")[0]||"نظام العشيرة") : (TITLES[sub||tab]||"نظام العشيرة"); $("#h-title").toggleAttribute("data-notr",tab==="home");
   $("#h-sub").textContent = inner?"":tab==="home"?greet():tab==="rec"?`سنة ${viewYear()}`:"عشيرة الجوالة";
   movePill();
@@ -3079,7 +3079,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222021832";
+const BUILD="20261222022427";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
