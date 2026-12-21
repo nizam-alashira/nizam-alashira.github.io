@@ -504,7 +504,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261221160023";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261221160319";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -2627,7 +2627,7 @@ function claimText(m, mo, as){
   const amt=v=>`${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
   const head = mo==="join"
     ? `السلام عليكم ${first}،\nتحية كشفية طيبة، وأهلاً بك في عشيرة الجوالة\n\n*مطالبة مالية – رسوم الانتساب*\nقيمة رسوم الانتساب للأعضاء الجدد: *${amt(S.settings.joinFee)}* (تُدفع مرة واحدة)\n\n`
-    : `السلام عليكم ${first}،\nتحية كشفية طيبة\n\n*مطالبة مالية – رسوم شهر ${ymLabel(mo)}*\nقيمة الاشتراك الشهري: *${amt(S.settings.monthlyFee)}*\n\n`;
+    : `السلام عليكم ${first}،\nتحية كشفية طيبة\n\n*مطالبة مالية – رسوم شهر ${+mo.slice(5)} من سنة ${mo.slice(0,4)}*\nقيمة الاشتراك الشهري: *${amt(S.settings.monthlyFee)}*\n\n`;
   const tail={
     finance:`نرجو التكرم بتسديدها لقائد المالية في أقرب لقاء.\nشاكرين التزامك.\n\nمع التحية،\n${me}\nقائد المالية – عشيرة الجوالة\nمجموعة الوفاق الكشفية`,
     senior:`نرجو تسديدها لقائد المالية في أقرب فرصة، فالتزامك يصنع فرقاً للعشيرة كلها.\n\nأخوك،\n${me}\nالرائد الأكبر – عشيرة الجوالة`,
@@ -2657,7 +2657,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261221160023";
+const BUILD="20261221160319";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
