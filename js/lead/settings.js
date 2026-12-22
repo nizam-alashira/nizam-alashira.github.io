@@ -29,6 +29,7 @@ Object.assign(LEAD, {
   <div><label for="se-j">رسوم الانتساب للجدد (د.أ)</label><input id="se-j" type="number" step="0.5" min="0" value="${st.joinFee ?? 5}"></div></div>
   <label for="se-fsm">بداية حسبة الرسوم</label><div class="row"><select id="se-fsm" aria-label="شهر البداية">${MONTHS.map((m, i) => `<option value="${String(i + 1).padStart(2, "0")}" ${(st.feeStart || "2026-12").slice(5) === String(i + 1).padStart(2, "0") ? "selected" : ""}>${m}</option>`).join("")}</select>
     <select id="se-fsy" aria-label="سنة البداية">${allYears()
+      .reverse()
       .map(y => `<option ${(st.feeStart || "2026-12").startsWith(y + "-") ? "selected" : ""}>${y}</option>`)
       .join("")}</select></div>
   <p class="muted" style="margin:6px 0 0;font-size:13px">يُطلب في كل سنة 12 شهراً فقط (وأول سنة من شهر البداية)، وتُجمع المتأخرات من كل السنوات. المتابعة لكل سنة على حدة من شهر 1 إلى شهر 12، والسنة تتقدم تلقائياً.</p></div>
@@ -44,6 +45,7 @@ Object.assign(LEAD, {
     .join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>
     <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears()
+      .reverse()
       .map(y => `<option ${y === S.tyear ? "selected" : ""}>${y}</option>`)
       .join("")}</select>
     <p class="muted" style="margin:6px 0 8px;font-size:13px">مأخوذة من خطة العشيرة. المؤتمر يُسجَّل في شهر 12، وأشهر التوقف لا تُحتسب.</p>
