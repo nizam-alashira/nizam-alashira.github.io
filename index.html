@@ -690,7 +690,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222222201";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261223013850";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -778,17 +778,8 @@ const MT = () => typesFor(viewYear());
 const viewYear = () => S.year || activeYear();
 // السنوات المتاحة للقيادة: من أول سنة لسنتين قدام (عشان تجهّزوا السنة الجاية)
 const allYears = () => { const a=[]; for(let y=Math.min(+S.settings.firstYear||activeYear(), activeYear()); y<=Math.max(activeYear()+2, 2028, +S.settings.lastYear||0); y++) a.push(y); return a; };
-// إضافة سنة جديدة (مدير النظام): أنواع أشهرها تنسخ من السنة اللي قبلها، وبتقدر تعدّلها من الإعدادات
-async function addYear(){
-  const ny=allYears().at(-1)+1;
-  if(!await ask(`إضافة سنة ${ny}؟ ستصبح متاحة في الخطة والحضور والرسوم، وأنواع أشهرها منسوخة من ${ny-1}.`,"إضافة")) return;
-  const ns={...S.settings,lastYear:ny,monthTypesByYear:{...(S.settings.monthTypesByYear||{}),[ny]:[...typesFor(ny-1)]}};
-  try{ await setDoc(doc(db,"settings","main"),ns); S.settings={...DEFAULT_SETTINGS,...ns}; S.year=ny; S.tyear=ny; PAGE_CACHE.clear(); toast(`أُضيفت سنة ${ny}`); render(); }
-  catch(e){ toast("تعذّر الحفظ: "+e.message); }
-}
 // اختيار السنة للقيادة فقط؛ العضو بيشوف السنة الحالية فقط
-const yearPick = () => !anyRole() ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select>${has("admin")?'<button class="btn sm soft" data-addyear>+ سنة جديدة</button>':""}</div>`;
-document.addEventListener("click",e=>{ if(e.target.closest?.("[data-addyear]")) addYear(); });
+const yearPick = () => !anyRole() ? "" : `<div class="ypick"><label for="yr-pick">السنة</label><select id="yr-pick">${allYears().slice().reverse().map(y=>`<option ${y===viewYear()?"selected":""}>${y}</option>`).join("")}</select></div>`;
 document.addEventListener("change",e=>{ if(e.target.id==="yr-pick"||e.target.id==="rec-y"){ S.year=+e.target.value; render(); } });
 const fmtMoney = v => `${(+v||0).toLocaleString("en-US",{maximumFractionDigits:2})} د.أ`;
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }; // بتوقيت الجهاز
@@ -3030,7 +3021,6 @@ async settings(keep){
   <div class="card"><h3>الرهوط وألوانها</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">اللون يظهر على خط الفولار وبطاقة العضوية وترتيب الرهوط.</p>${S.rhd.map(({n:r,c},i)=>{ return `<div class="rhr"><span class="fl" data-rp="${i}">${flSvg([FLR,c,c],38)}</span><input data-rh="${i}" value="${esc(r)}" aria-label="اسم الرهط"><button class="rcb" type="button" data-rc="${i}" value="${c}" aria-label="لون ${esc(r)}"><i style="background:${c}"></i><span>${flName(c)}</span></button><button class="rhx" type="button" data-rx="${i}" aria-label="حذف ${esc(r)}">${ICONS.x}</button></div>`; }).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>
     <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
-    <button class="btn sm soft" data-addyear style="margin-top:8px">+ سنة جديدة</button>
     <p class="muted" style="margin:6px 0 8px;font-size:13px">مأخوذة من خطة العشيرة. المؤتمر يُسجَّل في شهر 12، وأشهر التوقف لا تُحتسب.</p>
     ${MONTHS.map((m,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${MTYPES.map(t=>`<option ${typesFor(S.tyear)[i]===t?"selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
   <div class="card"><h3>صور الإعلانات</h3><label for="se-im" style="margin-top:0">تُحذف الصور تلقائياً بعد (يوم)</label><input id="se-im" type="number" min="0" value="${st.imageDays??90}">
@@ -3434,7 +3424,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222222201";
+const BUILD="20261223013850";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
