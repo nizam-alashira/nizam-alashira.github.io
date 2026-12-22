@@ -46,7 +46,6 @@ Object.assign(LEAD, {
     <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears()
       .map(y => `<option ${y === S.tyear ? "selected" : ""}>${y}</option>`)
       .join("")}</select>
-    <button class="btn sm soft" data-addyear style="margin-top:8px">+ سنة جديدة</button>
     <p class="muted" style="margin:6px 0 8px;font-size:13px">مأخوذة من خطة العشيرة. المؤتمر يُسجَّل في شهر 12، وأشهر التوقف لا تُحتسب.</p>
     ${MONTHS.map((m, i) => `<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${MTYPES.map(t => `<option ${typesFor(S.tyear)[i] === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
   <div class="card"><h3>صور الإعلانات</h3><label for="se-im" style="margin-top:0">تُحذف الصور تلقائياً بعد (يوم)</label><input id="se-im" type="number" min="0" value="${st.imageDays ?? 90}">
