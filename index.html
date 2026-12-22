@@ -690,7 +690,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261223013850";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261223014906";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -3011,7 +3011,7 @@ async settings(keep){
   <div class="card"><h3>المالية</h3><div class="row wrap"><div><label for="se-f">الرسوم الشهرية (د.أ)</label><input id="se-f" type="number" step="0.5" min="0" value="${st.monthlyFee}"></div>
   <div><label for="se-j">رسوم الانتساب للجدد (د.أ)</label><input id="se-j" type="number" step="0.5" min="0" value="${st.joinFee??5}"></div></div>
   <label for="se-fsm">بداية حسبة الرسوم</label><div class="row"><select id="se-fsm" aria-label="شهر البداية">${MONTHS.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}" ${(st.feeStart||"2026-12").slice(5)===String(i+1).padStart(2,"0")?"selected":""}>${m}</option>`).join("")}</select>
-    <select id="se-fsy" aria-label="سنة البداية">${allYears().map(y=>`<option ${(st.feeStart||"2026-12").startsWith(y+"-")?"selected":""}>${y}</option>`).join("")}</select></div>
+    <select id="se-fsy" aria-label="سنة البداية">${allYears().reverse().map(y=>`<option ${(st.feeStart||"2026-12").startsWith(y+"-")?"selected":""}>${y}</option>`).join("")}</select></div>
   <p class="muted" style="margin:6px 0 0;font-size:13px">يُطلب في كل سنة 12 شهراً فقط (وأول سنة من شهر البداية)، وتُجمع المتأخرات من كل السنوات. المتابعة لكل سنة على حدة من شهر 1 إلى شهر 12، والسنة تتقدم تلقائياً.</p></div>
   <div class="card"><h3>عام</h3>
   <div class="row wrap"><div><label for="se-s">وقت البداية الافتراضي</label><input id="se-s" type="time" value="${st.defaultStart}"></div>
@@ -3020,7 +3020,7 @@ async settings(keep){
   <label class="chk"><input type="checkbox" id="se-fp" ${st.fundPublic?"checked":""}> الأعضاء يرون رصيد صندوق العشيرة</label></div>
   <div class="card"><h3>الرهوط وألوانها</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">اللون يظهر على خط الفولار وبطاقة العضوية وترتيب الرهوط.</p>${S.rhd.map(({n:r,c},i)=>{ return `<div class="rhr"><span class="fl" data-rp="${i}">${flSvg([FLR,c,c],38)}</span><input data-rh="${i}" value="${esc(r)}" aria-label="اسم الرهط"><button class="rcb" type="button" data-rc="${i}" value="${c}" aria-label="لون ${esc(r)}"><i style="background:${c}"></i><span>${flName(c)}</span></button><button class="rhx" type="button" data-rx="${i}" aria-label="حذف ${esc(r)}">${ICONS.x}</button></div>`; }).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>
-    <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
+    <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().reverse().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
     <p class="muted" style="margin:6px 0 8px;font-size:13px">مأخوذة من خطة العشيرة. المؤتمر يُسجَّل في شهر 12، وأشهر التوقف لا تُحتسب.</p>
     ${MONTHS.map((m,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><span>${m}</span><select data-mt="${i}">${MTYPES.map(t=>`<option ${typesFor(S.tyear)[i]===t?"selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</div>
   <div class="card"><h3>صور الإعلانات</h3><label for="se-im" style="margin-top:0">تُحذف الصور تلقائياً بعد (يوم)</label><input id="se-im" type="number" min="0" value="${st.imageDays??90}">
@@ -3424,7 +3424,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261223013850";
+const BUILD="20261223014906";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
