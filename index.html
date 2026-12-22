@@ -251,6 +251,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .mc.l{background:var(--badb);border-color:transparent}.mc.l span,.mc.l b{color:var(--bad)}
 .mc:disabled{cursor:default}
 .arow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.arow:last-child{border-bottom:0}
+.evs{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px}.evi{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}.evi svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.evd{white-space:pre-wrap;margin:12px 0 0;font-size:14.5px;overflow-wrap:anywhere}
+.amc{margin-inline-start:auto;display:inline-flex;align-items:center;gap:12px}.amc:empty{display:none}.evg{margin:0!important;border:0!important;padding:0!important}.evg summary .muted{font-weight:500;margin-inline:8px auto}.lgb{border:0;font:inherit;font-size:13px;cursor:pointer;color:var(--red);background:var(--redb);min-height:30px}.pdc{margin:0;padding:0;font-size:14px;gap:6px}.rmx{font-size:14px;min-height:40px;padding:0 4px}
+.lgr{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}.lgr:last-child{border-bottom:0}.lgr>i{width:10px;height:10px;border-radius:50%;background:var(--mut);margin-top:8px;flex:none}.lgr>i.g{background:var(--ok)}.lgr>i.w{background:#E0A100}.lgr>i.b{background:var(--bad)}.lgr b{display:block;font-size:15px}.lgr span{font-size:14px}.lgr .grow{min-width:0}.lgr .grow small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}.lgr>small{flex:none;font-size:12.5px;text-align:end}
+.swl{align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--soft)}.swl input{margin-top:4px}.swl small{display:block;font-weight:400;font-size:13px}.exv{font-size:24px;color:var(--red)}.ev .mt~.btn{margin-top:12px}
 .am{padding:12px 0;border-bottom:1px solid var(--line)}.am:last-child{border-bottom:0}.am1{display:flex;align-items:center;gap:11px}.am1 .grow{min-width:0}.am1 .grow>b{display:block;font-size:15.5px;line-height:1.4;overflow-wrap:anywhere}.am1 small{display:block;font-size:13px;color:var(--mut);margin-top:1px}
 .amb{flex:none;min-width:86px;max-width:122px;min-height:40px;border:0;border-radius:13px;background:var(--redb);color:var(--red);font:inherit;font-weight:600;font-size:14px;line-height:1.3;padding:4px 12px;cursor:pointer}.amb:disabled{background:none;color:var(--mut);cursor:default}.amb.st-حاضر{background:var(--okb);color:var(--ok)}.amb.st-متأخر,.amb.st-مغادرة{background:var(--warnb);color:var(--warn)}.amb.st-غائب{background:var(--badb);color:var(--bad)}
 .am2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;margin-top:8px;padding-inline-start:45px}.ach{font-size:13px;border-radius:99px;padding:2px 10px;background:var(--soft);color:var(--mut)}.ach.g{background:var(--okb);color:var(--ok)}.ach.w{background:var(--warnb);color:var(--warn)}.amn{font-size:13px;color:var(--mut);overflow-wrap:anywhere;flex:1 1 100%}
@@ -657,7 +661,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
   EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc as _doc, getDoc as _getDoc, getDocs as _getDocs, setDoc as _setDoc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, collection as _collection, query as _query, where as _where,
-  orderBy as _orderBy, limit as _limit, serverTimestamp, Timestamp, increment, deleteField, runTransaction as _runTransaction, writeBatch as _writeBatch, onSnapshot }
+  orderBy as _orderBy, limit as _limit, serverTimestamp, Timestamp, increment, deleteField, arrayUnion, arrayRemove, runTransaction as _runTransaction, writeBatch as _writeBatch, onSnapshot }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // أي حفظ أو تعديل أو حذف بيمسح النسخ المحفوظة من الصفحات، عشان ما تنعرض بيانات قديمة بعد التعديل
 var PAGE_CACHE=new Map();
@@ -686,7 +690,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222184613";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222200437";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1279,6 +1283,7 @@ const ICONS = {
   up: I('<path d="M7 17L17 7M9 7h8v8"/>'),
   chev: I('<path d="M15 5l-7 7 7 7"/>'),
   scan: I('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>'),
+  pin: I('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
   clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
   globe: I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
@@ -1301,11 +1306,11 @@ const ICONS = {
 };
 const TITLES={home:"بطاقتي",rec:"سجلي",clan:"العشيرة",ann:"الإعلانات",lead:"القيادة",account:"حسابي",
   attendance:"الحضور والغياب",fees:"رسوم الأعضاء",fund:"صندوق العشيرة",apps:"طلبات الانتساب",members:"الأعضاء",announce:"نشر إعلان",
-  backup:"النسخ الاحتياطي",report:"التقرير الشهري",plan:"خطة العشيرة",tasks:"التكاليف",skills:"دليل المهارات",custody:"العهدة",activities:"الأنشطة والرحلات",overview:"المتابعة",meetings:"اللقاءات",notes:"الملاحظات",roles:"الأدوار",settings:"الإعدادات",audit:"سجل العمليات"};
+  backup:"النسخ الاحتياطي",report:"التقرير الشهري",plan:"خطة العشيرة",tasks:"التكاليف",skills:"دليل المهارات",custody:"العهدة",overview:"المتابعة",meetings:"اللقاءات والأنشطة",notes:"الملاحظات",roles:"الأدوار",settings:"الإعدادات",audit:"سجل العمليات"};
 function buildTabs(){
   const t=[["home","بطاقتي"],["rec","سجلي"],["clan","العشيرة"],["ann","الإعلانات"]];
   if(anyRole()) t.push(["lead","القيادة"]);
-  $("#tabs").innerHTML=t.map(([k,l])=>`<button data-tab="${k}" aria-label="${l}">${ICONS[k]}<b>${l}</b>${k==="ann"?'<span class="tbdg hidden" id="ann-bdg" data-notr></span>':k==="clan"?'<span class="tbdg hidden" id="clan-bdg" data-notr></span>':k==="rec"?'<span class="tbdg hidden" id="rec-bdg" data-notr></span>':""}</button>`).join("")+'<i class="pillbg" aria-hidden="true"></i>';
+  $("#tabs").innerHTML=t.map(([k,l])=>`<button data-tab="${k}" aria-label="${l}">${ICONS[k]}<b>${l}</b>${k==="ann"?'<span class="tbdg hidden" id="ann-bdg" data-notr></span>':k==="rec"?'<span class="tbdg hidden" id="rec-bdg" data-notr></span>':""}</button>`).join("")+'<i class="pillbg" aria-hidden="true"></i>';
   $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 }
 // التنقل عبر العنوان (#lead/fees) ليعمل زر الرجوع في الجوال
@@ -1437,7 +1442,7 @@ async function myPayments(num){
 // ================= بطاقتي =================
 async function viewHome(){
   const num=S.profile.memberNumber, m=S.member||{};
-  const [plan,D]=await Promise.all([nextPlan(),dayState()]); if(S.tab!=="home") return; const pl=D?(D.mt.extra?{title:D.mt.title,axes:[]}:plan?.date===D.mt.date?plan:null):null; clearInterval(DAYT);
+  const [plan,D]=await Promise.all([nextPlan(),dayState()]); if(S.tab!=="home") return; const pl=D?(D.mt.title?{title:D.mt.title,axes:[]}:plan?.date===D.mt.date?plan:null):null; clearInterval(DAYT);
   $("#main").innerHTML=D?`${dayHero(D,pl)}${D.k==="in"&&D.over?'<div id="rt-card"></div><div id="dy-need"></div><div id="mt-card"></div>':`<div id="mt-card"></div>${D.k==="in"?'<div id="dy-need"></div>':""}${dayProg(pl)}<div id="rt-card"></div>`}<div id="fu-card"></div><div id="hm-two"></div>`:`
   <div class="hero">${topo()}
     <div class="idt"><img src="logo.svg" alt=""><div><b>عشيرة الجوالة</b><small>مجموعة الوفاق الكشفية</small></div><button class="gbtn" id="b-mcard" aria-label="بطاقة العضوية">${ICONS.card}<span>البطاقة</span></button></div>
@@ -1479,17 +1484,62 @@ async function meetingNear(dir){
 }
 // اللقاء القادم فعلاً: لقاء اليوم يُتخطّى بعد انتهائه
 const mtOver=mt=>mt.date===today()&&!!mt.end&&nowHM()>=mt.end;
-async function meetingNext(){ const s=await getDocs(query(collection(db,"attendance"),where("date",">=",today()),orderBy("date"),limit(6)));
-  return s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||"")).find(x=>!mtOver(x))||null; }
+// ================= الردود والتسجيل =================
+// كل موعد له طريقة رد واحدة: «سأحضر/سأتأخر/معتذر»، أو «سجّل» لما يحتاج تسجيلاً (reg)
+// ترتيب التسجيل محفوظ في q على الموعد كرموز عشوائية بلا أسماء: أول «المقاعد» مشاركون، ومن بعدهم احتياط. فإذا انسحب مشارك دخل التالي وحده
+// كل رد يُكتب مع سطر في log بنفس العملية، وقواعد الحماية تمنع رداً بلا سطر وتمنع تعديل السطر
+const REG="مسجّل", UNREG="منسحب", SEATLOG="المقاعد";
+const rid=()=>{ const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"; return [...crypto.getRandomValues(new Uint8Array(20))].map(x=>a[x%a.length]).join(""); };
+const evMs=(d,t)=>+new Date(`${d}T${t||"23:59"}:00+03:00`);
+const evTimes=v=>({startMs:evMs(v.date,v.start),...(v.reg?{regEnd:v.deadline&&v.deadline<v.date?evMs(v.deadline,"23:59"):evMs(v.date,v.start)}:{})});
+const evStarted=mt=>mt.date<today()||(mt.date===today()&&!!mt.start&&nowHM()>=mt.start);
+const evOver=mt=>mt.date<today()||mtOver(mt);
+const evCap=mt=>+mt.seats>0?+mt.seats:Infinity, evWait=mt=>Math.max(0,(mt.q||[]).length-evCap(mt));
+const evLeft=mt=>+mt.seats>0?Math.max(0,+mt.seats-(mt.q||[]).length):null;
+// in: مشارك، wait: احتياط بدوره، out: انسحب، "": لم يسجّل
+const evPos=(mt,r)=>{ if(!r) return {k:""}; if(r.status!==REG) return {k:r.status===UNREG?"out":""}; const i=(mt.q||[]).indexOf(r.k); return i<0?{k:""}:i<evCap(mt)?{k:"in",n:i+1}:{k:"wait",n:i-evCap(mt)+1}; };
+const evRegOpen=mt=>!evStarted(mt)&&Date.now()<=(mt.regEnd||evMs(mt.date,mt.start));
+const evKind=mt=>mt.type||"لقاء";
+async function sendReply(mt, num, d, lead){
+  const l=rid(), base=["attendance",mt.id], b=writeBatch(db), at=serverTimestamp(), note=d.note||"";
+  b.set(doc(db,...base,"rsvp",num),{status:d.status,note,at,l,...(mt.reg?{k:d.k,w:!!d.w}:{})});
+  b.set(doc(db,...base,"log",l),{num,status:d.status,note,at,by:S.user.uid,...(lead?{lead:true}:{})});
+  if(mt.reg) b.update(doc(db,...base),{q:d.status===REG?arrayUnion(d.k):arrayRemove(d.k)});
+  await b.commit();
+}
+const freshEv=async id=>{ const d=await _getDoc(_doc(db,"attendance",id)); if(!d.exists()) throw new Error("حُذف هذا الموعد"); return {...d.data(),id}; };
+async function regMember(mt, num, lead){ const f=await freshEv(mt.id), left=evLeft(f), k=rid().slice(0,12); await sendReply(f,num,{status:REG,k,w:left===0},lead); const n=await freshEv(mt.id); return [n,evPos(n,{status:REG,k})]; }
+// نسبة المشاركة الإضافية: ما حضره من كل المواعيد الإضافية المسجّلة. منفصلة تماماً عن الالتزام
+async function extraStats(num, y){
+  const o={n:0,ok:0,m:[0,0],a:[0,0]};
+  try{ const l=(await meetingsOf(y||viewYear())).filter(m=>m.extra&&m.date<=today());
+    await Promise.all(l.map(async m=>{ const d=await getDoc(doc(db,"attendance",m.id,"records",num)).catch(()=>null); if(!d?.exists()) return; const ok=COUNTS.has(d.data().status), g=evKind(m)==="نشاط"?o.a:o.m; o.n++; g[1]++; if(ok){ o.ok++; g[0]++; } })); }catch(e){}
+  return o; }
+const extraHTML=(o,who)=>`<div class="card exr"><div class="between"><h3 style="margin:0">المشاركة الإضافية</h3>${o.n?`<b class="exv" dir="ltr">${pct(o.ok/o.n)}</b>`:""}</div>
+  ${o.n?`<div class="bar" style="margin-top:10px"><i style="width:${o.ok/o.n*100}%"></i></div><p style="margin:10px 0 0">${who} <b>${o.ok}</b> من <b>${o.n}</b></p><div class="chips" style="margin-top:8px">${o.m[1]?`<span class="rvt">لقاءات ${o.m[0]} من ${o.m[1]}</span>`:""}${o.a[1]?`<span class="rvt">أنشطة ${o.a[0]} من ${o.a[1]}</span>`:""}</div>`:'<p class="muted" style="margin:8px 0 0">لا توجد مواعيد إضافية مسجّلة بعد.</p>'}
+  <p class="muted" style="margin:10px 0 0;font-size:13px">منفصلة عن الالتزام، ولا تؤثر على التقييم أو الترتيب.</p></div>`;
+const evErr=v=>!v.date||!v.start||!v.end?"حدّد التاريخ ووقت البداية والنهاية":v.end<=v.start?"وقت النهاية يجب أن يكون بعد البداية":v.reg&&v.deadline>v.date?"آخر موعد للتسجيل يجب أن يكون قبل الموعد":"";
+const okEvMonth=(d,m,yr,T)=>d.startsWith(monthKey(m,yr))||(T[m-1]==="مؤتمر"&&d.startsWith(monthKey(Math.max(1,m-1),yr)));
+const evShareText=a=>`*${mtName(a)}*\n${fmtDay(a.date)}${a.start?` الساعة ${a.start}`:""}${a.place?"\nالمكان: "+a.place:""}${a.reg?`\nالرسوم: ${+a.fee?fmtMoney(a.fee):"مجاني"}${+a.seats?`\nالمقاعد: ${a.seats} (باقي ${evLeft(a)})`:""}\nالتسجيل حتى: ${fmtDay(a.deadline||a.date)}`:""}${a.details?"\n\n"+a.details:""}\n\n${a.reg?"سجّل":"أعلن حضورك"} من تطبيق العشيرة ← «بطاقتي»:\n${location.origin}`;
+// سجل الردود، ومعه من دخل من الاحتياط: يُستنتج من ترتيب التسجيل والانسحاب
+function logHTML(L, mt, nm, at, only){
+  const q=[], out=[]; let cap=L.some(l=>l.status===SEATLOG)?null:evCap(mt); const add=(num,s,t,c,note,lead)=>out.push({num,s,t,c,note,lead});
+  L.forEach(l=>{
+    if(l.status===SEATLOG){ const old=cap, n=+l.note||Infinity; cap=n; add("",n===Infinity?"المقاعد: بلا حد":`المقاعد: ${n}`,l.t,""); if(old!=null){ q.slice(old,n).forEach(x=>add(x,"انتقل من الاحتياط إلى المشاركين",l.t,"g")); q.slice(n,old).forEach(x=>add(x,"انتقل إلى الاحتياط",l.t,"w")); } return; }
+    if(l.status===REG){ q.push(l.num); add(l.num,q.length>(cap??Infinity)?"سجّل في الاحتياط":"سجّل",l.t,q.length>(cap??Infinity)?"w":"g","",l.lead); return; }
+    if(l.status===UNREG){ const i=q.indexOf(l.num), c=cap??Infinity; if(i>=0) q.splice(i,1); add(l.num,"انسحب",l.t,"b",l.note,l.lead); if(i>=0&&i<c&&q.length>=c) add(q[c-1],"انتقل من الاحتياط إلى المشاركين",l.t,"g"); return; }
+    add(l.num,RSVP[l.status]||l.status,l.t,l.status==="حاضر"?"g":l.status==="متأخر"?"w":"b",l.note,l.lead); });
+  return out.filter(o=>!only||o.num===only).reverse().map(o=>`<div class="lgr"><i class="${o.c}"></i><div class="grow">${o.num&&!only?`<b data-notr>${esc(nm(o.num))}</b>`:""}<span>${o.s}</span>${o.lead&&o.num?' <span class="muted">(من القيادة)</span>':""}${o.note?`<small data-notr>${esc(o.note)}</small>`:""}</div><small class="muted">${at(o.t)}</small></div>`).join("");
+}
 // لقاء اليوم الجاري أو القادم، وإن انتهت لقاءات اليوم كلها فآخرها
-async function meetingToday(){ const s=await getDocs(query(collection(db,"attendance"),where("date",">=",today()),orderBy("date"),limit(6))), l=s.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.date===today()).sort((a,b)=>(a.start||"").localeCompare(b.start||"")); return l.find(x=>!mtOver(x))||l[l.length-1]||null; }
+async function meetingToday(mineOnly){ const s=await getDocs(query(collection(db,"attendance"),where("date",">=",today()),orderBy("date"),limit(6))); let l=s.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.date===today()).sort((a,b)=>(a.start||"").localeCompare(b.start||"")); if(mineOnly){ const ok=await Promise.all(l.map(async m=>{ if(!m.reg) return true; try{ const r=await getDoc(doc(db,"attendance",m.id,"rsvp",S.profile.memberNumber)); if(evPos(m,r.exists()?r.data():null).k==="in") return true; return (await getDoc(doc(db,"attendance",m.id,"records",S.profile.memberNumber))).exists(); }catch(e){ return false; } })); l=l.filter((_,i)=>ok[i]); } return l.find(x=>!mtOver(x))||l[l.length-1]||null; }
 // ================= وضع يوم اللقاء =================
 // قبل اللقاء: عدّ تنازلي. من 45 دقيقة قبله حتى نهايته: الرمز كبير. بعد تسجيل الحضور: تأكيد ثم التقييم
 let DAYT=null;
 const hmMin=t=>{ const [h,m]=String(t).split(":").map(Number); return h*60+m; };
 async function dayState(){
   if(INACTIVE.has(S.member?.status)) return null;
-  try{ const mt=await meetingToday(); if(!mt||!/^\d\d:\d\d$/.test(mt.start||"")||OFF(mt.type)) return null;
+  try{ const mt=await meetingToday(true); if(!mt||!/^\d\d:\d\d$/.test(mt.start||"")||OFF(mt.type)) return null;
     let rec=null; try{ const r=await _getDoc(_doc(db,"attendance",mt.id,"records",S.profile.memberNumber)); if(r.exists()) rec=r.data(); }catch(e){}
     const over=mtOver(mt), left=hmMin(mt.start)-hmMin(nowHM());
     if(rec&&COUNTS.has(rec.status)) return {k:"in",mt,rec,over};
@@ -1500,7 +1550,7 @@ async function dayState(){
 const cdHTML=l=>{ const h=Math.floor(l/60), m=l%60; return (h?`<div><b>${h}</b><span>${h===1||h>10?"ساعة":h===2?"ساعتان":"ساعات"}</span></div>`:"")+`<div><b>${String(m).padStart(2,"0")}</b><span>دقيقة</span></div>`; };
 function dayHero(D,pl){ const m=S.member||{}, first=(m.name||S.profile.name||"").trim().split(" ")[0], num=S.profile.memberNumber, card=`<button class="gbtn dcb" id="b-mcard" aria-label="بطاقة العضوية">${ICONS.card}<span>البطاقة</span></button>`, ty=D.mt.type||"لقاء", who=`<p class="flr dw">${fl(m,26,"on")}<span>${esc(cardLine1(m))}</span></p>`;
   if(D.k==="soon") return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${esc(ty)} اليوم</span>${card}</div><h2>${esc(fmtDay(D.mt.date))}</h2>${pl?.title?`<p data-notr>${esc(pl.title)}</p>`:""}<div class="cd" id="dy-cd">${cdHTML(D.left)}</div><p>الموعد الساعة <span dir="ltr">${esc(D.mt.start)}</span></p><button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`;
-  if(D.k==="now") return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${D.left>0?`يبدأ الساعة <span dir="ltr">${esc(D.mt.start)}</span>`:'<i></i><span>اللقاء الآن</span>'}</span>${card}</div><button class="qrt dq" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button><h2 data-notr>${esc(m.name||S.profile.name)}</h2>${who}<p dir="ltr">#${esc(num)}</p><p>اعرض هذا الرمز على قائد الحضور</p></div>`;
+  if(D.k==="now") return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${D.left>0?`يبدأ الساعة <span dir="ltr">${esc(D.mt.start)}</span>`:`<i></i><span>${ty==="نشاط"?"النشاط الآن":"اللقاء الآن"}</span>`}</span>${card}</div><button class="qrt dq" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button><h2 data-notr>${esc(m.name||S.profile.name)}</h2>${who}<p dir="ltr">#${esc(num)}</p><p>اعرض هذا الرمز على قائد الحضور</p></div>`;
   return `<div class="hero dayh ok">${topo()}<div class="dtop"><span class="live">${ICONS.check}<span>تم تسجيل حضورك</span></span>${card}</div><h2>${LANG==="en"?`Thank you for coming, <span data-notr>${esc(first)}</span>`:`شكراً لحضورك يا <span data-notr>${esc(first)}</span>`}</h2>${D.rec.time?`<p>وصلت الساعة <span dir="ltr">${esc(D.rec.time)}</span></p>`:""}<button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`; }
 const dayProg=pl=>{ const a=planAxes(pl); return a.length?`<div class="card"><h3>برنامج اليوم</h3>${a.map((x,i)=>`<div class="pg"><b>${i+1}</b><span data-notr>${esc(x)}</span></div>`).join("")}</div>`:""; };
 async function dayNeed(){ const box=$("#dy-need"); if(!box) return;
@@ -1518,46 +1568,66 @@ function dayWatch(D){ clearInterval(DAYT); let n=0; DAYT=setInterval(async()=>{
 // ---------- أضف للتقويم ----------
 // الأردن على توقيت +03:00 طول السنة
 function calEvent(mt,pl){ const st=mt.start||"17:00", a=new Date(`${mt.date}T${st}:00+03:00`), b=mt.end&&mt.end>st?new Date(`${mt.date}T${mt.end}:00+03:00`):new Date(+a+72e5), z=d=>d.toISOString().replace(/[-:]|\.\d+/g,"");
-  const ty=mt.type||"لقاء", title=`${ty} عشيرة الجوالة`, desc=[pl?.title,pl&&planAxes(pl).length?"المحاور: "+planAxes(pl).join("، "):"",location.origin].filter(Boolean).join("\n");
+  const ty=mt.type||"لقاء", title=mt.title?`${mt.title} – عشيرة الجوالة`:`${ty} عشيرة الجوالة`, desc=[pl?.title,mt.details,pl&&planAxes(pl).length?"المحاور: "+planAxes(pl).join("، "):"",location.origin].filter(Boolean).join("\n");
   const e=t=>t.replace(/[\\;,]/g,x=>"\\"+x).replace(/\n/g,"\\n");
-  return {google:"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:title,dates:z(a)+"/"+z(b),ctz:"Asia/Amman",details:desc}),
-    ics:["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//nizam-alashira//AR","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",`UID:${mt.id}@nizam-alashira`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(a)}`,`DTEND:${z(b)}`,`SUMMARY:${e(title)}`,`DESCRIPTION:${e(desc)}`,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+e(title),"TRIGGER:-P1D","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")}; }
+  return {google:"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:title,dates:z(a)+"/"+z(b),ctz:"Asia/Amman",details:desc,...(mt.place?{location:mt.place}:{})}),
+    ics:["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//nizam-alashira//AR","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",`UID:${mt.id}@nizam-alashira`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(a)}`,`DTEND:${z(b)}`,`SUMMARY:${e(title)}`,`DESCRIPTION:${e(desc)}`,...(mt.place?[`LOCATION:${e(mt.place)}`]:[]),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+e(title),"TRIGGER:-P1D","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")}; }
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 // زر واحد حسب الجهاز: الآيفون يفتح تقويمه، والأندرويد يفتح تقويم الهاتف
 function calBtn(mt,pl){ const E=calEvent(mt,pl), ios=isIOS(), t=ios?"أضف إلى تقويم الآيفون":/Android/i.test(navigator.userAgent)?"أضف إلى تقويم الأندرويد":"أضف إلى التقويم";
-  return `<a class="calb" id="mt-cal" ${ios?`href="data:text/calendar;charset=utf-8,${encodeURIComponent(E.ics).replace(/'/g,"%27")}" download="meeting.ics"`:`href="${esc(E.google)}" target="_blank" rel="noopener"`}>${ICONS.cal}<span>${t}</span></a>`; }
+  return `<a class="calb" ${ios?`href="data:text/calendar;charset=utf-8,${encodeURIComponent(E.ics).replace(/'/g,"%27")}" download="meeting.ics"`:`href="${esc(E.google)}" target="_blank" rel="noopener"`}>${ICONS.cal}<span>${t}</span></a>`; }
+// المواعيد القادمة كلها عند العضو، الأقرب أولاً، ولكل موعد رده أو تسجيله وزر تقويمه
+async function eventsUp(){ const s=await getDocs(query(collection(db,"attendance"),where("date",">=",today()),orderBy("date"),limit(15)));
+  return s.docs.map(x=>({...x.data(),id:x.id})).filter(x=>!mtOver(x)).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||"")); }
+const calKey=()=>"nz_cal_"+(S.profile?.memberNumber||"");
+const calSaved=()=>{ try{ return JSON.parse(localStorage.getItem(calKey())||"{}"); }catch(e){ return {}; } };
+const calStamp=mt=>`${mt.date} ${mt.start||""}`;
 async function renderMeetingCard(plan,D){
-  const box=$("#mt-card"); if(!box) return; const num=S.profile.memberNumber;
-  let mt=null; try{ mt=await meetingNext(); }catch(e){}
-  if(D&&!D.over&&D.k==="in") return;   // سُجّل حضوره واللقاء ما زال جارياً
-  if(!mt){
-    if(plan) box.innerHTML=`<div class="card"><div class="mt">${dayTile(plan.date)}<div class="grow"><span class="muted">اللقاء القادم</span><h3 data-notr>${esc(plan.title)}</h3><span class="muted">${esc(plan.type||"")}</span></div></div>${axesHTML(plan)}<p class="muted" style="margin:10px 0 0">لم يُحدَّد موعد اللقاء بعد.</p></div>`;
-    return;
-  }
-  const pl = !mt.extra && plan && plan.date===mt.date ? plan : mt.extra ? {title:mt.title,axes:[]} : null;
-  let mine=null; try{ const r=await getDoc(doc(db,"attendance",mt.id,"rsvp",num)); if(r.exists()) mine=r.data(); }catch(e){}
-  const started = mt.date===today() && mt.start && nowHM()>=mt.start, day=D&&D.mt.id===mt.id; if(day&&started) return;
-  const draw=(editing)=>{
-    const st=mine?.status;
-    box.innerHTML=`<div class="card ${day?"dayc":""}">${day&&st&&!editing?'<h3 style="margin:0 0 8px">حضورك اليوم</h3>':""}<div class="mt">${dayTile(mt.date)}<div class="grow"><div class="muted"><span>اللقاء القادم</span> · <span>${daysTo(mt.date)}</span></div>
-      <h3>${esc(dayName(mt.date))}</h3>${mt.start?`<span class="muted" dir="ltr">${esc(mt.start)}${mt.end?" – "+esc(mt.end):""}</span>`:""}</div></div>
-      ${pl?`<p style="margin:6px 0 0;font-weight:600" data-notr>${esc(pl.title)}</p>${axesHTML(pl)}`:`<p class="muted" style="margin:4px 0 0">${esc(mt.type||"لقاء")}</p>`}
-      ${started? (st?`<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>`:"") + '<p class="muted" style="margin:8px 0 0">بدأ اللقاء، والتأكيد الآن عند قائد الحضور.</p>'
-      : st && !editing ? `<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>${mine.note?`<p class="rvn" style="margin-top:6px" data-notr>${esc(mine.note)}</p>`:""}<div><button class="lnk" id="rv-edit" style="margin-top:8px">تغيير</button></div>`
-      : `<p class="rvq">هل ستحضر؟</p><div class="seg rv" id="rv">${Object.entries(RSVP).map(([k,l])=>`<button data-v="${k}" class="${st===k?"on":""}">${l}</button>`).join("")}</div>
-        <div id="rv-more" class="${st&&st!=="حاضر"?"":"hidden"}"><label for="rv-note">السبب <span class="req">*</span></label><input id="rv-note" maxlength="150" placeholder="مثال: لديّ امتحان حتى الساعة 5" value="${esc(mine?.note||"")}"><button class="btn block" id="rv-send">إرسال</button></div>`}
-      ${!started?calBtn(mt,pl):""}
-    </div>`;
-    $("#mt-cal")&&$("#mt-cal").addEventListener("click",()=>toast("إن تغيّر موعد اللقاء فأضفه من جديد"));
-    $("#rv-edit")&&($("#rv-edit").onclick=()=>draw(true));
-    let pick=st;
-    box.querySelectorAll("#rv [data-v]").forEach(b=>b.onclick=async()=>{ pick=b.dataset.v;
-      box.querySelectorAll("#rv [data-v]").forEach(x=>x.classList.toggle("on",x===b));
-      if(pick==="حاضر") return save(""); $("#rv-more").classList.remove("hidden"); $("#rv-note").focus(); });
-    $("#rv-send")&&($("#rv-send").onclick=()=>{ const n=$("#rv-note").value.trim(); if(!n) return toast("اكتب السبب ليعرفه قائد الحضور"); save(n); });
-    const save=async note=>{ try{ const d={status:pick,note,at:serverTimestamp()}; await setDoc(doc(db,"attendance",mt.id,"rsvp",num),d); mine=d; toast("وصل ردّك لقائد الحضور"); draw(false); }catch(e){ toast("تعذّر الإرسال: "+e.message); } };
+  const box=$("#mt-card"); if(!box) return;
+  let l=[]; try{ l=await eventsUp(); }catch(e){} if(!box.isConnected) return;
+  // موعد اليوم الجاري معروض أعلى الصفحة
+  if(D&&!(D.k==="in"&&D.over)) l=l.filter(m=>m.id!==D.mt.id||(D.k!=="in"&&!evStarted(m)));
+  if(!l.length){
+    if(plan&&!D) box.innerHTML=`<div class="card"><div class="mt">${dayTile(plan.date)}<div class="grow"><span class="muted">اللقاء القادم</span><h3 data-notr>${esc(plan.title)}</h3><span class="muted">${esc(plan.type||"")}</span></div></div>${axesHTML(plan)}<p class="muted" style="margin:10px 0 0">لم يُحدَّد موعد اللقاء بعد.</p></div>`;
+    return; }
+  const more=l.filter(m=>m.id!==D?.mt.id).length>1||D&&l.some(m=>m.id!==D.mt.id);
+  box.innerHTML=l.map((m,i)=>`${more&&(D?l[0].id===D.mt.id?i===1:i===0:i===1)?`<p class="grp">${D?"المواعيد القادمة":"مواعيد قادمة أخرى"}</p>`:""}<div data-ev="${esc(m.id)}"></div>`).join("");
+  await Promise.all(l.map((m,i)=>eventCard(box.querySelector(`[data-ev="${CSS.escape(m.id)}"]`),m,{first:!i&&!D,day:D?.mt.id===m.id,plan})));
+}
+async function eventCard(el, mt, {first,day,plan}){
+  const num=S.profile.memberNumber, get=async(...p)=>{ try{ const r=await getDoc(doc(db,"attendance",mt.id,...p)); return r.exists()?r.data():null; }catch(e){ return null; } };
+  let [mine,paid]=await Promise.all([get("rsvp",num),mt.reg&&+mt.fee?get("fees",num):null]); if(!el?.isConnected) return;
+  const pl=!mt.title&&!mt.extra&&plan&&plan.date===mt.date?plan:null, name=mt.title||pl?.title||"", $q=q=>el.querySelector(q);
+  const draw=(edit)=>{
+    const started=evStarted(mt), st=mine?.status, moved=calSaved()[mt.id]&&calSaved()[mt.id]!==calStamp(mt), P=mt.reg?evPos(mt,mine):null, left=evLeft(mt);
+    const head=first||day?`<div class="mt">${dayTile(mt.date)}<div class="grow"><div class="muted"><span>${evKind(mt)==="نشاط"?"النشاط القادم":evKind(mt)==="مؤتمر"?"المؤتمر القادم":"اللقاء القادم"}</span> · <span>${daysTo(mt.date)}</span></div><h3>${esc(dayName(mt.date))}</h3>${mt.start?`<span class="muted" dir="ltr">${esc(mt.start)}${mt.end?" – "+esc(mt.end):""}</span>`:""}</div></div>${name?`<p style="margin:6px 0 0;font-weight:600" data-notr>${esc(name)}</p>${pl?axesHTML(pl):""}`:`<p class="muted" style="margin:4px 0 0">${esc(evKind(mt))}</p>`}`
+      :`<div class="mtr">${dayTile(mt.date)}<div class="grow"><b ${name?"data-notr":""}>${esc(name||mtName(mt))}</b><small class="muted"><span>${esc(evKind(mt))}</span> · <span>${esc(dayName(mt.date))}</span>${mt.start?` · <span dir="ltr">${esc(mt.start)}</span>`:""} · <span>${daysTo(mt.date)}</span></small></div></div>`;
+    const info=[mt.place&&`<span class="evi">${ICONS.pin}<span data-notr>${esc(mt.place)}</span></span>`,mt.reg&&`<span class="evi">${ICONS.fees}<span>${+mt.fee?fmtMoney(mt.fee):"مجاني"}</span></span>`,mt.reg&&left!=null&&!started&&`<span class="evi">${ICONS.user}<span>${left?`باقي ${left} من ${+mt.seats} مقعد`:"اكتملت المقاعد"}</span></span>`,mt.reg&&!started&&mt.deadline&&mt.deadline<mt.date&&`<span class="evi">${ICONS.clock}<span>التسجيل حتى ${esc(fmtDay(mt.deadline))}</span></span>`].filter(Boolean).join("");
+    let act="";
+    if(mt.reg){ const open=evRegOpen(mt);
+      if(P.k==="in") act=`<span class="rvs حاضر">أنت مسجّل</span>${mine.w?'<p style="margin:8px 0 0;font-weight:600;color:var(--ok)">صار لك مقعد، وانتقلت من الاحتياط إلى المشاركين.</p>':""}${+mt.fee?`<p style="margin:8px 0 0">${paid?'<span class="badge ok">رسومك مدفوعة</span>':`<span class="badge no">الرسوم ${fmtMoney(mt.fee)} غير مدفوعة</span>`}</p>`:""}`;
+      else if(P.k==="wait") act=`<span class="rvs متأخر">احتياط رقم ${P.n}</span><p class="muted" style="margin:8px 0 0">إذا انسحب مشارك تدخل مكانه حسب دورك.</p>`;
+      else act=`${P.k==="out"?`<span class="rvs معتذر">انسحبت</span>${mine.note?`<p class="rvn" style="margin-top:6px" data-notr>${esc(mine.note)}</p>`:""}`:""}${open?`<button class="btn block" data-a="reg" style="margin-top:12px">${left===0?"سجّل في الاحتياط":P.k==="out"?"سجّل من جديد":"سجّل"}</button>`:`<p class="muted" style="margin:10px 0 0">انتهى التسجيل.</p>`}`;
+      if((P.k==="in"||P.k==="wait")&&!started) act+=paid?'<p class="muted" style="margin:8px 0 0;font-size:13px">للانسحاب بعد الدفع راجع منظّم الموعد.</p>':'<div><button class="lnk" data-a="unreg" style="margin-top:10px">انسحاب</button></div>';
+      if(started&&P.k==="in") act+='<p class="muted" style="margin:8px 0 0">بدأ الموعد، والتأكيد الآن عند قائد الحضور.</p>';
+    } else act=started?(RSVP[st]?`<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>`:"")+'<p class="muted" style="margin:8px 0 0">بدأ اللقاء، والتأكيد الآن عند قائد الحضور.</p>'
+      :RSVP[st]&&!edit?`<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>${mine.note?`<p class="rvn" style="margin-top:6px" data-notr>${esc(mine.note)}</p>`:""}<div><button class="lnk" data-a="edit" style="margin-top:8px">تغيير</button></div>`
+      :`<p class="rvq">هل ستحضر؟</p><div class="seg rv" data-rv>${Object.entries(RSVP).map(([k,t])=>`<button data-v="${k}" class="${st===k?"on":""}">${t}</button>`).join("")}</div>
+        <div data-more class="${RSVP[st]&&st!=="حاضر"?"":"hidden"}"><label>السبب <span class="req">*</span><input data-note maxlength="150" placeholder="مثال: لديّ امتحان حتى الساعة 5" value="${esc(mine?.note||"")}"></label><button class="btn block" data-a="send">إرسال</button></div>`;
+    el.innerHTML=`<div class="card ev ${day?"dayc":""}">${day&&RSVP[st]&&!edit?'<h3 style="margin:0 0 8px">حضورك اليوم</h3>':""}${head}${info?`<div class="evs">${info}</div>`:""}${mt.details?`<p class="evd" data-notr>${esc(mt.details)}</p>`:""}
+      ${moved?`<div class="alert gap" style="margin:12px 0 0"><span class="ii">${ICONS.warn}</span><span>تغيّر الموعد. أضفه من جديد إلى تقويمك.</span></div>`:""}${act}${!started?calBtn(mt,pl):""}</div>`;
   };
-  draw(false);
+  let pick=mine?.status;
+  const redo=async fn=>{ el.querySelectorAll("button").forEach(b=>b.disabled=true); try{ await fn(); }catch(e){ toast("تعذّر الحفظ: "+(e.code==="permission-denied"?"تغيّر الموعد أو انتهى وقته، حدّث الصفحة":e.message)); } try{ mt=await freshEv(mt.id); }catch(e){ return el.remove(); } mine=await get("rsvp",num); if(el.isConnected) draw(); };
+  const save=note=>redo(async()=>{ await sendReply(mt,num,{status:pick,note}); toast("وصل ردّك لقائد الحضور"); });
+  el.onclick=async e=>{ const v=e.target.closest("[data-v]")?.dataset.v, a=e.target.closest("[data-a]")?.dataset.a;
+    if(e.target.closest(".calb")){ try{ localStorage.setItem(calKey(),JSON.stringify({...calSaved(),[mt.id]:calStamp(mt)})); }catch(x){} setTimeout(()=>draw(),400); return; }
+    if(v){ pick=v; el.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===v)); if(v==="حاضر") return save(""); $q("[data-more]").classList.remove("hidden"); $q("[data-note]").focus(); return; }
+    if(a==="edit") return draw(true);
+    if(a==="send"){ const n=$q("[data-note]").value.trim(); if(!n) return toast("اكتب السبب ليعرفه قائد الحضور"); return save(n); }
+    if(a==="reg") return redo(async()=>{ const [,p]=await regMember(mt,num); toast(p.k==="wait"?`أنت في الاحتياط، ودورك ${p.n}`:"تم تسجيلك"); });
+    if(a==="unreg") return editSheet({title:"الانسحاب",okLabel:"تأكيد الانسحاب",note:mt.extra?"يأخذ أول الاحتياط مكانك.":"اكتب السبب ليُسجَّل غيابك بعذر.",fields:[{k:"note",label:"السبب",value:""}],onSave:async f=>{ if(!f.note){ toast("اكتب السبب"); return false; } await redo(async()=>{ await sendReply(mt,num,{status:UNREG,note:f.note.slice(0,150),k:mine.k,w:false}); toast("تم انسحابك"); }); }}); };
+  draw();
 }
 // ---------- تقييم آخر لقاء حضره العضو ----------
 async function renderRateCard(){
@@ -1751,23 +1821,17 @@ async function renderRankings(){
 }
 
 // ================= العشيرة =================
-// تبويب «العشيرة»: الأنشطة والرحلات، ترتيب الرهوط، لوحة الشرف
-const clanSeenKey=()=>"clanSeen:"+(S.profile?.memberNumber||"");
-const getClanSeen=()=>{ try{ return JSON.parse(localStorage.getItem(clanSeenKey())||"[]"); }catch(e){ return []; } };
+// تبويب «العشيرة»: ترتيب الرهوط ولوحة الشرف
 async function viewClan(){
-  $("#main").innerHTML=`<div id="ac-card"></div><div id="rk-card"></div><div class="card honor" id="honor"></div>
-    <p class="empty hidden" id="cl-empty">لا توجد أنشطة ولا ترتيب لهذه السنة بعد.</p>`;
-  await Promise.all([renderMyActivities(),renderRankings(),renderHonor()]);
-  if(!$("#ac-card").innerHTML&&!$("#rk-card").innerHTML&&!$("#honor")) $("#cl-empty").classList.remove("hidden");
-  try{ const q=await getDocs(collection(db,"activities")); localStorage.setItem(clanSeenKey(),JSON.stringify(q.docs.map(d=>d.id).slice(-200))); }catch(e){}
-  setBadge("clan-bdg",0);
+  $("#main").innerHTML=`<div id="rk-card"></div><div class="card honor" id="honor"></div>
+    <p class="empty hidden" id="cl-empty">لا يوجد ترتيب لهذه السنة بعد.</p>`;
+  await Promise.all([renderRankings(),renderHonor()]);
+  if(!$("#rk-card").innerHTML&&!$("#honor")) $("#cl-empty").classList.remove("hidden");
 }
 function setBadge(id,n){ const b=$("#"+id); if(!b) return; b.textContent=n>9?"9+":n; b.classList.toggle("hidden",!n); }
-// الأرقام على التبويبات: «العشيرة» = أنشطة مفتوحة جديدة، «سجلي» = أشياء لازم يتصرّف فيها
+// الأرقام على التبويبات: «سجلي» = أشياء لازم يتصرّف فيها
 async function updateBadges(){
   const num=S.profile?.memberNumber; if(!num) return;
-  try{ const seen=new Set(getClanSeen()); const q=await getDocs(collection(db,"activities"));
-    setBadge("clan-bdg",q.docs.filter(d=>{ const a=d.data(); return a.status!=="closed"&&today()<=(a.deadline||a.date)&&!seen.has(d.id); }).length); }catch(e){}
   try{ let n=0; const m=S.member||{};
     if(feeDue(m)){ const pm=paidMonths(await myPayments(num)); if(lateOf(pm).length||(joinDue(m)&&!pm.join)) n++; }
     const tasks=await tasksOfYear(activeYear()); const st=await Promise.all(tasks.map(t=>getDoc(doc(db,"tasks",t.id,"status",num)).then(d=>d.exists()?d.data().state:null).catch(()=>null)));
@@ -1847,120 +1911,6 @@ async function renderMyCustody(){
   }catch(e){}
 }
 
-// ================= الأنشطة والرحلات =================
-// كل نشاط إله مالية لحاله (رسوم المشتركين + وارد وصادر). عند الإغلاق الفائض بينزل للصندوق أو العجز بينسحب منه
-const canManageAct=()=>has("training"); const canMoneyAct=()=>has("training")||has("finance");
-async function actData(id){
-  const [a,rq,lq]=await Promise.all([getDoc(doc(db,"activities",id)),getDocs(collection(db,"activities",id,"regs")),canMoneyAct()?getDocs(collection(db,"activities",id,"ledger")):Promise.resolve({docs:[]})]);
-  const act={id,ref:a.ref,...a.data()}; const regs=rq.docs.map(d=>({id:d.id,ref:d.ref,...d.data()})).sort((x,y)=>(x.at?.seconds||0)-(y.at?.seconds||0));
-  { const n=regs.filter(r=>!r.waitlist).length; if((+act.count||0)!==n){ try{ await updateDoc(a.ref,{count:n}); act.count=n; }catch(e){} } }
-  const ledger=lq.docs.map(d=>({id:d.id,ref:d.ref,...d.data()})).sort((x,y)=>(x.date||"").localeCompare(y.date||""));
-  const income=regs.filter(r=>r.paid).reduce((s,r)=>s+(+r.amount||+act.fee||0),0)+ledger.filter(l=>l.type==="in").reduce((s,l)=>s+(+l.amount||0),0);
-  const expense=ledger.filter(l=>l.type==="out").reduce((s,l)=>s+(+l.amount||0),0);
-  return {act,regs,ledger,income,expense,bal:income-expense};
-}
-async function activitiesPage(){
-  const q=await getDocs(collection(db,"activities")); const list=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  const openL=list.filter(a=>a.status!=="closed"), closed=list.filter(a=>a.status==="closed");
-  const row=a=>`<button class="it rowbtn" data-ac="${esc(a.id)}"><div class="grow"><b>${esc(a.title)}</b><div class="muted" style="font-size:13px"><span dir="ltr">${esc(a.date)}</span>${a.place?" · "+esc(a.place):""} · ${+a.fee?fmtMoney(a.fee):"مجاني"}${a.status==="closed"?` · ${a.result>0?"فائض "+fmtMoney(a.result):a.result<0?"عجز "+fmtMoney(-a.result):"متوازن"}`:""}</div></div>${ICONS.chev}</button>`;
-  $("#main").innerHTML=`<h2 class="sec">الأنشطة والرحلات</h2>
-  ${canManageAct()?`<div class="card"><h3>نشاط جديد</h3>
-    <label for="ac-t" style="margin-top:0">الاسم</label><input id="ac-t" placeholder="مثلاً: رحلة وادي رم">
-    <div class="row"><div><label for="ac-d">التاريخ</label><input id="ac-d" type="date" value="${today()}"></div><div><label for="ac-p">المكان</label><input id="ac-p"></div></div>
-    <div class="row"><div><label for="ac-f">الرسوم (د.أ)</label><input id="ac-f" type="number" min="0" value="0" inputmode="decimal"></div><div><label for="ac-s">عدد المقاعد</label><input id="ac-s" type="number" min="1" value="30" inputmode="numeric"></div></div>
-    <label for="ac-dl">آخر موعد للتسجيل</label><input id="ac-dl" type="date" value="${today()}">
-    <label for="ac-x">التفاصيل (اختياري)</label><textarea id="ac-x" style="min-height:70px"></textarea>
-    <button class="btn block" id="ac-save" style="margin-top:12px">إضافة النشاط</button></div>`:""}
-  <p class="grp">مفتوحة</p><div class="card list">${openL.length?openL.map(row).join(""):'<p class="empty" style="margin:0">لا توجد أنشطة مفتوحة.</p>'}</div>
-  ${closed.length?`<p class="grp">مغلقة</p><div class="card list">${closed.map(row).join("")}</div>`:""}`;
-  $("#ac-save")&&($("#ac-save").onclick=async()=>{ const t=$("#ac-t").value.trim(), d=$("#ac-d").value; if(!t||!d) return toast("اكتب اسم النشاط وتاريخه");
-    const dl=$("#ac-dl").value||d; if(dl>d) return toast("يجب أن يكون آخر موعد للتسجيل قبل النشاط");
-    $("#ac-save").disabled=true;
-    try{ const r=await addDoc(collection(db,"activities"),{title:t,date:d,place:$("#ac-p").value.trim(),fee:+$("#ac-f").value||0,seats:+$("#ac-s").value||0,deadline:dl,details:$("#ac-x").value.trim(),status:"open",by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
-      toast("تمت إضافة النشاط وسيظهر للأعضاء"); activityPage(r.id); }catch(e){ $("#ac-save").disabled=false; toast("تعذّر الحفظ: "+e.message); } });
-  $("#main").querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>activityPage(b.dataset.ac));
-}
-async function activityPage(id){
-  S.inner=true; window.scrollTo(0,0); $("#main").innerHTML='<div class="sk"><i></i><i class="s"></i><i></i></div>';
-  const {act,regs,ledger,income,expense,bal}=await actData(id); $("#h-title").textContent=act.title;
-  const closed=act.status==="closed", past=act.date<=today();
-  const main=regs.filter(r=>!r.waitlist), wait=regs.filter(r=>r.waitlist);
-  const attended=main.filter(r=>r.attended===true).length;
-  $("#main").innerHTML=`<button class="btn ghost sm" id="av-back" style="margin-bottom:10px">${ICONS.chev} رجوع للأنشطة</button>
-  <div class="card"><div class="between"><h3 style="margin:0">${esc(act.title)}</h3>${closed?'<span class="badge">مغلق</span>':'<span class="badge ok">مفتوح</span>'}</div>
-    <p class="muted" style="margin:6px 0 0"><span dir="ltr">${esc(act.date)}</span>${act.place?" · "+esc(act.place):""} · ${+act.fee?fmtMoney(act.fee):"مجاني"} · ${main.length} من ${+act.seats||"∞"} مقعد · التسجيل حتى <span dir="ltr">${esc(act.deadline||act.date)}</span></p>
-    ${act.details?`<p style="white-space:pre-wrap;margin:8px 0 0">${esc(act.details)}</p>`:""}
-    ${!closed?`<a class="btn block wasend" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(actShareText(act,main.length))}">${ICONS.wa}مشاركة على واتساب</a>`:""}
-    ${canManageAct()&&!closed?'<button class="btn ghost block" id="av-edit" style="margin-top:8px">تعديل النشاط</button>':""}</div>
-  ${canMoneyAct()?`<div class="card"><h3>مالية النشاط</h3><div class="kpis k3"><div class="kpi"><div class="v">${fmtMoney(income)}</div><div class="l">الوارد</div></div><div class="kpi"><div class="v">${fmtMoney(expense)}</div><div class="l">المصاريف</div></div><div class="kpi"><div class="v" style="color:${bal<0?"var(--bad)":"inherit"}">${fmtMoney(bal)}</div><div class="l">${bal<0?"عجز":"الرصيد"}</div></div></div>
-    <p class="muted" style="margin:8px 0 0;font-size:13px">الوارد = رسوم المشتركين الذين دفعوا (${main.filter(r=>r.paid).length}) + أي وارد آخر. لا ينعكس على صندوق العشيرة إلا عند الإغلاق.</p>
-    ${ledger.length?`<div class="list" style="margin-top:8px">${ledger.map(l=>`<button class="it rowbtn" data-lg="${esc(l.id)}"><div class="grow">${esc(l.note||"")}<div class="muted" style="font-size:13px" dir="ltr">${esc(l.date)}</div></div><b style="color:${l.type==="out"?"var(--bad)":"var(--ok)"}">${l.type==="out"?"−":"+"}${fmtMoney(l.amount)}</b></button>`).join("")}</div>`:""}
-    ${!closed?`<div class="row" style="margin-top:10px"><button class="btn soft" data-addl="out">+ مصروف</button><button class="btn soft" data-addl="in">+ وارد ثاني</button></div>`:""}
-    ${!closed&&has("finance")?`<button class="btn block" id="av-close" style="margin-top:10px">إغلاق النشاط و${bal>0?"تحويل الفائض للصندوق":bal<0?"تغطية العجز من الصندوق":"إقفاله"}</button>`:!closed?'<p class="muted" style="margin:10px 0 0;font-size:13px">الإغلاق والتحويل إلى الصندوق من مهام قائد المالية.</p>':`<p class="muted" style="margin:10px 0 0;font-size:13px">أُغلق بتاريخ ${esc(act.closedAt||"")}: ${act.result>0?"أُضيف الفائض إلى الصندوق":act.result<0?"انغطّى العجز من الصندوق":"بدون فرق"}.</p>`}</div>`:""}
-  <p class="grp">المسجّلين (${main.length})${past?` · حضر ${attended}`:""}</p>
-  <div class="card list">${main.length?main.map(r=>regRow(r,act,closed,past)).join(""):'<p class="empty" style="margin:0">لم يسجّل أحد بعد.</p>'}
-    ${canMoneyAct()&&!closed?'<button class="btn block soft" id="av-addreg" style="margin-top:10px">+ تسجيل عضو</button>':""}</div>
-  ${wait.length?`<p class="grp">قائمة الانتظار (${wait.length})</p><div class="card list">${wait.map(r=>regRow(r,act,closed,past)).join("")}</div>`:""}`;
-  $("#av-back").onclick=()=>{ S.inner=false; activitiesPage(); };
-  const reload=()=>activityPage(id);
-  $("#av-edit")&&($("#av-edit").onclick=()=>editSheet({title:"تعديل النشاط",fields:[{k:"title",label:"الاسم",value:act.title},{k:"date",label:"التاريخ",type:"date",value:act.date},{k:"place",label:"المكان",value:act.place||""},{k:"fee",label:"الرسوم",type:"number",value:act.fee||0},{k:"seats",label:"عدد المقاعد",type:"number",value:act.seats||0},{k:"deadline",label:"آخر موعد للتسجيل",type:"date",value:act.deadline||act.date},{k:"details",label:"التفاصيل",type:"textarea",value:act.details||""}],
-    onSave:async v=>{ if(!v.title||!v.date){ toast("اكتب الاسم والتاريخ"); return false; } await updateDoc(act.ref,{...v,fee:+v.fee||0,seats:+v.seats||0}); toast("تم التعديل"); reload(); },
-    onDelete:(income||expense)?null:async()=>{ const b=writeBatch(db); regs.forEach(r=>b.delete(r.ref)); ledger.forEach(l=>b.delete(l.ref)); b.delete(act.ref); await b.commit(); toast("تم حذف النشاط"); S.inner=false; activitiesPage(); },
-    note:(income||expense)?"لا يمكن حذفه لوجود حركات مالية. احذف الحركات أولاً أو أغلقه.":""}));
-  $("#main").querySelectorAll("[data-addl]").forEach(b=>b.onclick=()=>{ const t=b.dataset.addl;
-    editSheet({title:t==="out"?"مصروف على النشاط":"وارد ثاني للنشاط",fields:[{k:"amount",label:"المبلغ",type:"number",value:""},{k:"note",label:"البند",value:"",placeholder:t==="out"?"مثلاً: مواصلات":"مثلاً: تبرع"},{k:"date",label:"التاريخ",type:"date",value:today()}],
-      onSave:async v=>{ if(!(+v.amount>0)||!v.note){ toast("أدخل المبلغ والبند"); return false; } await addDoc(collection(db,"activities",id,"ledger"),{type:t,amount:+v.amount,note:v.note,date:v.date||today(),by:S.user.uid,byName:S.profile.name||""}); toast("تمت الإضافة"); reload(); }}); });
-  $("#main").querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{ const l=ledger.find(x=>x.id===b.dataset.lg); if(closed) return;
-    editSheet({title:"تعديل حركة",fields:[{k:"amount",label:"المبلغ",type:"number",value:l.amount},{k:"note",label:"البند",value:l.note||""},{k:"date",label:"التاريخ",type:"date",value:l.date}],
-      onSave:async v=>{ if(!(+v.amount>0)||!v.note){ toast("أدخل المبلغ والبند"); return false; } await updateDoc(l.ref,{...v,amount:+v.amount}); toast("تم التعديل"); reload(); },
-      onDelete:async()=>{ await deleteDoc(l.ref); toast("تم الحذف"); reload(); }}); });
-  $("#main").querySelectorAll("[data-rp]").forEach(c=>c.onchange=async()=>{ const r=regs.find(x=>x.id===c.dataset.rp);
-    try{ await updateDoc(r.ref,c.checked?{paid:true,amount:+act.fee||0,paidAt:today(),paidBy:S.profile.name||""}:{paid:false,amount:0}); reload(); }catch(e){ c.checked=!c.checked; toast("تعذّر الحفظ: "+e.message); } });
-  $("#main").querySelectorAll("[data-ra]").forEach(sel=>sel.onchange=async()=>{ const r=regs.find(x=>x.id===sel.dataset.ra);
-    try{ await updateDoc(r.ref,{attended:sel.value===""?null:sel.value==="1"}); }catch(e){ toast("تعذّر الحفظ: "+e.message); } });
-  $("#main").querySelectorAll("[data-rx]").forEach(b=>b.onclick=async()=>{ const r=regs.find(x=>x.id===b.dataset.rx);
-    if(r.waitlist){ await updateDoc(r.ref,{waitlist:false}); toast("نُقل إلى المسجّلين"); return reload(); }
-    if(!await ask(`إلغاء تسجيل ${r.name}؟${r.paid?" (دفع: أعِد له المبلغ)":""}`,"إلغاء التسجيل")) return; await deleteDoc(r.ref); toast("أُلغي التسجيل"); reload(); });
-  $("#av-addreg")&&($("#av-addreg").onclick=async()=>{ const ms=(await allMembers()).filter(m=>!INACTIVE.has(m.status)&&!regs.some(r=>r.id===m.num));
-    editSheet({title:"تسجيل عضو في النشاط",fields:[{k:"num",label:"العضو",type:"select",value:"",options:ms.map(m=>[m.num,`${m.name} #${m.num}`])}],
-      onSave:async v=>{ const m=ms.find(x=>x.num===v.num); if(!m){ toast("اختر عضو"); return false; } await _setDoc(doc(db,"activities",id,"regs",m.num),{num:m.num,name:m.name,at:serverTimestamp(),waitlist:(+act.seats||0)>0&&main.length>=+act.seats}); dirty(); toast("تم التسجيل"); reload(); }}); });
-  $("#av-close")&&($("#av-close").onclick=async()=>{
-    if(!await ask(`إغلاق «${act.title}»؟ ${bal>0?`الفائض ${fmtMoney(bal)} سيُضاف إلى صندوق العشيرة كوارد.`:bal<0?`العجز ${fmtMoney(-bal)} سيُخصم من صندوق العشيرة كمصروف.`:"لا يوجد فرق مالي."} وبعدها لا يمكن تعديل ماليته.`,"إغلاق")) return;
-    try{ if(bal) await addDoc(collection(db,"fund"),{type:bal>0?"in":"out",amount:Math.abs(bal),item:bal>0?`فائض نشاط: ${act.title}`:`تغطية عجز نشاط: ${act.title}`,date:today(),ref:"",source:"activity",activityId:id,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
-      await updateDoc(act.ref,{status:"closed",closedAt:today(),result:bal}); toast("أُغلق النشاط"); reload(); }catch(e){ toast("تعذّر الإغلاق: "+e.message); } });
-}
-const actShareText=(a,n)=>`*${a.title}*\nالتاريخ: ${a.date}${a.place?"\nالمكان: "+a.place:""}\nالرسوم: ${+a.fee?fmtMoney(a.fee):"مجاني"}${+a.seats?`\nالمقاعد: ${a.seats} (باقي ${Math.max(0,a.seats-n)})`:""}\nآخر موعد للتسجيل: ${a.deadline||a.date}${a.details?"\n\n"+a.details:""}\n\nسجّل من تطبيق العشيرة ← تبويب «العشيرة»:\n${location.origin}`;
-function regRow(r,act,closed,past){
-  const money=canMoneyAct()&&!closed&&+act.fee>0&&!r.waitlist;
-  return `<div class="arow"><div class="grow" style="min-width:0"><b>${esc(r.name)}</b> <span class="muted" dir="ltr">#${esc(r.num)}</span>
-    <div class="muted" style="font-size:13px">${+act.fee?(r.paid?`دفع ${fmtMoney(r.amount||act.fee)}`:"لم يدفع"):"مجاني"}${r.waitlist?" · انتظار":""}</div></div>
-    ${money?`<label class="chk" style="margin:0"><input type="checkbox" data-rp="${esc(r.id)}" ${r.paid?"checked":""}> دفع</label>`:""}
-    ${canMoneyAct()&&past&&!r.waitlist?`<select class="ast" data-ra="${esc(r.id)}" aria-label="حضور ${esc(r.name)}" style="max-width:110px"><option value="">—</option><option value="1" ${r.attended===true?"selected":""}>حضر</option><option value="0" ${r.attended===false?"selected":""}>لم يحضر</option></select>`:""}
-    ${canMoneyAct()&&!closed?`<button class="btn sm ${r.waitlist?"soft":"ghost"}" data-rx="${esc(r.id)}">${r.waitlist?"تثبيت":"إلغاء"}</button>`:""}</div>`;
-}
-async function renderMyActivities(){
-  const box=$("#ac-card"); if(!box) return; const num=S.profile.memberNumber;
-  try{ const q=await getDocs(collection(db,"activities")); const all=q.docs.map(d=>({id:d.id,...d.data()})); if(!all.length) return;
-    const y=String(activeYear()); const mine=await Promise.all(all.map(a=>getDoc(doc(db,"activities",a.id,"regs",num)).then(d=>d.exists()?d.data():null).catch(()=>null)));
-    const up=all.map((a,i)=>[a,mine[i]]).filter(([a])=>a.status!=="closed"&&a.date>=today()).sort((x,z)=>x[0].date.localeCompare(z[0].date));
-    const yr=all.map((a,i)=>[a,mine[i]]).filter(([a,r])=>a.status==="closed"&&(a.date||"").startsWith(y)&&r&&!r.waitlist);
-    const att=yr.filter(([,r])=>r.attended===true).length;
-    if(!up.length&&!yr.length) return;
-    const cnt=up.map(([a])=>+a.count||0); // العدد محفوظ على النشاط؛ قائمة المسجّلين للمنظّمين فقط
-    box.innerHTML=`<div class="card"><h3><span class="ii">${ICONS.activities}</span>الأنشطة والرحلات</h3>
-      ${up.map(([a,r],i)=>{ const left=(+a.seats||0)?Math.max(0,a.seats-cnt[i]):null, can=today()<=(a.deadline||a.date);
-        return `<div class="it" style="align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0"><div class="grow"><b>${esc(a.title)}</b><div class="muted" style="font-size:13px"><span dir="ltr">${esc(a.date)}</span>${a.place?" · "+esc(a.place):""} · ${+a.fee?fmtMoney(a.fee):"مجاني"}${left!=null?` · ${left?`باقي ${left} مقعد`:"اكتملت المقاعد"}`:""}</div>
-          ${a.details?`<p style="margin:4px 0 0;font-size:14px;white-space:pre-wrap">${esc(a.details)}</p>`:""}
-          ${r?`<p style="margin:6px 0 0;font-size:13px">${r.waitlist?'<span class="badge wait">قائمة الانتظار</span>':'<span class="badge ok">مسجّل</span>'} ${+a.fee&&!r.waitlist?(r.paid?'<span class="badge ok">مدفوع</span>':`<span class="badge no">سلّم ${fmtMoney(a.fee)} لمنظّم النشاط</span>`):""}</p>`:""}</div>
-          ${can?(r?(!r.paid?`<button class="btn sm ghost" data-unreg="${esc(a.id)}">إلغاء</button>`:""):`<button class="btn sm" data-reg="${esc(a.id)}" data-full="${left===0?1:0}">${left===0?"انتظار":"سجّلني"}</button>`):'<span class="muted" style="font-size:12px">انتهى التسجيل</span>'}</div>`; }).join("")}
-      ${yr.length?`<p class="muted" style="margin:10px 0 0">مشاركتك في الأنشطة هذه السنة: حضرت <b>${att}</b> من أصل <b>${yr.length}</b> سجّلت فيها.</p>`:""}</div>`;
-    box.querySelectorAll("[data-reg]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
-      try{ const wl=b.dataset.full==="1", bt=writeBatch(db); bt.set(doc(db,"activities",b.dataset.reg,"regs",num),{num,name:myName(),at:serverTimestamp(),waitlist:wl}); if(!wl) bt.update(doc(db,"activities",b.dataset.reg),{count:increment(1)}); await bt.commit(); dirty(); toast(b.dataset.full==="1"?"أُضفت إلى قائمة الانتظار":"تم تسجيلك في النشاط"); renderMyActivities(); }catch(e){ b.disabled=false; toast("تعذّر التسجيل: "+e.message); } });
-    box.querySelectorAll("[data-unreg]").forEach(b=>b.onclick=async()=>{ if(!await ask("إلغاء تسجيلك في النشاط؟","إلغاء التسجيل")) return;
-      try{ const r0=mine[all.findIndex(a=>a.id===b.dataset.unreg)], bt=writeBatch(db); bt.delete(doc(db,"activities",b.dataset.unreg,"regs",num)); if(r0&&!r0.waitlist) bt.update(doc(db,"activities",b.dataset.unreg),{count:increment(-1)}); await bt.commit(); dirty(); toast("أُلغي تسجيلك"); renderMyActivities(); }catch(e){ toast("تعذّر: "+e.message); } });
-  }catch(e){}
-}
-
 // ================= سجلي =================
 async function viewRecord(){
   const num=S.profile.memberNumber;
@@ -1986,6 +1936,7 @@ async function viewRecord(){
     </div><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
   ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(OFF(types[i])?types[i]:"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${esc(s.split(" ")[0])}">${esc(s)}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${esc(tm.time||"")}${tm.leave?" → "+esc(tm.leave):""}</td></tr>`}).join("")}
   </table></div></details></div>
+  ${extraHTML(await extraStats(num),"حضرت")}
   <div class="card"><h3>نواقصي</h3>
     ${st.alerts.length? st.alerts.map(a=>alertHTML(a.k==="cut"?{k:a.k,t:st.last?`اشتقنا إليك. آخر حضور لك كان في شهر ${st.last.m}${st.last.y!==activeYear()?" سنة "+st.last.y:""}`:"اشتقنا إليك. ننتظرك في اللقاء القادم"}:a.k==="gap"?{k:a.k,t:`غبت ${onceN(st.c["غائب"])} هذه السنة`}:a.k==="exc"?{k:a.k,t:`اعتذرت ${timesRow(st.exc)}`}:a)).join("") : '<p class="muted">لا تنبيهات عليك. استمر</p>'}
     ${due?`<div class="kpis" style="margin-top:8px">
@@ -2028,7 +1979,7 @@ const TOUR=()=>[
   [null,"أهلاً بك في نظام العشيرة","جولة سريعة تعرّفك على أهم الأماكن."],
   ["#qr-b","رمز حضورك","اعرضه على قائد الحضور يوم اللقاء. اضغط عليه ليكبر."],
   ['[data-tab="rec"]',"سجلي","حضورك ورسومك وتكاليفك، شهراً بشهر."],
-  ['[data-tab="clan"]',"العشيرة","الأنشطة والرحلات والتسجيل فيها، وترتيب الرهوط."],
+  ['[data-tab="clan"]',"العشيرة","ترتيب الرهوط ولوحة الشرف."],
   ['[data-tab="ann"]',"الإعلانات","كل جديد هنا، والرقم الأحمر يعني إعلاناً لم تقرأه."],
   ...(anyRole()?[['[data-tab="lead"]',"القيادة","صفحات دورك وصلاحياتك."]]:[]),
   ["#b-av","حسابك","اللغة والوضع الداكن وتغيير كلمة السر، وإعادة هذه الجولة."]];
@@ -2096,8 +2047,8 @@ async function viewLead(sub){
   if(sub) return LEAD[sub]();
   const groups=[
     ["المتابعة",[
-      has("attendance")&&["attendance","الحضور والغياب","الإحصاء المسبق والمسح والتأكيد"],
-      has("attendance")&&["meetings","اللقاءات","المواعيد والإحصاء والتقييمات"],
+      has("attendance")&&["attendance","الحضور والغياب","المسح والتسجيل والتأكيد"],
+      (has("attendance")||has("training")||has("finance"))&&["meetings","اللقاءات والأنشطة","المواعيد والتسجيل والردود"],
       anyRole()&&["overview","المتابعة",!isStaff()&&S.profile.followRaht?"التزام رهطك والتنبيهات":"التزام الأعضاء والتنبيهات"],
       isStaff()&&["report","التقرير الشهري","ملخّص الشهر بصورة جاهزة للمشاركة"],
       anyRole()&&["notes","الملاحظات","ملاحظة على عضو"],
@@ -2108,7 +2059,6 @@ async function viewLead(sub){
     ["المالية",[
       (has("finance")||has("senior")||!!S.profile.followRaht&&(S.profile.roles||[]).includes("follower"))&&["fees","رسوم الأعضاء",has("finance")?"الدفعات والمتبقي ومطالبة الأعضاء":"المتبقي ومطالبة الأعضاء"],
       has("finance")&&["fund","صندوق العشيرة","الوارد والصادر والرصيد"],
-      (has("training")||has("finance"))&&["activities","الأنشطة والرحلات","التسجيل ومالية كل نشاط على حدة"],
       has("custody")&&["custody","العهدة","أدوات العشيرة ومن استلمها"]]],
     ["المحتوى",[
       has("media")&&["announce","الإعلانات","نشر إعلان جديد"],
@@ -2138,6 +2088,7 @@ async function viewLead(sub){
     const md=meet?.exists?.()?meet.data():null;
     q.push([md?.date?`<span dir="ltr">${md.date.slice(5).split("-").reverse().join("/")}</span>`:"—",`لقاء ${MONTHS[mm-1]}`]);
   }catch(e){}
+  if(has("attendance")) pendingList().then(l=>{ const b=$('[data-bdg="attendance"]'); if(b&&l.length){ b.textContent=l.length; b.classList.remove("hidden"); } }).catch(()=>{});
   if($("#lq")) $("#lq").innerHTML=q.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
 }
 const backBtn = () => "";
@@ -2162,7 +2113,9 @@ async function monthRecords(m, y){
 async function recordsOf(id){ const s=await getDocs(collection(db,"attendance",id,"records")), r={}; s.docs.forEach(d=>r[d.id]=normRec(d.data())); return r; }
 // لقاءات السنة التي لها موعد: الأساسي معرّفه «السنة-الشهر»، والإضافي له لاحقة ولا يدخل في أي نسبة
 async function meetingsOf(y){ const s=await getDocs(collection(db,"attendance")); return s.docs.map(d=>({...d.data(),id:d.id})).filter(m=>m.id.startsWith(y+"-")&&/^\d{4}-\d\d-\d\d$/.test(m.date||"")).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||"")); }
-const mtName=m=>m.extra?m.title||"لقاء إضافي":`${m.type||"لقاء"} ${MONTHS[+m.id.slice(5,7)-1]}`;
+async function pendingList(){ const y=activeYear(), l=(await meetingsOf(y)).filter(m=>evOver(m)&&!m.closed); if(!l.length) return l; const act=(await allMembers()).filter(x=>!INACTIVE.has(x.status));
+  const ok=await Promise.all(l.map(async m=>{ const r=await recordsOf(m.id).catch(()=>({})); return act.filter(x=>r[x.num]).length<act.length-evWait(m); })); return l.filter((_,i)=>ok[i]); }
+const mtName=m=>m.title?m.title:m.extra?"لقاء إضافي":`${m.type||"لقاء"} ${MONTHS[+m.id.slice(5,7)-1]}`;
 // ================= الفولار =================
 // أحمر للعشيرة، والخط بلون الرهط. حلقة العضو بلون رهطه، وحلقة الرائد فضية. القيادة: فولار أسود
 const FL_FAM=[["أزرق غامق",[["كحلي","#1B2D5B"],["نيلي","#3F3D94"],["أزرق ملكي","#1F57B8"],["أزرق جينز","#4A74A6"],["أزرق كهربائي","#0A6CFF"]]],
@@ -2239,7 +2192,7 @@ async function reportData(ym){
   try{ const d=await getDoc(doc(db,"attendance",ym)); if(d.exists()) R.date=d.data().date||""; }catch(e){}
   try{ const q=await getDocs(collection(db,"attendance",ym,"ratings")), st=q.docs.map(d=>+d.data().stars).filter(Boolean); if(st.length) R.stars={v:st.reduce((a,b)=>a+b,0)/st.length,n:st.length}; }catch(e){}
   try{ const tk=(await tasksOfYear(y)).filter(t=>t.ym===ym); if(tk.length){ const mk=await Promise.all(tk.map(t=>getDocs(collection(db,"tasks",t.id,"status")).then(q=>q.docs.filter(d=>nums.has(d.id)&&d.data().state===TK_DONE).length))); R.tasks={n:tk.length,v:act.length?mk.reduce((a,b)=>a+b,0)/(tk.length*act.length):0}; } }catch(e){}
-  try{ R.acts=(await getDocs(collection(db,"activities"))).docs.map(d=>d.data()).filter(a=>(a.date||"").startsWith(ym)).map(a=>({t:a.title,n:+a.count||0})); }catch(e){ R.acts=[]; }
+  try{ const l=(await meetingsOf(y)).filter(m=>m.extra&&m.id.startsWith(ym)); R.ex=(await Promise.all(l.map(async m=>({t:mtName(m),...sum(await recordsOf(m.id))})))).filter(x=>x.n); }catch(e){ R.ex=[]; }
   if(has("finance")||has("senior")) try{ const by={}; let got=0; (await getDocs(collection(db,"payments"))).docs.forEach(d=>{ const p=d.data(); if((p.date||"").startsWith(ym)) got+=+p.amount||0; if((p.date||"").slice(0,7)<=ym) (by[p.num]||(by[p.num]=[])).push(p); });
     const due=act.filter(m=>feeDue(m)), fee=+S.settings.monthlyFee||0, fm=feeMonthsAll().filter(x=>x<=ym); let paid=0,late=0,lateN=0;
     due.forEach(m=>{ const pm=paidMonths(by[m.num]), l=fm.filter(x=>!pm.has(x)).length; if(pm.has(ym)) paid++; if(l){ late+=l*fee; lateN++; } });
@@ -2254,7 +2207,8 @@ function reportRows(R){ const o=[];
   if(R.fund) o.push(["الصندوق",[["رصيد أول الشهر",fmtMoney(R.fund.open)],["الوارد",fmtMoney(R.fund.tin)],["الصادر",fmtMoney(R.fund.tout)],["رصيد آخر الشهر",fmtMoney(R.fund.end),1]]]);
   const g=[["الأعضاء المستمرون",String(R.members)],["انضموا هذا الشهر",String(R.fresh)]];
   if(R.stars) g.push(["تقييم اللقاء",`${repN(R.stars.v.toFixed(1))} من 5`]); if(R.tasks) g.push(["إتمام التكاليف",pct(R.tasks.v)]);
-  (R.acts||[]).forEach(a=>g.push([`نشاط: ${a.t}`,`${a.n} مشترك`])); o.push(["العشيرة",g]); return o; }
+  o.push(["العشيرة",g]);
+  if(R.ex?.length){ const n=R.ex.reduce((a,x)=>a+x.n,0), ok=R.ex.reduce((a,x)=>a+x.ok,0); o.push(["المشاركة الإضافية",[...R.ex.map(x=>[x.t,`${x.ok} من ${x.n}`]),["نسبة المشاركة",pct(ok/n),1]]]); } return o; }
 const repTiles=R=>[["حضروا",R.att.c["حاضر"]+R.att.c["مغادرة مبكرة"]],["تأخروا",R.att.c["متأخر"]+(R.att.c[LATE_EARLY]||0)],["بعذر",R.att.c["غائب بعذر"]],["غابوا",R.att.c["غائب"]]];
 const repDelta=R=>R.prev==null||R.att.v==null?"":`الشهر السابق: ${pct(R.prev)}`;
 async function reportImage(R){
@@ -2304,14 +2258,14 @@ async attendance(){
   const y=viewYear(), can=has("attendance");
   $("#main").innerHTML=`${yearPick()}<div id="al"><div class="sk"><i></i><i class="s"></i><i></i></div></div>`;
   const [mts,mem]=await Promise.all([meetingsOf(y),allMembers()]), act=mem.filter(x=>!INACTIVE.has(x.status)), box=$("#al"); if(!box) return;
-  if(!mts.length){ box.innerHTML=`<div class="card" style="text-align:center"><p class="muted" style="margin:4px 0 12px">لا توجد لقاءات مضافة لسنة ${y}.</p><button class="btn block" id="al-add">إضافة لقاء</button></div>`; $("#al-add").onclick=()=>go("lead","meetings"); return; }
-  // عدد المسجّلين لكل لقاء بدأ أو انتهى
+  if(!mts.length){ box.innerHTML=`<div class="card" style="text-align:center"><p class="muted" style="margin:4px 0 12px">لا توجد مواعيد مضافة لسنة ${y}.</p><button class="btn block" id="al-add">إضافة موعد</button></div>`; $("#al-add").onclick=()=>go("lead","meetings"); return; }
+  // عدد المسجّلين لكل موعد. من بقي في الاحتياط لا يُحسب عليه الموعد
   const cnt={}; await Promise.all(mts.filter(m=>m.date<=today()).map(async m=>{ const r=await recordsOf(m.id).catch(()=>({})); cnt[m.id]=act.filter(x=>r[x.num]).length; }));
   if(!box.isConnected) return;
-  const row=(m,now)=>`<button class="it rowbtn mtr ${now?"now":""}" data-mt="${esc(m.id)}">${dayTile(m.date)}<div class="grow"><b ${m.extra?"data-notr":""}>${esc(mtName(m))}</b><small class="muted">${esc(dayName(m.date))}</small><div class="mtb">${m.date>today()?'<span class="badge">قادم</span>':`<span class="badge ${cnt[m.id]>=act.length?"ok":"wait"}">سُجّل ${cnt[m.id]} من ${act.length}</span>`}${m.extra?'<span class="rk rk-x" style="margin:0">إضافي · لا يُحتسب</span>':""}</div></div>${ICONS.chev}</button>`;
+  const row=(m,now)=>`<button class="it rowbtn mtr ${now?"now":""}" data-mt="${esc(m.id)}">${dayTile(m.date)}<div class="grow"><b ${m.title?"data-notr":""}>${esc(mtName(m))}</b><small class="muted"><span>${esc(evKind(m))}</span> · <span>${esc(dayName(m.date))}</span></small><div class="mtb">${m.date>today()?'<span class="badge">قادم</span>':(tot=>`<span class="badge ${m.closed||cnt[m.id]>=tot?"ok":"wait"}">سُجّل ${cnt[m.id]} من ${tot}</span>${evOver(m)&&!m.closed&&cnt[m.id]<tot?'<span class="badge no">بانتظار التأكيد</span>':""}`)(Math.max(cnt[m.id],act.length-evWait(m)))}${m.extra?'<span class="rk rk-x" style="margin:0">إضافي · لا يُحتسب</span>':""}</div></div>${ICONS.chev}</button>`;
   const now=mts.filter(m=>m.date===today()), rest=mts.filter(m=>m.date!==today());
-  box.innerHTML=`${now.length?`<p class="grp">لقاء اليوم</p><div class="card list">${now.map(m=>row(m,1)).join("")}</div>`:""}${rest.length?`${now.length?'<p class="grp">باقي اللقاءات</p>':""}<div class="card list">${rest.map(m=>row(m)).join("")}</div>`:""}
-    <p class="muted" style="text-align:center;font-size:13px;margin:4px 0 0">تُضاف اللقاءات وتُعدَّل مواعيدها من صفحة <button class="lnk" id="al-go" style="display:inline;min-height:0">اللقاءات</button>.</p>`;
+  box.innerHTML=`${now.length?`<p class="grp">موعد اليوم</p><div class="card list">${now.map(m=>row(m,1)).join("")}</div>`:""}${rest.length?`${now.length?'<p class="grp">باقي المواعيد</p>':""}<div class="card list">${rest.map(m=>row(m)).join("")}</div>`:""}
+    <p class="muted" style="text-align:center;font-size:13px;margin:4px 0 0">تُضاف المواعيد وتُعدَّل من صفحة <button class="lnk" id="al-go" style="display:inline;min-height:0">اللقاءات والأنشطة</button></p>`;
   $("#al-go").onclick=()=>go("lead","meetings");
   box.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>LEAD.attOpen(mts.find(m=>m.id===b.dataset.mt),act));
 },
@@ -2320,32 +2274,34 @@ async attOpen(mt,members){
   S.inner=true; $("#h-title").textContent=mtName(mt); window.scrollTo(0,0); $("#main").innerHTML='<div class="sk"><i></i><i class="s"></i><i></i></div>';
   const [r1,r2]=await Promise.all([recordsOf(mt.id),getDocs(collection(db,"attendance",mt.id,"rsvp")).catch(()=>null)]), recs=r1, rsvp={}; r2?.docs.forEach(d=>rsvp[d.id]=d.data());
   const mins=t=>{ const [h,m]=String(t).split(":").map(Number); return h*60+m; }, hm=n=>`${String(Math.floor(n/60)%24).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`, start=mt.start||S.settings.defaultStart, end=mt.end||"", cut=hm(mins(start)+Math.max(0,+(mt.grace??S.settings.grace??10))), live=mt.date===today(), future=mt.date>today(), has=!mt.noRsvp;
-  $("#main").innerHTML=`<div class="card ath"><div class="mt">${dayTile(mt.date)}<div class="grow"><h3 ${mt.extra?"data-notr":""}>${esc(mtName(mt))}</h3><span class="muted">${esc(fmtDay(mt.date))}</span></div>${mt.extra?'<span class="rk rk-x">لا يُحتسب</span>':""}</div>
+  $("#main").innerHTML=`<div class="card ath"><div class="mt">${dayTile(mt.date)}<div class="grow"><h3 ${mt.title?"data-notr":""}>${esc(mtName(mt))}</h3><span class="muted"><span>${esc(evKind(mt))}</span> · ${esc(fmtDay(mt.date))}</span></div>${mt.extra?'<span class="rk rk-x">لا يُحتسب</span>':""}</div>
       <div class="sess"><div><span class="muted">البداية</span><b dir="ltr">${esc(start)}</b></div><div><span class="muted">متأخر بعد</span><b dir="ltr">${cut}</b></div><div><span class="muted">النهاية</span><b dir="ltr">${esc(end||"—")}</b></div></div>
       ${live?`<div class="seg two" id="at-mode" style="margin-top:14px"><button data-md="in" class="on">الوصول</button><button data-md="out">المغادرة</button></div>
       <button class="btn block" id="at-scan">${ICONS.scan} بدء المسح</button><div id="reader" class="hidden" style="margin-top:12px"></div><div id="at-last"></div>`
-      :`<p class="msg info" style="margin:14px 0 0">${future?"المسح يُفتح يوم اللقاء.":"انتهى يوم اللقاء، والتسجيل يدوي من القائمة."}</p>`}</div>
-    ${has?`<div class="card"><h3>ما أعلنه الأعضاء</h3><div class="tally" id="at-tally"></div></div>`:""}
+      :`<p class="msg info" style="margin:14px 0 0">${future?"المسح يُفتح يوم الموعد.":"انتهى يوم الموعد، والتسجيل يدوي من القائمة."}</p>`}</div>
+    ${has?`<div class="card"><h3>${mt.reg?"التسجيل":"ما أعلنه الأعضاء"}</h3><div class="tally" id="at-tally"></div></div>`:""}
     <div class="card"><div class="between"><h3 style="margin:0">الأعضاء</h3><span class="muted" id="at-count"></span></div>
       <input id="at-q" type="search" placeholder="بحث بالاسم أو رقم العضوية" autocomplete="off" style="margin-top:10px">
       <div class="row" style="margin-top:8px"><select id="at-show" aria-label="عرض"></select><select id="at-raht" aria-label="المجموعة">${groupOpts(members)}</select></div>
       <div id="at-list" style="margin-top:8px"></div>
-      ${future?"":'<button class="btn block ghost" id="at-close">تأكيد اللقاء: تسجيل من لم يحضر</button>'}</div>`;
+      ${future?"":'<button class="btn block ghost" id="at-close">تأكيد الموعد: تسجيل من لم يحضر</button>'}</div>`;
+  const pos=x=>evPos(mt,rsvp[x.num]), RG={in:["مسجّل","حاضر"],wait:["احتياط","متأخر"],out:["انسحب","معتذر"],"":["لم يسجّل",""]};
   const now=()=>new Date().toTimeString().slice(0,5), isIn=x=>COUNTS.has(recs[x.num]?.status), isOut=x=>/^غائب/.test(recs[x.num]?.status||""), isEarly=s=>s==="مغادرة مبكرة"||s===LATE_EARLY, isLate=s=>s==="متأخر"||s===LATE_EARLY;
   const dur=n=>n===1?"دقيقة":n===2?"دقيقتين":n<=10?`${n} دقائق`:n<60?`${n} دقيقة`:`${Math.floor(n/60)}:${String(n%60).padStart(2,"0")} ساعة`;
   $("#at-show").value="all"; let show="all";
   const draw=()=>{
     $("#at-count").textContent=`سُجّل ${members.filter(x=>recs[x.num]).length} من ${members.length}`;
     const c=k=>members.filter(x=>rsvp[x.num]?.status===k).length;
-    if(has) $("#at-tally").innerHTML=`<div class="t-ok"><b>${c("حاضر")}</b><span>سيحضر</span></div><div class="t-wa"><b>${c("متأخر")}</b><span>سيتأخر</span></div><div class="t-no"><b>${c("معتذر")}</b><span>معتذر</span></div><div><b>${members.filter(x=>!rsvp[x.num]).length}</b><span>لم يرد</span></div>`;
+    if(has&&mt.reg){ const k=v=>members.filter(x=>pos(x).k===v).length; $("#at-tally").innerHTML=`<div class="t-ok"><b>${k("in")}</b><span>مسجّل</span></div><div class="t-wa"><b>${k("wait")}</b><span>احتياط</span></div><div class="t-no"><b>${k("out")}</b><span>انسحب</span></div><div><b>${k("")}</b><span>لم يسجّل</span></div>`; }
+    else if(has) $("#at-tally").innerHTML=`<div class="t-ok"><b>${c("حاضر")}</b><span>سيحضر</span></div><div class="t-wa"><b>${c("متأخر")}</b><span>سيتأخر</span></div><div class="t-no"><b>${c("معتذر")}</b><span>معتذر</span></div><div><b>${members.filter(x=>!rsvp[x.num]).length}</b><span>لم يرد</span></div>`;
     const q=toEnDigits($("#at-q").value).trim().toLowerCase(), rf=$("#at-raht").value, G=members.filter(x=>!rf||groupKey(x)===rf);
-    const V=[["all","كل الحالات",()=>true],["todo","لم يُسجَّلوا",x=>!recs[x.num]],["in","حضروا",isIn],["late","تأخروا",x=>isLate(recs[x.num]?.status)],["early","غادروا مبكراً",x=>isEarly(recs[x.num]?.status)],["out","غابوا",isOut],...(has?[["exc","أعلنوا اعتذاراً",x=>rsvp[x.num]?.status==="معتذر"]]:[])];
+    const V=[["all","كل الحالات",()=>true],["todo","لم يُسجَّلوا",x=>!recs[x.num]],["in","حضروا",isIn],["late","تأخروا",x=>isLate(recs[x.num]?.status)],["early","غادروا مبكراً",x=>isEarly(recs[x.num]?.status)],["out","غابوا",isOut],...(mt.reg?[["reg","المسجّلون",x=>pos(x).k==="in"],["wait","الاحتياط",x=>pos(x).k==="wait"]]:has?[["exc","أعلنوا اعتذاراً",x=>rsvp[x.num]?.status==="معتذر"]]:[])];
     $("#at-show").innerHTML=V.map(([k,t,f])=>`<option value="${k}" ${k===show?"selected":""}>${t} (${G.filter(f).length})</option>`).join("");
     const l=G.filter(x=>q?x.name.toLowerCase().includes(q)||x.num.includes(q.replace(/^#/,"")):V.find(v=>v[0]===show)[2](x));
     const row=x=>{ const rc=recs[x.num]||{}, rv=rsvp[x.num], s=rc.status||"", ch=[];
       if(COUNTS.has(s)&&rc.time) ch.push(`<span class="ach ${isLate(s)?"w":"g"}"><span>وصل</span> <b dir="ltr">${esc(rc.time)}</b>${isLate(s)&&mins(rc.time)>mins(start)?` <span>· تأخر ${dur(mins(rc.time)-mins(start))}</span>`:""}</span>`);
       if(rc.leave) ch.push(`<span class="ach ${isEarly(s)?"w":"g"}"><span>غادر</span> <b dir="ltr">${esc(rc.leave)}</b>${isEarly(s)&&end&&mins(rc.leave)<mins(end)?` <span>· قبل النهاية بـ ${dur(mins(end)-mins(rc.leave))}</span>`:""}</span>`);
-      if(!s&&has) ch.push(rv?`<span class="rvt ${rv.status}">أعلن: ${RSVP[rv.status]}</span>`:'<span class="rvt">لم يرد</span>');
+      if(mt.reg){ const [t,c]=RG[pos(x).k]; ch.push(`<span class="rvt ${c}">${t}</span>`); } else if(!s&&has) ch.push(RSVP[rv?.status]?`<span class="rvt ${rv.status}">أعلن: ${RSVP[rv.status]}</span>`:'<span class="rvt">لم يرد</span>');
       const note=rc.excuse||rv?.note||"";
       return `<div class="am"><div class="am1">${fl(x,34)}<div class="grow"><b data-notr>${esc(x.name)}</b><small>${esc(flTitle(x))} · <span dir="ltr">#${esc(x.num)}</span></small></div>
         <button class="amb ${s?"st-"+s.split(" ")[0]:""}" data-ar="${esc(x.num)}" ${future?"disabled":""} aria-label="حالة ${esc(x.name)}">${s?(s===LATE_EARLY?"متأخر + غادر":s):future?"—":"تسجيل"}</button></div>
@@ -2371,12 +2327,14 @@ async attOpen(mt,members){
         if(isEarly(st)&&!v&&!mt.noRsvp) return toast("اكتب وقت المغادرة"); if(t&&v&&v<=t) return toast("وقت المغادرة يجب أن يكون بعد الوصول");
         try{ await save(n,{status:st,time:t,leave:v,excuse:w.querySelector("#e-x").value.trim()}); w.remove(); toast("تم الحفظ"); }catch(err){ toast("تعذّر الحفظ: "+err.message); } } };
     document.body.append(w); ui(); }
+  // من لم يُسجَّل: غائب، ومن اعتذر أو انسحب بسبب: غائب بعذر. الاحتياط ومن انضم بعد الموعد لا يُحسب عليهم
   $("#at-close")&&($("#at-close").onclick=async()=>{
-    const left=members.filter(x=>!recs[x.num]); if(!left.length) return toast("كل الأعضاء مسجّلون");
-    const exc=left.filter(x=>rsvp[x.num]?.status==="معتذر").length;
-    if(!await ask(`تسجيل ${left.length} عضو لم يُسجَّل حضورهم: ${exc} «غائب بعذر» (اعتذروا مسبقاً) و${left.length-exc} «غائب».`,"تأكيد",false)) return;
-    const b=writeBatch(db); left.forEach(x=>{ const st=rsvp[x.num]?.status==="معتذر"?"غائب بعذر":"غائب", r={status:st,by:S.user.uid,at:serverTimestamp()}; if(st==="غائب بعذر"&&rsvp[x.num].note) r.excuse=rsvp[x.num].note; b.set(ref(x.num),r); recs[x.num]={status:st,excuse:r.excuse||""}; });
-    await b.commit(); audit("تأكيد لقاء",`${mt.id}: ${left.length}`); toast("تم تأكيد اللقاء"); draw(); });
+    const un=members.filter(x=>!recs[x.num]), wait=mt.reg?un.filter(x=>pos(x).k==="wait"):[], late=un.filter(x=>(x.joinDate||"")>mt.date&&!wait.includes(x)), left=un.filter(x=>!wait.includes(x)&&!late.includes(x)), isExc=x=>mt.reg?pos(x).k==="out"&&!!rsvp[x.num]?.note:rsvp[x.num]?.status==="معتذر", exc=left.filter(isExc).length;
+    if(!left.length&&mt.closed) return toast("الموعد مؤكّد");
+    const skip=[wait.length&&`${wait.length} في الاحتياط`,late.length&&`${late.length} انضموا بعد الموعد`].filter(Boolean).join("، ");
+    if(!await ask(`${left.length?`تسجيل ${left.length} عضو لم يُسجَّل حضورهم: ${exc} «غائب بعذر» و${left.length-exc} «غائب».`:"كل الأعضاء مسجّلون. تأكيد الموعد؟"}${skip?` لا يُحسب على: ${skip}.`:""}`,"تأكيد",false)) return;
+    const b=writeBatch(db); left.forEach(x=>{ const st=isExc(x)?"غائب بعذر":"غائب", r={status:st,by:S.user.uid,at:serverTimestamp()}; if(st==="غائب بعذر"&&rsvp[x.num].note) r.excuse=rsvp[x.num].note; b.set(ref(x.num),r); recs[x.num]={status:st,excuse:r.excuse||""}; });
+    b.update(doc(db,"attendance",mt.id),{closed:true}); await b.commit(); mt.closed=true; audit("تأكيد لقاء",`${mt.id}: ${left.length}`); toast("تم تأكيد الموعد"); draw(); });
   $("#at-q").addEventListener("input",draw); $("#at-raht").addEventListener("change",draw); $("#at-show").addEventListener("change",e=>{ show=e.target.value; draw(); });
   draw(); if(!live) return;
   // ---------- المسح: مرة واحدة للوصول ومرة واحدة للمغادرة، وما بعدها يدوي فقط ----------
@@ -2384,7 +2342,7 @@ async attOpen(mt,members){
   $("#at-mode").querySelectorAll("button").forEach(b=>b.onclick=()=>{ mode=b.dataset.md; last(""); $("#at-mode").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
   const stop=async()=>{ if(scanner){ await scanner.stop().catch(()=>{}); scanner=null; } const r=$("#reader"); if(r){ r.classList.add("hidden"); $("#at-scan").innerHTML=`${ICONS.scan} بدء المسح`; } };
   $("#at-scan").onclick=async()=>{
-    if(scanner) return stop(); if(mt.date!==today()) return toast("المسح يُفتح يوم اللقاء");
+    if(scanner) return stop(); if(mt.date!==today()) return toast("المسح يُفتح يوم الموعد");
     $("#reader").classList.remove("hidden"); $("#at-scan").innerHTML="إيقاف المسح"; scanner=new Html5Qrcode("reader"); let lc="", la=0, busy=false;
     const big=(x,s,t,w)=>{ last(`<div class="scanok ${w?"late":""}">${fl(x,46,"on")}<b data-notr>${esc(x.name)}</b><span>${s} · <span dir="ltr">${t}</span></span></div>`); if(navigator.vibrate) navigator.vibrate(w?[60,60,60]:80); };
     const done=(x,t)=>last(`<p class="msg info"><b data-notr>${esc(x.name)}</b> · ${t}</p>`);
@@ -2623,63 +2581,119 @@ async fees(){
 
 // ---------- اللقاءات: المواعيد والإحصاء والتقييمات ----------
 async meetings(){
-  const can=has("attendance"), canType=has("admin"), yr=viewYear(), T=MT();
-  const [mem,all]=await Promise.all([allMembers().catch(()=>[]),meetingsOf(yr)]), nameOf=n=>mem.find(x=>x.num===n)?.name||"";
-  const sub=async m=>{ const [rv,rt]=await Promise.all(["rsvp","ratings"].map(c=>getDocs(collection(db,"attendance",m.id,c)).catch(()=>null))); return {...m,rsvp:(rv?.docs||[]).map(d=>d.data()),ratings:(rt?.docs||[]).map(d=>({num:d.id,...d.data()}))}; };
-  const L=await Promise.all(all.map(sub)), allR=L.flatMap(d=>d.ratings), avgAll=allR.length?allR.reduce((a,r)=>a+r.stars,0)/allR.length:null;
-  const stars=v=>`<span class="stars sm">${[1,2,3,4,5].map(i=>`<i class="${i<=Math.round(v)?"on":""}">${ICONS.star}</i>`).join("")}</span>`;
+  const canAtt=has("attendance"), can=canAtt||has("training"), canType=has("admin"), yr=viewYear(), T=MT(), L=await meetingsOf(yr);
   const mainOf=m=>L.find(d=>d.id===monthKey(m,yr)), free=T.map((t,i)=>i+1).filter(m=>!OFF(T[m-1])&&!mainOf(m));
-  const card=d=>{ const c=k=>d.rsvp.filter(r=>r.status===k).length, av=d.ratings.length?d.ratings.reduce((a,r)=>a+r.stars,0)/d.ratings.length:null;
-    return `<div class="it" style="display:block"><div class="mtr">${dayTile(d.date)}<div class="grow"><b ${d.extra?"data-notr":""}>${esc(mtName(d))}</b><small class="muted"><span>${esc(dayName(d.date))}</span>${d.start?` · <span dir="ltr">${esc(d.start)}${d.end?" – "+esc(d.end):""}</span>`:""}</small>${d.extra?'<span class="rk rk-x" style="margin:4px 0 0">إضافي · لا يُحتسب</span>':""}</div>${can?`<button class="edbtn" data-med="${esc(d.id)}" aria-label="تعديل أو حذف الموعد">${ICONS.edit}</button>`:""}</div>
-    ${d.rsvp.length?`<div class="chips" style="margin-top:8px"><span class="rvt حاضر">سيحضر ${c("حاضر")}</span><span class="rvt متأخر">سيتأخر ${c("متأخر")}</span><span class="rvt معتذر">معتذر ${c("معتذر")}</span></div>`:""}
-    ${av!=null?`<button class="rowbtn" data-rt="${esc(d.id)}" style="border:0;padding:8px 0 0;display:flex;align-items:center;gap:8px">${stars(av)}<b style="font-size:14px">${av.toFixed(1)}</b><span class="muted">(${d.ratings.length} تقييم) · عرض التقييمات</span></button><div data-rtd="${esc(d.id)}" class="hidden"></div>`:""}</div>`; };
-  $("#main").innerHTML=`<h2 class="sec">اللقاءات ${yr}</h2>${yearPick()}
-  ${can?`<div class="card"><h3>إضافة لقاء</h3><div class="seg two" id="mt-k"><button data-k="m" class="on">أساسي</button><button data-k="x">إضافي</button></div>
-    <p class="muted" id="mt-h" style="margin:8px 0 0;font-size:13px"></p>
-    <div id="mt-mw"><label for="mt-m">الشهر</label><select id="mt-m">${free.map(m=>`<option value="${m}">${MONTHS[m-1]} – ${T[m-1]}</option>`).join("")}</select></div>
-    <div id="mt-tw" class="hidden"><label for="mt-t">اسم اللقاء <span class="req">*</span></label><input id="mt-t" maxlength="60" placeholder="مثال: لقاء تحضير المخيم"></div>
-    <label for="mt-d">التاريخ</label><input id="mt-d" type="date">
-    <div class="row"><div><label for="mt-s">البداية</label><input id="mt-s" type="time" value="${esc(S.settings.defaultStart)}"></div><div><label for="mt-e">النهاية</label><input id="mt-e" type="time" value="${esc(S.settings.defaultEnd||"19:00")}"></div></div>
-    <label for="mt-g">مهلة التأخير (دقائق)</label><input id="mt-g" type="number" min="0" max="60" value="${+(S.settings.grace??10)}">
-    <button class="btn block" id="mt-save">إضافة اللقاء</button></div>`:""}
-  <div class="kpis" style="margin-bottom:14px"><div class="kpi"><div class="v">${L.length}</div><div class="l">لقاءات مضافة</div></div>
-    <div class="kpi"><div class="v">${avgAll==null?"—":avgAll.toFixed(1)+" / 5"}</div><div class="l">متوسط التقييم (${allR.length})</div></div></div>
-  ${L.length?Object.entries(L.reduce((a,d)=>{ const k=d.id.slice(0,7); (a[k]=a[k]||[]).push(d); return a; },{})).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a])=>`<p class="grp">${MONTHS[+k.slice(5)-1]}</p><div class="card list">${a.map(card).join("")}</div>`).join(""):'<p class="empty">لا توجد لقاءات مضافة لهذه السنة بعد.</p>'}
+  const row=d=>`<button class="it rowbtn mtr" data-op="${esc(d.id)}">${dayTile(d.date)}<div class="grow"><b ${d.title?"data-notr":""}>${esc(mtName(d))}</b><small class="muted"><span>${esc(evKind(d))}</span> · <span>${esc(dayName(d.date))}</span>${d.start?` · <span dir="ltr">${esc(d.start)}</span>`:""}</small>
+    ${d.extra||d.reg?`<div class="mtb">${d.reg?`<span class="badge ${evLeft(d)===0?"wait":"ok"}">${+d.seats?`${Math.min(+d.seats,(d.q||[]).length)} من ${+d.seats} مقعد`:`${(d.q||[]).length} مسجّل`}</span>${evWait(d)?`<span class="badge wait">احتياط ${evWait(d)}</span>`:""}`:""}${d.extra?'<span class="rk rk-x" style="margin:0">إضافي · لا يُحتسب</span>':""}</div>`:""}</div>${ICONS.chev}</button>`;
+  const up=L.filter(d=>!evOver(d)), past=L.filter(evOver).reverse();
+  $("#main").innerHTML=`${yearPick()}
+  ${can?`<button class="btn block" id="mt-new" style="margin-bottom:14px">${ICONS.plus?ICONS.plus.replace("<svg",'<svg class="ico"'):""} إضافة موعد</button><div id="mt-form"></div>`:""}
+  ${up.length?`<p class="grp">القادمة</p><div class="card list">${up.map(row).join("")}</div>`:""}${past.length?`<p class="grp">السابقة</p><div class="card list">${past.map(row).join("")}</div>`:""}
+  ${L.length?"":`<p class="empty">لا توجد مواعيد مضافة لسنة ${yr}.</p>`}
   ${canType?`<div class="card"><details class="more" style="margin:0;border:0;padding:0"><summary>نوع كل شهر</summary><p class="muted" style="margin:0 0 10px;font-size:13px">إذا أُلغيت فعالية شهر أو تحوّل لقاء إلى نشاط، غيّره من هنا. الشهر الملغى لا يُحتسب في الالتزام.</p>
     <div class="mtgrid">${MONTHS.map((x,i)=>`<label class="mtc"><span>${x}</span><select data-mtt="${i}" aria-label="نوع ${x}">${MTYPES.map(t=>`<option ${T[i]===t?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}</div></details></div>`:""}`;
-  const okTime=v=>!v.date||!v.start||!v.end?"حدّد التاريخ ووقت البداية والنهاية":v.end<=v.start?"وقت النهاية يجب أن يكون بعد البداية":"";
-  const okMonth=(d,m)=>d.startsWith(monthKey(m,yr))||(T[m-1]==="مؤتمر"&&d.startsWith(monthKey(Math.max(1,m-1),yr)));
-  $("#main").querySelectorAll("[data-med]").forEach(b=>b.onclick=()=>{ const d=L.find(x=>x.id===b.dataset.med), ref=doc(db,"attendance",d.id);
-    editSheet({title:mtName(d),fields:[...(d.extra?[{k:"title",label:"اسم اللقاء",value:d.title}]:[]),{k:"date",label:"التاريخ",type:"date",value:d.date},{k:"start",label:"البداية",type:"time",value:d.start||S.settings.defaultStart},{k:"end",label:"النهاية",type:"time",value:d.end||S.settings.defaultEnd||"19:00"},{k:"grace",label:"مهلة التأخير (دقائق)",type:"number",value:d.grace??S.settings.grace??10}],
-      onSave:async v=>{ const e=okTime(v)||(d.extra&&!v.title?"اكتب اسم اللقاء":"")||(!d.extra&&!okMonth(v.date,+d.id.slice(5,7))?"التاريخ ليس في هذا الشهر":""); if(e){ toast(e); return false; }
-        v.grace=Math.min(60,Math.max(0,Math.round(v.grace)||0)); await updateDoc(ref,v); toast("تم تعديل الموعد"); LEAD.meetings(); },
-      delLabel:"حذف اللقاء",
-      // حذف اللقاء بكل ما يخصه: الموعد، الإحصاء المسبق، الحضور، والتقييمات
-      onDelete:async()=>{ const [rec,rv,rt]=await Promise.all(["records","rsvp","ratings"].map(c=>getDocs(collection(db,"attendance",d.id,c))));
-        const parts=[rec.size&&`${rec.size} تسجيل حضور`,rv.size&&`${rv.size} رد على الإحصاء`,rt.size&&`${rt.size} تقييم`].filter(Boolean);
-        if(parts.length&&!await ask(`مع اللقاء سيُحذف: ${parts.join("، ")}. متأكد؟`,"حذف الكل")) return;
-        const w=writeBatch(db); [rec,rv,rt].forEach(q=>q.docs.forEach(x=>w.delete(x.ref))); w.delete(ref); await w.commit(); toast("تم حذف اللقاء"); LEAD.meetings(); }}); });
-  $("#main").querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{ const d=L.find(x=>x.id===b.dataset.rt), box=$(`[data-rtd="${d.id}"]`);
-    box.innerHTML=[...d.ratings].sort((a,b)=>b.stars-a.stars||a.num.localeCompare(b.num)).map(r=>`<div class="note"><div class="between"><b>${esc(nameOf(r.num)||"عضو")} <span class="muted" dir="ltr">#${esc(r.num)}</span></b>${stars(r.stars)}</div>${r.comment?`<p data-notr style="margin-top:4px">${esc(r.comment)}</p>`:'<p class="muted" style="margin:2px 0 0">بدون ملاحظة</p>'}</div>`).join("");
-    box.classList.toggle("hidden"); });
+  $("#main").querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>LEAD.eventOpen(b.dataset.op));
   $("#main").querySelectorAll("[data-mtt]").forEach(sel=>sel.onchange=async()=>{
     const i=+sel.dataset.mtt, old=T[i], nt=sel.value, d=mainOf(i+1);
     if(OFF(nt)&&d&&!await ask(`${MONTHS[i]} فيه لقاء محدد بتاريخ ${d.date}. إذا أصبح «${nt}» لن يُحتسب في الالتزام (تبقى السجلات محفوظة). هل تتابع؟`,`تحويله لـ ${nt}`)){ sel.value=old; return; }
     const arr=[...typesFor(yr)]; arr[i]=nt;
-    try{ const mt={...(S.settings.monthTypesByYear||{}),[yr]:arr}; await setDoc(doc(db,"settings","main"),{monthTypesByYear:mt},{merge:true});
+    try{ const mt={...(S.settings.monthTypesByYear||{}),[yr]:arr}; await setDoc(doc(db,"settings","main"),{monthTypesByYear:mt},{merge:true}); if(d&&!OFF(nt)) await updateDoc(doc(db,"attendance",d.id),{type:nt});
       S.settings.monthTypesByYear=mt; toast(`${MONTHS[i]} أصبح: ${nt}`); LEAD.meetings(); }
     catch(e){ sel.value=old; toast("تعذّر الحفظ: "+e.message); } });
-  if(!can) return;
-  let kind=free.length?"m":"x"; const ui=()=>{ $("#mt-k").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===kind)); $("#mt-mw").classList.toggle("hidden",kind==="x"); $("#mt-tw").classList.toggle("hidden",kind!=="x");
-    $("#mt-h").textContent=kind==="x"?"لقاء سريع أو موسمي: له حضور ومسح، ولا يُحتسب في الالتزام.":"لقاء واحد لكل شهر، ويُحتسب في الالتزام والترتيب."; };
-  const cm=new Date().getMonth()+1; if(yr===activeYear()&&free.includes(cm)) $("#mt-m").value=cm;
-  const day=()=>{ const m=+$("#mt-m").value, k=monthKey(m,yr); if(kind==="m"&&m&&!okMonth($("#mt-d").value||"",m)) $("#mt-d").value=today().startsWith(k)?today():k+"-01"; }; $("#mt-m").onchange=day; $("#mt-d").value=yr===activeYear()?today():""; day(); ui();
-  $("#mt-k").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(b.dataset.k==="m"&&!free.length) return toast("كل الأشهر لها لقاء أساسي"); kind=b.dataset.k; ui(); day(); });
-  $("#mt-save").onclick=async e=>{ const v={date:$("#mt-d").value,start:$("#mt-s").value,end:$("#mt-e").value}, er=okTime(v); if(er) return toast(er);
-    const grace=Math.min(60,Math.max(0,Math.round(+$("#mt-g").value)||0)); let id, d;
-    if(kind==="m"){ const m=+$("#mt-m").value; if(!okMonth(v.date,m)) return toast("التاريخ ليس في هذا الشهر"); id=monthKey(m,yr); d={...v,grace,type:T[m-1]}; }
-    else{ const t=$("#mt-t").value.trim(); if(!t) return toast("اكتب اسم اللقاء"); if(!v.date.startsWith(yr+"-")) return toast(`التاريخ ليس في سنة ${yr}`); id=`${v.date.slice(0,7)}-x${Date.now().toString(36)}`; d={...v,grace,type:"لقاء",title:t,extra:true}; }
-    e.target.disabled=true; try{ await setDoc(doc(db,"attendance",id),d); audit("موعد لقاء",`${id} ${v.date} ${v.start}`); toast("تمت الإضافة، وصار اللقاء ظاهراً للأعضاء"); LEAD.meetings(); }catch(x){ e.target.disabled=false; toast("تعذّر الحفظ: "+x.message); } };
+  if(can) $("#mt-new").onclick=()=>{ const f=$("#mt-form"); if(f.innerHTML){ f.innerHTML=""; return; } LEAD.eventForm(f,{yr,T,free,canAtt}); };
+},
+eventForm(box,{yr,T,free,canAtt}){
+  let kind=free.length?"m":"x", ty="لقاء", reg=!canAtt, touched=false;
+  box.innerHTML=`<div class="card"><h3>موعد جديد</h3><div class="seg two" data-g="kind"><button data-k="m">أساسي</button><button data-k="x">إضافي</button></div><p class="muted" id="ef-h" style="margin:8px 0 0;font-size:13px"></p>
+    <div id="ef-mw"><label for="ef-m">الشهر</label><select id="ef-m">${free.map(m=>`<option value="${m}">${MONTHS[m-1]} – ${T[m-1]}</option>`).join("")}</select></div>
+    <div id="ef-yw" style="margin-top:12px"><div class="seg two" data-g="ty"><button data-k="لقاء">لقاء</button><button data-k="نشاط">نشاط</button></div></div>
+    <label for="ef-t"><span>اسم الموعد</span> <span class="req" id="ef-rq">*</span><span class="opt" id="ef-op">(اختياري)</span></label><input id="ef-t" maxlength="60" placeholder="مثال: إفطار رمضاني">
+    <label for="ef-d">التاريخ</label><input id="ef-d" type="date">
+    <div class="row"><div><label for="ef-s">البداية</label><input id="ef-s" type="time" value="${esc(S.settings.defaultStart)}"></div><div><label for="ef-e">النهاية</label><input id="ef-e" type="time" value="${esc(S.settings.defaultEnd||"19:00")}"></div></div>
+    <div class="row"><div><label for="ef-p">المكان <span class="opt">(اختياري)</span></label><input id="ef-p" maxlength="80"></div><div><label for="ef-g">مهلة التأخير (دقائق)</label><input id="ef-g" type="number" min="0" max="60" value="${+(S.settings.grace??10)}"></div></div>
+    <label for="ef-x">التفاصيل <span class="opt">(اختياري)</span></label><textarea id="ef-x" maxlength="1000" style="min-height:64px"></textarea>
+    <label class="chk swl"><input type="checkbox" id="ef-r" ${canAtt?"":"checked disabled"}><span><b>يحتاج تسجيل</b><small class="muted">يسجّل العضو اسمه، وتُحسب المقاعد والاحتياط.</small></span></label>
+    <div id="ef-rw"><div class="row"><div><label for="ef-f">الرسوم (د.أ)</label><input id="ef-f" type="number" min="0" step="0.5" value="0" inputmode="decimal"></div><div><label for="ef-n">المقاعد <span class="opt">(0 = بلا حد)</span></label><input id="ef-n" type="number" min="0" value="0" inputmode="numeric"></div></div>
+      <label for="ef-l">آخر موعد للتسجيل <span class="opt">(اختياري)</span></label><input id="ef-l" type="date"></div>
+    <button class="btn block" id="ef-save" style="margin-top:14px">إضافة الموعد</button></div>`;
+  const q=s=>box.querySelector(s), typeNow=()=>kind==="m"?T[+q("#ef-m").value-1]||"لقاء":ty;
+  const ui=()=>{ if(!touched&&canAtt) reg=typeNow()==="نشاط"; box.querySelectorAll('[data-g="kind"] button').forEach(b=>b.classList.toggle("on",b.dataset.k===kind)); box.querySelectorAll('[data-g="ty"] button').forEach(b=>b.classList.toggle("on",b.dataset.k===ty));
+    q("#ef-mw").classList.toggle("hidden",kind==="x"); q("#ef-yw").classList.toggle("hidden",kind!=="x"); q("#ef-rq").classList.toggle("hidden",kind!=="x"); q("#ef-op").classList.toggle("hidden",kind==="x"); q("#ef-r").checked=reg; q("#ef-rw").classList.toggle("hidden",!reg);
+    q("#ef-h").textContent=kind==="x"?"ينعكس على «المشاركة الإضافية» فقط، ولا يُحتسب في الالتزام.":"موعد واحد لكل شهر، ويُحتسب في الالتزام والترتيب."; };
+  const day=()=>{ const m=+q("#ef-m").value, k=monthKey(m,yr); if(kind==="m"&&m&&!okEvMonth(q("#ef-d").value||"",m,yr,T)) q("#ef-d").value=today().startsWith(k)?today():k+"-01"; };
+  const cm=new Date().getMonth()+1; if(yr===activeYear()&&free.includes(cm)) q("#ef-m").value=cm; q("#ef-d").value=yr===activeYear()?today():yr+"-01-01"; day(); ui();
+  q("#ef-m").onchange=()=>{ day(); ui(); }; q("#ef-r").onchange=e=>{ reg=e.target.checked; touched=true; ui(); };
+  box.querySelectorAll("[data-g] button").forEach(b=>b.onclick=()=>{ if(b.parentNode.dataset.g==="ty") ty=b.dataset.k; else{ if(b.dataset.k==="m"&&!free.length) return toast("كل الأشهر لها موعد أساسي"); kind=b.dataset.k; day(); } ui(); });
+  q("#ef-save").onclick=async e=>{ const m=+q("#ef-m").value, v={date:q("#ef-d").value,start:q("#ef-s").value,end:q("#ef-e").value,grace:Math.min(60,Math.max(0,Math.round(+q("#ef-g").value)||0)),type:typeNow()}, t=q("#ef-t").value.trim(), pl=q("#ef-p").value.trim(), x=q("#ef-x").value.trim();
+    if(t) v.title=t; if(pl) v.place=pl; if(x) v.details=x; if(kind==="x") v.extra=true;
+    if(reg) Object.assign(v,{reg:true,q:[],fee:Math.max(0,+q("#ef-f").value||0),seats:Math.max(0,Math.floor(+q("#ef-n").value||0)),deadline:q("#ef-l").value||v.date});
+    const er=evErr(v)||(kind==="x"&&!t?"اكتب اسم الموعد":"")||(kind==="m"&&!okEvMonth(v.date,m,yr,T)?"التاريخ ليس في هذا الشهر":"")||(kind==="x"&&!v.date.startsWith(yr+"-")?`التاريخ ليس في سنة ${yr}`:""); if(er) return toast(er);
+    const id=kind==="m"?monthKey(m,yr):`${v.date.slice(0,7)}-x${Date.now().toString(36)}`;
+    e.target.disabled=true; try{ if(kind==="m"&&(await _getDoc(_doc(db,"attendance",id))).exists()) throw new Error("لهذا الشهر موعد أساسي");
+      const b=writeBatch(db); b.set(doc(db,"attendance",id),{...v,...evTimes(v)}); if(reg) b.set(doc(db,"attendance",id,"log",rid()),{num:"",status:SEATLOG,note:String(v.seats),at:serverTimestamp(),by:S.user.uid,lead:true}); await b.commit();
+      audit("موعد لقاء",`${id} ${v.date} ${v.start}`); toast("تمت الإضافة، وصار الموعد ظاهراً للأعضاء"); LEAD.eventOpen(id); }catch(err){ e.target.disabled=false; toast("تعذّر الحفظ: "+err.message); } };
+},
+// صفحة الموعد: الأسماء، المالية، سجل الردود، والتقييمات
+async eventOpen(id){
+  S.inner=true; window.scrollTo(0,0); $("#main").innerHTML='<div class="sk"><i></i><i class="s"></i><i></i></div>';
+  const canAtt=has("attendance"), canMoney=has("training")||has("finance"), sub=k=>getDocs(collection(db,"attendance",id,k)).then(s=>s.docs.map(d=>({id:d.id,ref:d.ref,...d.data()}))).catch(()=>[]);
+  let mt; try{ mt=await freshEv(id); }catch(e){ S.inner=false; toast(e.message); return LEAD.meetings(); }
+  const canEdit=canAtt||(has("training")&&!!mt.reg);
+  const [mem,rv,log,rt,fees,ledger]=await Promise.all([allMembers(),sub("rsvp"),canAtt||has("training")?sub("log"):[],sub("ratings"),canMoney?sub("fees"):[],canMoney?sub("ledger"):[]]); if(S.sub!=="meetings") return;
+  $("#h-title").textContent=mtName(mt); const yr=+id.slice(0,4), T=typesFor(yr);
+  const ms=mem.filter(x=>!INACTIVE.has(x.status)), by=Object.fromEntries(rv.map(r=>[r.id,r])), nm=n=>mem.find(x=>x.num===n)?.name||"عضو", feeOf=Object.fromEntries(fees.map(f=>[f.id,f]));
+  const tm=t=>t?.toDate?+t.toDate():0, L=log.map(l=>({...l,t:tm(l.at)})).sort((a,b)=>a.t-b.t||(a.status===SEATLOG?-1:b.status===SEATLOG?1:0)), mineLog=n=>L.filter(l=>l.num===n), at=t=>{ const d=new Date(t); return `${fmtDay(isoLocal(d))} <span dir="ltr">${d.toTimeString().slice(0,5)}</span>`; };
+  const reload=()=>LEAD.eventOpen(id), started=evStarted(mt), closed=!!mt.moneyClosed;
+  const income=fees.reduce((a,f)=>a+(+f.amount||0),0)+ledger.filter(l=>l.type==="in").reduce((a,l)=>a+(+l.amount||0),0), expense=ledger.filter(l=>l.type==="out").reduce((a,l)=>a+(+l.amount||0),0), bal=income-expense;
+  let G; const P=x=>evPos(mt,by[x.num]);
+  if(mt.reg){ const s=k=>ms.filter(x=>P(x).k===k).sort((a,b)=>(P(a).n||0)-(P(b).n||0)); G=[["المشاركون",s("in"),"in"],["الاحتياط",s("wait"),"wait"],["انسحبوا",s("out"),"out"],["لم يسجّلوا",s(""),""]]; }
+  else{ const s=k=>ms.filter(x=>by[x.num]?.status===k); G=[["سيحضر",s("حاضر"),"حاضر"],["سيتأخر",s("متأخر"),"متأخر"],["معتذر",s("معتذر"),"معتذر"],["لم يرد",ms.filter(x=>!RSVP[by[x.num]?.status]),""]]; }
+  const chg=n=>{ const c=mineLog(n).length-1; return c<1?"":c===1?"غيّر رده مرة":c===2?"غيّر رده مرتين":`غيّر رده ${c} ${c<=10?"مرات":"مرة"}`; };
+  const row=(x,k)=>{ const r=by[x.num], c=chg(x.num), wa=waPhone(x.phone), f=feeOf[x.num], up=k==="in"&&r?.w, msg=up&&!started?`السلام عليكم ${x.name.split(" ")[0]}،\nصار لك مقعد في «${mtName(mt)}» يوم ${fmtDay(mt.date)}. ننتظرك.`:"";
+    return `<div class="am"><div class="am1">${fl(x,34)}<div class="grow"><b data-notr>${k==="wait"||k==="in"&&+mt.seats?`<span class="muted">${P(x).n}.</span> `:""}${esc(x.name)}</b><small>${esc(flTitle(x))}${r?.at?.toDate?` · ${at(tm(r.at))}`:""}</small></div></div>
+      ${up||c||r?.note||wa&&(!k||k==="wait")||k==="in"&&(canEdit||canMoney)||k==="wait"&&canEdit?`<div class="am2">${up?'<span class="ach g">دخل من الاحتياط</span>':""}${c?`<button class="ach lgb" data-lgm="${esc(x.num)}">${c}</button>`:""}<span class="amc">${wa&&(up||!k||k==="wait")?`<a class="cpbtn wab" href="https://wa.me/${wa}${msg?"?text="+encodeURIComponent(msg):""}" target="_blank" rel="noopener" aria-label="واتساب">${ICONS.wa}</a>`:""}${canMoney&&!closed&&k==="in"&&+mt.fee?`<label class="chk pdc"><input type="checkbox" data-pay="${esc(x.num)}" ${f?"checked":""}> دفع</label>`:""}${canEdit&&mt.reg&&(k==="in"||k==="wait")&&!f?`<button class="lnk rmx" data-rm="${esc(x.num)}" aria-label="إلغاء تسجيل ${esc(x.name)}">إلغاء</button>`:""}</span>${r?.note?`<span class="amn" data-notr>${esc(r.note)}</span>`:""}</div>`:""}</div>`; };
+  const avg=rt.length?rt.reduce((a,r)=>a+(+r.stars||0),0)/rt.length:null, stars=v=>`<span class="stars sm">${[1,2,3,4,5].map(i=>`<i class="${i<=Math.round(v)?"on":""}">${ICONS.star}</i>`).join("")}</span>`;
+  $("#main").innerHTML=`<div class="card"><div class="mt">${dayTile(mt.date)}<div class="grow"><h3 ${mt.title?"data-notr":""}>${esc(mtName(mt))}</h3><span class="muted"><span>${esc(evKind(mt))}</span> · ${esc(fmtDay(mt.date))}${mt.start?` · <span dir="ltr">${esc(mt.start)}${mt.end?" – "+esc(mt.end):""}</span>`:""}</span></div></div>
+      <div class="chips" style="margin-top:12px"><span class="rvt">${mt.extra?"إضافي · لا يُحتسب":"أساسي · يُحتسب"}</span>${mt.reg?`<span class="rvt">${+mt.fee?fmtMoney(mt.fee):"مجاني"}</span><span class="rvt">${+mt.seats?`${Math.min(+mt.seats,(mt.q||[]).length)} من ${+mt.seats} مقعد`:"بلا حد للمقاعد"}</span>`:""}</div>
+      ${mt.place?`<div class="evs"><span class="evi">${ICONS.pin}<span data-notr>${esc(mt.place)}</span></span></div>`:""}${mt.details?`<p class="evd" data-notr>${esc(mt.details)}</p>`:""}${mt.reg?`<p class="muted" style="margin:10px 0 0">${evRegOpen(mt)?`التسجيل حتى ${esc(fmtDay(mt.deadline||mt.date))}`:"انتهى التسجيل."}</p>`:""}
+      <div class="row" style="margin-top:14px">${canEdit?`<button class="btn soft" id="ev-ed">تعديل الموعد</button>`:""}${!started?`<a class="btn wasend" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(evShareText(mt))}">${ICONS.wa}مشاركة</a>`:""}</div></div>
+    ${mt.noRsvp?"":`<div class="tally" style="margin-bottom:14px">${G.map(([t,l],i)=>`<div class="${["t-ok","t-wa","t-no",""][i]}"><b>${l.length}</b><span>${t}</span></div>`).join("")}</div>`}
+    ${canMoney&&mt.reg&&(+mt.fee||ledger.length||fees.length)?`<div class="card"><h3>مالية الموعد</h3><div class="kpis k3"><div class="kpi"><div class="v">${fmtMoney(income)}</div><div class="l">الوارد</div></div><div class="kpi"><div class="v">${fmtMoney(expense)}</div><div class="l">المصاريف</div></div><div class="kpi"><div class="v" style="color:${bal<0?"var(--bad)":"inherit"}">${fmtMoney(bal)}</div><div class="l">${bal<0?"عجز":"الرصيد"}</div></div></div>
+      <p class="muted" style="margin:8px 0 0;font-size:13px">دفع ${fees.length} من ${G[0][1].length} مشاركين. لا ينعكس على صندوق العشيرة إلا عند الإغلاق.</p>
+      ${ledger.length?`<div class="list" style="margin-top:8px">${ledger.sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(l=>`<button class="it rowbtn" data-lg="${esc(l.id)}"><div class="grow"><span data-notr>${esc(l.note||"")}</span><div class="muted" style="font-size:13px" dir="ltr">${esc(l.date)}</div></div><b style="color:${l.type==="out"?"var(--bad)":"var(--ok)"}">${l.type==="out"?"−":"+"}${fmtMoney(l.amount)}</b></button>`).join("")}</div>`:""}
+      ${closed?`<p class="muted" style="margin:10px 0 0;font-size:13px">أُغلق بتاريخ <span dir="ltr">${esc(mt.moneyClosedAt||"")}</span>: ${mt.result>0?"أُضيف الفائض إلى الصندوق":mt.result<0?"غُطّي العجز من الصندوق":"بدون فرق"}.</p>`:`<div class="row" style="margin-top:10px"><button class="btn soft" data-addl="out">+ مصروف</button><button class="btn soft" data-addl="in">+ وارد آخر</button></div>${!started?'<p class="muted" style="margin:10px 0 0;font-size:13px">تُغلق المالية بعد الموعد.</p>':has("finance")?`<button class="btn block" id="ev-close" style="margin-top:10px">${bal>0?"إغلاق المالية وتحويل الفائض للصندوق":bal<0?"إغلاق المالية وتغطية العجز من الصندوق":"إغلاق المالية"}</button>`:'<p class="muted" style="margin:10px 0 0;font-size:13px">الإغلاق والتحويل إلى الصندوق من مهام قائد المالية.</p>'}`}</div>`:""}
+    ${mt.noRsvp?"":G.map(([t,l,k])=>l.length||k==="in"?`<div class="card"><details class="more evg" ${k&&(k!=="out")?"open":""}><summary><span>${t}</span> <span class="muted">(${l.length})</span></summary>${l.length?l.map(x=>row(x,k)).join(""):'<p class="empty" style="margin:8px 0">لم يسجّل أحد بعد.</p>'}${k==="in"&&canEdit&&!closed?'<button class="btn block soft" id="ev-add" style="margin-top:12px">+ تسجيل عضو</button>':""}</details></div>`:"").join("")}
+    ${(canAtt||has("training"))&&!mt.noRsvp?`<div class="card"><details class="more evg"><summary><span>سجل الردود</span> <span class="muted">(${L.filter(l=>l.num).length})</span></summary><p class="muted" style="margin:0 0 6px;font-size:13px">كل رد وتغيير بوقته، ولا يمكن تعديله.</p>${logHTML(L,mt,nm,at)||'<p class="empty" style="margin:8px 0">لا ردود بعد.</p>'}</details></div>`:""}
+    ${avg!=null?`<div class="card"><details class="more evg"><summary><span>التقييمات</span> <span class="muted">(${rt.length})</span> ${stars(avg)} <b style="font-size:14px">${avg.toFixed(1)}</b></summary>${rt.sort((a,b)=>b.stars-a.stars||a.id.localeCompare(b.id)).map(r=>`<div class="note"><div class="between"><b data-notr>${esc(nm(r.id))}</b>${stars(r.stars)}</div>${r.comment?`<p data-notr style="margin-top:4px">${esc(r.comment)}</p>`:'<p class="muted" style="margin:2px 0 0">بدون ملاحظة</p>'}</div>`).join("")}</details></div>`:""}`;
+  const M=$("#main"), $$=(s,f)=>M.querySelectorAll(s).forEach(f), base=["attendance",id];
+  $$("[data-lgm]",b=>b.onclick=()=>{ const n=b.dataset.lgm, w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="سجل الردود"><h3 data-notr>${esc(nm(n))}</h3>${logHTML(L,mt,nm,at,n)}<button class="btn block ghost" data-a="x" style="margin-top:14px">إغلاق</button></div>`; w.onclick=e=>{ if(e.target===w||e.target.dataset?.a) w.remove(); }; document.body.append(w); });
+  $("#ev-ed")&&($("#ev-ed").onclick=()=>{ const has0=rv.length>0, money=fees.length||ledger.length;
+    editSheet({title:"تعديل الموعد",fields:[{k:"title",label:mt.extra?"اسم الموعد":"اسم الموعد (اختياري)",value:mt.title||""},...(mt.extra?[{k:"type",label:"النوع",type:"select",value:evKind(mt),options:["لقاء","نشاط"]}]:[]),{k:"date",label:"التاريخ",type:"date",value:mt.date},{k:"start",label:"البداية",type:"time",value:mt.start||S.settings.defaultStart},{k:"end",label:"النهاية",type:"time",value:mt.end||S.settings.defaultEnd||"19:00"},{k:"grace",label:"مهلة التأخير (دقائق)",type:"number",value:mt.grace??S.settings.grace??10},{k:"place",label:"المكان",value:mt.place||""},{k:"details",label:"التفاصيل",type:"textarea",value:mt.details||""},
+      ...(!has0&&canAtt&&!mt.noRsvp?[{k:"reg",label:"يحتاج تسجيل",type:"select",value:mt.reg?"1":"",options:[["","لا"],["1","نعم"]]}]:[]),...(mt.reg?[{k:"fee",label:"الرسوم (د.أ)",type:"number",value:mt.fee||0},{k:"seats",label:"المقاعد (0 = بلا حد)",type:"number",value:mt.seats||0},{k:"deadline",label:"آخر موعد للتسجيل",type:"date",value:mt.deadline||mt.date}]:[])],
+      onSave:async v=>{ const reg="reg" in v?v.reg==="1":!!mt.reg; v.grace=Math.min(60,Math.max(0,Math.round(v.grace)||0)); v.reg=reg;
+        if(reg){ v.fee=Math.max(0,+(v.fee??0)||0); v.seats=Math.max(0,Math.floor(+(v.seats??0)||0)); v.deadline=v.deadline||v.date; if(v.deadline===mt.date||v.deadline>v.date) v.deadline=v.date; v.q=mt.q||[]; }
+        const er=evErr(v)||(mt.extra&&!v.title?"اكتب اسم الموعد":"")||(mt.extra?(v.date.startsWith(yr+"-")?"":`التاريخ ليس في سنة ${yr}`):okEvMonth(v.date,+id.slice(5,7),yr,T)?"":"التاريخ ليس في هذا الشهر"); if(er){ toast(er); return false; }
+        delete v.q; if(reg&&!mt.reg) v.q=[]; const cap=v.seats||Infinity, n=(mt.q||[]).length; if(reg&&cap<Math.min(n,evCap(mt))&&!await ask(`المقاعد الجديدة أقل من عدد المشاركين. سينتقل آخر ${Math.min(n,evCap(mt))-cap} منهم إلى الاحتياط. هل تتابع؟`,"متابعة")) return false;
+        const b=writeBatch(db); b.update(doc(db,...base),{...v,...evTimes(v)}); if(reg&&(!mt.reg||v.seats!==(+mt.seats||0))) b.set(doc(db,...base,"log",rid()),{num:"",status:SEATLOG,note:String(v.seats),at:serverTimestamp(),by:S.user.uid,lead:true});
+        await b.commit(); audit("تعديل موعد",`${id} ${v.date} ${v.start}`); toast("تم تعديل الموعد"); reload(); },
+      delLabel:"حذف الموعد", note:money?"لا يمكن حذفه لوجود حركات مالية. احذف الحركات أولاً.":"",
+      onDelete:money?null:async()=>{ const [rec,...r]=await Promise.all(["records","rsvp","ratings","log"].map(c=>getDocs(collection(db,...base,c)).catch(()=>({docs:[],size:0}))));
+        if(rec.docs.length&&!canAtt) throw new Error("سُجّل فيه حضور، فحذفه من مهام قائد الحضور");
+        const parts=[[rec,"تسجيل حضور"],[r[0],"رد"],[r[1],"تقييم"]].filter(([q])=>q.docs.length).map(([q,t])=>`${q.docs.length} ${t}`); if(parts.length&&!await ask(`مع الموعد سيُحذف: ${parts.join("، ")}. متأكد؟`,"حذف الكل")) return;
+        // الموعد أولاً: قواعد الحماية لا تسمح بحذف سجل موعد ما زال موجوداً
+        const refs=[doc(db,...base),...[rec,...r].flatMap(q=>q.docs.map(d=>doc(db,...d.ref.path.split("/"))))]; for(let i=0;i<refs.length;i+=400){ const b=writeBatch(db); refs.slice(i,i+400).forEach(x=>b.delete(x)); await b.commit(); }
+        audit("حذف موعد",`${id} ${mt.date}`); toast("تم حذف الموعد"); S.inner=false; $("#h-title").textContent=TITLES.meetings; LEAD.meetings(); }}); });
+  $("#ev-add")&&($("#ev-add").onclick=()=>{ const l=[...G[2][1],...G[3][1]]; if(!l.length) return toast("كل الأعضاء مسجّلون");
+    editSheet({title:"تسجيل عضو",fields:[{k:"num",label:"العضو",type:"select",value:"",options:l.map(m=>[m.num,`${m.name} #${m.num}`])}],onSave:async v=>{ const [,p]=await regMember(mt,v.num,true); toast(p.k==="wait"?`أُضيف إلى الاحتياط، ودوره ${p.n}`:"تم التسجيل"); reload(); }}); });
+  $$("[data-rm]",b=>b.onclick=()=>{ const n=b.dataset.rm; editSheet({title:`إلغاء تسجيل ${nm(n)}`,okLabel:"إلغاء التسجيل",fields:[{k:"note",label:"السبب",value:""}],onSave:async v=>{ if(!v.note){ toast("اكتب السبب"); return false; } await sendReply(mt,n,{status:UNREG,note:v.note.slice(0,150),k:by[n].k,w:false},true); toast("أُلغي التسجيل"); reload(); }}); });
+  $$("[data-pay]",c=>c.onchange=async()=>{ const n=c.dataset.pay, r=doc(db,...base,"fees",n); try{ if(c.checked) await setDoc(r,{amount:+mt.fee||0,date:today(),by:S.user.uid,byName:S.profile.name||""}); else{ if(!await ask(`إلغاء دفعة ${nm(n)}؟`,"إلغاء الدفعة")){ c.checked=true; return; } await deleteDoc(r); } reload(); }catch(e){ c.checked=!c.checked; toast("تعذّر الحفظ: "+e.message); } });
+  $$("[data-addl]",b=>b.onclick=()=>{ const t=b.dataset.addl; editSheet({title:t==="out"?"مصروف على الموعد":"وارد آخر للموعد",fields:[{k:"amount",label:"المبلغ",type:"number",value:""},{k:"note",label:"البند",value:""},{k:"date",label:"التاريخ",type:"date",value:today()}],
+    onSave:async v=>{ if(!(+v.amount>0)||!v.note){ toast("أدخل المبلغ والبند"); return false; } await addDoc(collection(db,...base,"ledger"),{type:t,amount:+v.amount,note:v.note,date:v.date||today(),by:S.user.uid,byName:S.profile.name||""}); toast("تمت الإضافة"); reload(); }}); });
+  $$("[data-lg]",b=>b.onclick=()=>{ if(closed) return; const l=ledger.find(x=>x.id===b.dataset.lg), r=doc(db,...base,"ledger",l.id); editSheet({title:"تعديل حركة",fields:[{k:"amount",label:"المبلغ",type:"number",value:l.amount},{k:"note",label:"البند",value:l.note||""},{k:"date",label:"التاريخ",type:"date",value:l.date}],
+    onSave:async v=>{ if(!(+v.amount>0)||!v.note){ toast("أدخل المبلغ والبند"); return false; } await updateDoc(r,{...v,amount:+v.amount}); toast("تم التعديل"); reload(); },onDelete:async()=>{ await deleteDoc(r); toast("تم الحذف"); reload(); }}); });
+  $("#ev-close")&&($("#ev-close").onclick=async e=>{ if(!await ask(`إغلاق مالية «${mtName(mt)}»؟ ${bal>0?`الفائض ${fmtMoney(bal)} سيُضاف إلى صندوق العشيرة كوارد.`:bal<0?`العجز ${fmtMoney(-bal)} سيُخصم من صندوق العشيرة كمصروف.`:"لا يوجد فرق مالي."} وبعدها لا يمكن تعديل ماليته.`,"إغلاق")) return; e.target.disabled=true;
+    try{ const b=writeBatch(db); if(bal) b.set(doc(db,"fund",rid()),{type:bal>0?"in":"out",amount:Math.abs(bal),item:bal>0?`فائض: ${mtName(mt)}`:`تغطية عجز: ${mtName(mt)}`,date:today(),ref:"",source:"activity",activityId:id,by:S.user.uid,byName:S.profile.name||"",createdAt:serverTimestamp()});
+      b.update(doc(db,...base),{moneyClosed:true,moneyClosedAt:today(),result:bal}); await b.commit(); toast("أُغلقت مالية الموعد"); reload(); }catch(x){ e.target.disabled=false; toast("تعذّر الإغلاق: "+x.message); } });
 },
 
 // ---------- الصندوق ----------
@@ -2833,7 +2847,6 @@ async announce(){
 // ---------- الخطة ----------
 async skills(){ return skillsPage(); },
 async custody(){ return custodyPage(); },
-async activities(){ return activitiesPage(); },
 async tasks(){
   const y=viewYear(), types=typesFor(y);
   const [list,members,plan]=await Promise.all([tasksOfYear(y), allMembers().then(l=>l.filter(m=>!INACTIVE.has(m.status))), getDocs(collection(db,"plan")).then(q=>q.docs.map(d=>d.data())).catch(()=>[])]);
@@ -3092,8 +3105,8 @@ function spark(p){ if(p.length<3) return ""; const lo=Math.min(...p), hi=Math.ma
 // ================= النسخ الاحتياطي =================
 // النسخة محفوظة كنص (بنفس صيغة ملفات درايف) في backups/{id}/parts. السكربت الشهري يكتبها، والتطبيق يقرأها ويسترجع منها
 const BK_KEEP=3, BK_PART=300000;
-const BK_SECS=[["members","الأعضاء",["members","private"]],["money","الرسوم والصندوق",["payments","fund"]],["attendance","اللقاءات والحضور",["attendance","attendance/records","attendance/rsvp","attendance/ratings"]],
-  ["activities","الأنشطة والرحلات",["activities","activities/regs","activities/ledger"]],["plan","الخطة والتكاليف",["plan","tasks","tasks/status"]],["custody","العهدة",["assets","loans"]],["notes","الملاحظات",["notes"]],["ann","الإعلانات",["announcements"]]];
+const BK_SECS=[["members","الأعضاء",["members","private"]],["money","الرسوم والصندوق",["payments","fund"]],["attendance","اللقاءات والحضور",["attendance","attendance/records","attendance/rsvp","attendance/ratings","attendance/log","attendance/fees","attendance/ledger"]],
+  ["activities","الأنشطة (قديم)",["activities","activities/regs","activities/ledger"]],["plan","الخطة والتكاليف",["plan","tasks","tasks/status"]],["custody","العهدة",["assets","loans"]],["notes","الملاحظات",["notes"]],["ann","الإعلانات",["announcements"]]];
 const bkKind=p=>p.split("/").filter((_,i)=>i%2===0).join("/");
 const bkRef=p=>_doc(db,...p.split("/"));
 const bkTime=t=>t?.toDate?`${isoLocal(t.toDate())} ${t.toDate().toTimeString().slice(0,5)}`:"";
@@ -3150,9 +3163,9 @@ function bkMissing(old,now,secs){
 }
 function bkLabel(d,all){
   const p=d.path.split("/"), k=bkKind(d.path), x=d.data, id=p[p.length-1], par=all.get(p.slice(0,2).join("/"))?.data||{};
-  const who=n=>{ const m=all.get("members/"+n)?.data; return m?`${m.name} #${n}`:`#${n}`; }, mo=v=>/^\d{4}-\d{2}/.test(v||"")?ymLabel(v.slice(0,7)):"", mt=()=>{ const m=all.get("attendance/"+p[1])?.data; return m?.extra?`«${m.title}»`:mo(p[1]); }, jd=n=>fmtMoney(n);
+  const who=n=>{ const m=all.get("members/"+n)?.data; return m?`${m.name} #${n}`:`#${n}`; }, mo=v=>/^\d{4}-\d{2}/.test(v||"")?ymLabel(v.slice(0,7)):"", mt=()=>{ const m=all.get("attendance/"+p[1])?.data; return m?.title?`«${m.title}»`:mo(p[1]); }, jd=n=>fmtMoney(n);
   const L={"members":()=>who(id),"private":()=>`الرقم الوطني – ${who(id)}`,"payments":()=>`دفعة ${who(x.num)} – ${x.type==="join"?"رسوم انتساب":mo(x.ym||x.date)} – ${jd(x.amount)}`,"fund":()=>`${x.type==="in"?"وارد":"صادر"}: ${x.item} – ${jd(x.amount)}`,
-   "attendance":()=>`موعد لقاء ${mt()}`,"attendance/records":()=>`حضور ${mt()} – ${who(id)}: ${x.status}`,"attendance/rsvp":()=>`إحصاء ${mt()} – ${who(id)}`,"attendance/ratings":()=>`تقييم ${mt()} – ${who(id)}`,
+   "attendance":()=>`موعد لقاء ${mt()}`,"attendance/records":()=>`حضور ${mt()} – ${who(id)}: ${x.status}`,"attendance/rsvp":()=>`إحصاء ${mt()} – ${who(id)}`,"attendance/log":()=>`سجل رد ${mt()} – ${x.num?who(x.num):"المقاعد"}: ${x.status}`,"attendance/fees":()=>`رسوم ${mt()} – ${who(id)} – ${jd(x.amount)}`,"attendance/ledger":()=>`${mt()} – ${x.note} – ${jd(x.amount)}`,"attendance/ratings":()=>`تقييم ${mt()} – ${who(id)}`,
    "activities":()=>`نشاط: ${x.title}`,"activities/regs":()=>`تسجيل ${who(id)} في ${par.title||""}`,"activities/ledger":()=>`${par.title||""} – ${x.note} – ${jd(x.amount)}`,
    "plan":()=>`خطة ${mo(x.ym)}: ${x.title}`,"tasks":()=>`تكليف: ${x.title}`,"tasks/status":()=>`حالة تكليف ${par.title||""} – ${who(id)}`,"assets":()=>`أداة: ${x.name}`,"loans":()=>`عهدة ${x.assetName} عند ${x.name}`,
    "notes":()=>`ملاحظة على ${who(x.num)}: ${String(x.text||"").slice(0,60)}`,"announcements":()=>`إعلان: ${x.title}`};
@@ -3300,6 +3313,7 @@ async function memberProfile(m, list=[]){
       <div class="mstrip big" style="margin-top:12px">${MONTHS.map((n,i)=>{const r=recs[i+1]; return `<i class="${cls(r)}" title="${n}: ${r||types[i]}" style="${OFF(types[i])?"opacity:.35":""}">${i+1}</i>`}).join("")}</div>
       <div class="mlg"><span><i style="background:var(--okb)"></i>حاضر</span><span><i style="background:var(--warnb)"></i>متأخر أو غادر</span><span><i style="background:var(--badb)"></i>غائب</span><span><i style="background:var(--line)"></i>بعذر</span></div>
       ${st.alerts.length?st.alerts.map(a=>alertHTML(a,"margin-top:10px")).join("")+(st.alerts.some(a=>FU.includes(a.k))?`<p class="muted" style="margin:6px 0 0;font-size:13px">${lastSeen(st.last)}</p>`:""):""}</div>
+    ${extraHTML(await extraStats(m.num),"حضر")}
     ${pm?`<div class="card"><div class="between"><h3 style="margin:0">الرسوم</h3>${late.length||jd?`<span class="badge no">عليه ${fmtMoney(late.length*fee+(jd?jf:0))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
       ${monthStrip(pm,false,lateYears(pm))}${jd?`<p class="muted" style="margin:8px 0 0">+ رسوم الانتساب ${fmtMoney(jf)} غير مدفوعة</p>`:""}
       <button class="btn block soft" id="pf-fees" style="margin-top:12px">فتح رسومه</button></div>`:""}
@@ -3368,14 +3382,14 @@ function bindCharts(){
   box.querySelectorAll(".c").forEach(c=>{ c.onclick=()=>show(c); c.onmouseenter=()=>show(c); c.onkeydown=e=>{ if(e.key==="Enter") show(c); }; });
 }
 // نافذة تعديل/حذف عامة لأي تسجيل
-function editSheet({title,fields,onSave,onDelete,note,delLabel="حذف"}){
+function editSheet({title,fields,onSave,onDelete,note,delLabel="حذف",okLabel="حفظ"}){
   const w=document.createElement("div"); w.className="mdl center";
   const inp=f=>f.type==="select"?`<select id="ed-${f.k}">${f.options.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(f.value)===String(v)?"selected":""}>${esc(l)}</option>`}).join("")}</select>`
     : f.type==="textarea"?`<textarea id="ed-${f.k}">${esc(f.value??"")}</textarea>`
     : `<input id="ed-${f.k}" type="${f.type||"text"}" ${f.type==="number"?'step="0.5" min="0"':""} value="${esc(f.value??"")}">`;
   w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3>${note?`<p class="muted" style="margin:-4px 0 8px;font-size:14px;font-weight:400">${note}</p>`:""}
     ${fields.map((f,i)=>`<label for="ed-${f.k}" ${i?"":'style="margin-top:0"'}>${esc(f.label)}</label>${inp(f)}`).join("")}
-    <div class="row" style="margin-top:14px">${onDelete?`<button class="btn danger" data-a="del">${delLabel}</button>`:`<button class="btn ghost" data-a="x">إلغاء</button>`}${onSave?`<button class="btn" data-a="ok">${fields.length?"حفظ":"فتح رسوم الأعضاء"}</button>`:""}</div>
+    <div class="row" style="margin-top:14px">${onDelete?`<button class="btn danger" data-a="del">${delLabel}</button>`:`<button class="btn ghost" data-a="x">إلغاء</button>`}${onSave?`<button class="btn" data-a="ok">${fields.length?okLabel:"فتح رسوم الأعضاء"}</button>`:""}</div>
     ${onDelete?'<button class="btn block ghost" data-a="x" style="margin-top:8px">إلغاء</button>':""}</div>`;
   w.onclick=async e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(e.target===w||a==="x") return w.remove();
     if(a==="del"){ if(!await ask("حذف هذا التسجيل نهائياً؟","حذف")) return; try{ await onDelete(); w.remove(); }catch(err){ toast("تعذّر الحذف: "+err.message); } }
@@ -3420,7 +3434,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222184613";
+const BUILD="20261222200437";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
