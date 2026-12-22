@@ -107,7 +107,9 @@ const EN = {
   "التزام اللقاءات": "Meeting attendance", "المشاركة في الأنشطة": "Activity participation", "غياب": "Absences", "تأخير": "Late arrivals",
   "نواقصي": "My shortfalls", "لا تنبيهات عليك. استمر": "No warnings. Keep it up", "الرسوم المتبقية": "Fees due",
   "اللقاء القادم": "Next meeting", "التكليف:": "Assignment:", "ملاحظات القيادة لك": "Notes from the leadership", "🏅 لوحة الشرف": "🏅 Honor board",
-  "غياب متكرر": "Repeated absence", "تأخير متكرر": "Repeated lateness", "مغادرة متكررة": "Repeated early leave",
+  "غياب متكرر": "Repeated absence", "غيابات متتالية": "Absences in a row", "غيابات متقطعة في السنة": "Scattered absences a year", "اعتذارات متتالية": "Excuses in a row", "يظهر التنبيه عند بلوغ العدد:": "A warning shows at:",
+  "عضو واحد بحاجة إلى متابعة": "1 member needs follow-up", "عضوان بحاجة إلى متابعة": "2 members need follow-up", "لم يُسجَّل له حضور بعد": "No attendance recorded yet", "انقطاع": "Dropped off", "متقطع": "Scattered", "اعتذارات": "Excuses", "عرض الكل": "Show all", "مراسلة عبر واتساب": "Message on WhatsApp", "اشتقنا إليك. ننتظرك في اللقاء القادم": "We miss you. See you at the next meeting",
+  "تأخير متكرر": "Repeated lateness", "مغادرة متكررة": "Repeated early leave",
   "غياب عن المؤتمر بدون عذر": "Missed the conference without excuse",
   // سجلي
   "سجلي الشهري": "Monthly record", "الشهر": "Month", "النوع": "Type", "الحضور": "Attendance",
@@ -287,7 +289,11 @@ const EN = {
 };
 
 const money = v => `${v} JOD`;
+const inRow = x => /مرتين/.test(x) ? "2 times in a row" : /واحدة/.test(x) ? "once" : `${parseInt(x)} times in a row`;
 const PAT = [
+  [/^انقطاع: غاب (.+)$/, m => `Dropped off: absent ${inRow(m[1])}`], [/^غياب متقطع: (.+) هذه السنة$/, m => `Scattered absence: ${/واحد/.test(m[1]) ? 1 : /ان$/.test(m[1]) ? 2 : parseInt(m[1])} this year`], [/^اعتذارات متكررة: (.+)$/, m => `Repeated excuses: ${inRow(m[1])}`],
+  [/^آخر حضور في شهر (\d+)(?: سنة (\d+))?$/, m => `Last attended: month ${m[1]}${m[2] ? " of " + m[2] : ""}`], [/^(\d+) (?:أعضاء|عضواً) بحاجة إلى متابعة$/, m => `${m[1]} members need follow-up`],
+  [/^اشتقنا إليك\. آخر حضور لك كان في شهر (\d+)(?: سنة (\d+))?$/, m => `We miss you. You last attended in month ${m[1]}${m[2] ? " of " + m[2] : ""}`], [/^غبت (.+) هذه السنة$/, m => `Your absences this year: ${m[1] === "مرة" ? 1 : m[1] === "مرتين" ? 2 : parseInt(m[1])}`], [/^اعتذرت (.+)$/, m => `You sent excuses ${inRow(m[1])}`],
   [/^الشهر السابق: (\d+%)$/, m => `Last month: ${m[1]}`],
   [/^(\d+) مشترك$/, m => `${m[1]} joined`], [/^نشاط: (.+)$/, m => `Activity: ${m[1]}`], [/^([\d.]+) من (\d+)$/, m => `${m[1]} of ${m[2]}`], [/^([\d.,]+) د\.أ على (\d+)$/, m => `${m[1]} JOD from ${m[2]}`],
   [/^خطوة (\d) من (\d)$/, m => `Step ${m[1]} of ${m[2]}`],

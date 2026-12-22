@@ -420,7 +420,10 @@ input[type=checkbox]{border-radius:7px;width:21px;height:21px;accent-color:#C216
 .um{border-radius:24px;box-shadow:0 18px 44px #0003}.umi:hover,.edbtn,.prevmsg,.vbars .c.sel{background:var(--soft)}
 .bdg,.anr.new .dot{background:var(--red2)}
 .lrow .ic,.tile .ic{border-radius:14px}.lmenu{padding:4px 16px}
-.alert{border:0;border-radius:16px;padding:12px 14px}.msg,.rvs{border-radius:15px}
+.alert{border:0;border-radius:16px;padding:12px 14px}.alert.cut{background:var(--badb);color:var(--bad)}.alert.gap{background:var(--warnb);color:var(--warn)}.alert.exc{background:var(--soft)}.ova.gap{color:var(--warn)}.ova.exc{color:var(--muted,inherit)}
+.fur{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.fur:last-of-type{border-bottom:0}.fur .grow{min-width:0;display:flex;flex-direction:column;gap:1px}.fur b{overflow-wrap:anywhere}.fur .ft{font-size:14px;font-weight:600}.fur small{font-size:13px;opacity:.7}
+.fur .dot{width:10px;height:10px;border-radius:50%;flex:none;background:#98A2B3}.fur.cut .dot{background:var(--bad)}.fur.gap .dot{background:#E0A021}.fur.cut .ft{color:var(--bad)}.fur.gap .ft{color:var(--warn)}
+.fuw{width:46px;height:46px;border-radius:15px;background:#25D366;color:#fff;display:grid;place-items:center;flex:none}.fuw svg{width:22px;height:22px}.msg,.rvs{border-radius:15px}
 .mc{border-radius:16px;background:var(--soft);border:0}.mc.p{background:var(--okb)}.mc.l{background:var(--badb)}
 .bar,.hbars .t{border-radius:99px}.bar i{border-radius:99px;background:linear-gradient(90deg,#B8102A,#FF5A5F)}
 [dir=rtl] .bar i{background:linear-gradient(270deg,#B8102A,#FF5A5F)}
@@ -672,7 +675,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222051313";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222132156";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -722,7 +725,7 @@ const DEFAULT_SETTINGS = {
   monthTypes: ["لقاء","نشاط","لقاء","لقاء","نشاط","توقف","لقاء","لقاء","لقاء","نشاط","لقاء","مؤتمر"],
   rahts: ["رهط 1","رهط 2","رهط 3","رهط 4","رهط 5"],
   thresholds: { excellent:1, committed:0.8, follow:0.6, warn:0.5 },
-  alerts: { absent:3, late:3, early:2 },
+  alerts: { run:2, absent:3, exc:3, late:3, early:2 },
   defaultStart: "17:00", defaultEnd: "19:00", grace: 10, fundPublic: false
 };
 
@@ -846,7 +849,21 @@ function rating(r){
   return "إنذار";
 }
 // records: {1:"حاضر", 2:"غائب", ...} حسب رقم الشهر
-function computeStats(records, member){
+// الانقطاع: غيابات بدون عذر منذ آخر حضور. العذر لا يزيد العدّ ولا يصفّره، والتوقف والمؤتمر يُتخطّيان، والسنة السابقة موصولة بالحالية
+const wentIn=(recs,y)=>typesFor(y).some((t,i)=>!OFF(t)&&t!=="مؤتمر"&&COUNTS.has((recs||{})[i+1]));
+function absRun(recs, prev, y=viewYear()){
+  let run=0, exc=0;
+  for(const [yy,r] of [[y,recs],[y-1,prev]]){ const ty=typesFor(yy);
+    for(let m=12;m>=1;m--){ const st=(r||{})[m]; if(!st||OFF(ty[m-1])||ty[m-1]==="مؤتمر") continue;
+      if(COUNTS.has(st)) return {run,exc,last:{m,y:yy}};
+      if(st==="غائب") run++; else if(st==="غائب بعذر") exc++; } }
+  return {run,exc,last:null};
+}
+const timesRow=n=>n===1?"مرة واحدة":n===2?"مرتين متتاليتين":`${n} ${n<=10?"مرات":"مرة"} متتالية`;
+const absN=n=>n===1?"غياب واحد":n===2?"غيابان":`${n} ${n<=10?"غيابات":"غياباً"}`, onceN=n=>n===1?"مرة":n===2?"مرتين":`${n} ${n<=10?"مرات":"مرة"}`;
+const lastSeen=l=>!l?"لم يُسجَّل له حضور بعد":`آخر حضور في شهر ${l.m}${l.y!==activeYear()?" سنة "+l.y:""}`;
+const alertHTML=(a,css="")=>`<div class="alert ${a.k}" style="${css}"><span class="ii">${ICONS.warn}</span><span>${a.t}</span></div>`;
+function computeStats(records, member, prev){
   const types=MT(); const c={"حاضر":0,"متأخر":0,"مغادرة مبكرة":0,"غائب بعذر":0,"غائب":0};
   let reg=0, ok=0, mReg=0, mOk=0, aReg=0, aOk=0, conf=null;
   for(let m=1;m<=12;m++){
@@ -859,13 +876,44 @@ function computeStats(records, member){
   }
   const rate = reg? ok/reg : null;
   const alerts=[]; const A=S.settings.alerts;
-  if(c["غائب"]>=A.absent) alerts.push("غياب متكرر");
-  if(c["متأخر"]>=A.late) alerts.push("تأخير متكرر");
-  if(c["مغادرة مبكرة"]>=A.early) alerts.push("مغادرة متكررة");
-  if(conf==="غائب") alerts.push("غياب عن المؤتمر بدون عذر");
+  const ab=absRun(records,prev), add=(k,t)=>alerts.push({k,t});
+  if(ab.run>=(+A.run||2)) add("cut",`انقطاع: غاب ${timesRow(ab.run)}`);
+  else{ if(c["غائب"]>=(+A.absent||3)) add("gap",`غياب متقطع: ${absN(c["غائب"])} هذه السنة`);
+    if(ab.exc>=(+A.exc||3)) add("exc",`اعتذارات متكررة: ${timesRow(ab.exc)}`); }
+  if(c["متأخر"]>=A.late) add("oth","تأخير متكرر");
+  if(c["مغادرة مبكرة"]>=A.early) add("oth","مغادرة متكررة");
+  if(conf==="غائب") add("oth","غياب عن المؤتمر بدون عذر");
   const inactive = member && INACTIVE.has(member.status);
   return { c, reg, ok, mReg, mOk, aReg, aOk, rate, rating: rating(rate), meet: mReg? mOk/mReg : null, act: aReg? aOk/aReg : null, conf,
-           alerts: inactive? [] : alerts, inactive };
+           alerts: inactive? [] : alerts, inactive, last:ab.last, run:ab.run, exc:ab.exc };
+}
+// من بحاجة إلى متابعة بسبب الغياب: الانقطاع أولاً، ثم المتقطع، ثم الاعتذارات
+const FU=["cut","gap","exc"];
+const fuList=rows=>rows.map(x=>({...x,fu:x.st.alerts.find(a=>FU.includes(a.k))})).filter(x=>x.fu).sort((a,b)=>FU.indexOf(a.fu.k)-FU.indexOf(b.fu.k)||b.st.run-a.st.run||b.st.c["غائب"]-a.st.c["غائب"]);
+// سجلات سنة كاملة للأعضاء، ومعها السنة السابقة فقط إن وُجد من لم يحضر بعد هذه السنة
+async function rowsOf(members, y, upTo=12){
+  const load=async(yy,n)=>{ const M=await Promise.all(Array.from({length:n},(_,i)=>monthRecords(i+1,yy))); return {M,of:num=>{ const r={}; M.forEach((mr,i)=>{ if(mr[num]) r[i+1]=mr[num].status; }); return r; }}; };
+  const cur=await load(y,upTo); let prev=null;
+  if(y>(+S.settings.firstYear||2026) && members.some(m=>!INACTIVE.has(m.status)&&!wentIn(cur.of(m.num),y))) prev=await load(y-1,12).catch(()=>null);
+  return {byMonth:cur.M, rows:members.map(m=>({...m,st:computeStats(cur.of(m.num),m,prev?.of(m.num))}))};
+}
+const prevRecs=async(num,recs,y=viewYear())=>y>(+S.settings.firstYear||2026)&&!wentIn(recs,y)?myRecords(num,null,y-1):null;
+// رسالة اطمئنان جاهزة، والتوقيع حسب صفة المرسل
+function missText(x){ const first=(x.name||"").split(" ")[0], l=x.st.last, mine=(S.profile.roles||[]).includes("follower")&&S.profile.followRaht&&x.raht===S.profile.followRaht;
+  const seen=l?`، وآخر حضور لك كان في شهر ${l.m}${l.y!==activeYear()?" من سنة "+l.y:""}`:"";
+  const body=x.fu.k==="cut"?`اشتقنا إليك في لقاءات العشيرة${seen}.`:x.fu.k==="gap"?`لاحظت أنك غبت ${onceN(x.st.c["غائب"])} هذه السنة، ووجودك معنا يفرق.`:"وصلتنا اعتذاراتك عن اللقاءات الأخيرة، وأحببت أن أطمئن عليك.";
+  return `السلام عليكم ${first}،\nتحية كشفية طيبة\n\n${body}\nأتمنى أن تكون بخير، وإن كان لديك أي ظرف فأنا معك.\nننتظرك في اللقاء القادم.\n\nأخوك،\n${myName()}\n${mine?`رائد ${S.profile.followRaht} – عشيرة الجوالة`:has("senior")&&!has("admin")?"الرائد الأكبر – عشيرة الجوالة":"عشيرة الجوالة"}`; }
+const fuRow=x=>{ const wa=waPhone(x.phone); return `<div class="fur ${x.fu.k}"><i class="dot"></i><div class="grow"><b data-notr>${esc(x.name)}</b><span class="ft">${x.fu.t}</span><small>${lastSeen(x.st.last)}</small></div>${wa?`<a class="fuw" href="https://wa.me/${wa}?text=${encodeURIComponent(missText(x))}" target="_blank" rel="noopener" aria-label="مراسلة عبر واتساب">${ICONS.wa}</a>`:""}</div>`; };
+const fuTitle=n=>n===1?"عضو واحد بحاجة إلى متابعة":n===2?"عضوان بحاجة إلى متابعة":`${n} ${n<=10?"أعضاء":"عضواً"} بحاجة إلى متابعة`;
+// كرت رائد الرهط في الرئيسية: يظهر فقط إن كان أحد أفراد رهطه بحاجة إلى متابعة
+async function renderFollow(){
+  const r=S.profile.followRaht; if(!$("#fu-card")||!r||!(S.profile.roles||[]).includes("follower")) return;
+  try{ const ms=(await allMembers()).filter(m=>m.raht===r&&m.num!==S.profile.memberNumber), y=activeYear(), keep=S.year; S.year=y;
+    let l; try{ l=fuList((await rowsOf(ms,y,new Date().getMonth()+1)).rows); }finally{ S.year=keep; }
+    const box=$("#fu-card"); if(!box||!l.length) return;
+    box.innerHTML=`<div class="card fuc"><h3>${fuTitle(l.length)}</h3>${l.slice(0,3).map(fuRow).join("")}${l.length>3?'<button class="btn block soft" id="fu-all" style="margin-top:10px">عرض الكل</button>':""}</div>`;
+    $("#fu-all")&&($("#fu-all").onclick=()=>go("lead","overview"));
+  }catch(e){}
 }
 function feeDue(member){ return member && INACTIVE.has(member.status) ? 0 : S.settings.monthlyFee*12; }
 // الرسوم: كل سنة مطلوب فيها 12 شهر فقط (سنة 2026 فيها ديسمبر فقط)، ومالياً كل السنين تنحسب مع بعض
@@ -1344,10 +1392,10 @@ async function viewAccount(){
 }
 
 // سجل حضور عضو واحد لكل الأشهر
-async function myRecords(num, times){ /* times[m] = {time, leave} */
+async function myRecords(num, times, y){ /* times[m] = {time, leave} */
   const r={};
   await Promise.all(Array.from({length:12},(_,i)=>i+1).map(async m=>{
-    try{ const d=await getDoc(doc(db,"attendance",monthKey(m),"records",num)); if(d.exists()){ r[m]=d.data().status; if(times) times[m]={time:d.data().time||"",leave:d.data().leave||""}; } }catch(e){}
+    try{ const d=await getDoc(doc(db,"attendance",monthKey(m,y||viewYear()),"records",num)); if(d.exists()){ r[m]=d.data().status; if(times) times[m]={time:d.data().time||"",leave:d.data().leave||""}; } }catch(e){}
   }));
   return r;
 }
@@ -1367,13 +1415,13 @@ async function viewHome(){
       <button class="gbtn" data-copy="${esc(num)}" aria-label="نسخ رقم العضوية"><span dir="ltr">#${esc(num)}</span>${ICONS.copy}</button></div>
       <button class="qrt" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button></div>
   </div>
-  <div id="mt-card"></div><div id="hm-two"></div><div id="rt-card"></div>
+  <div id="mt-card"></div><div id="fu-card"></div><div id="hm-two"></div><div id="rt-card"></div>
 `;
   drawQR($("#qr"), `NZ:${num}`);
   $("#b-mcard").onclick=()=>memberCard(num, m);
   $("#qr-b").onclick=()=>{ const w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box qrbig" role="dialog" aria-modal="true" aria-label="رمز الحضور"><h3 data-notr>${esc(m.name||S.profile.name)}</h3><img id="qr2" alt=""><p style="margin:12px 0 0;font-size:15px">اعرض هذا الرمز على قائد الحضور</p><button class="btn block ghost" data-a="0">إغلاق</button></div>`;
     w.onclick=e=>{ if(e.target===w||e.target.dataset?.a) w.remove(); }; document.body.append(w); drawQR(w.querySelector("#qr2"),`NZ:${num}`); };
-  renderMeetingCard(plan); renderRateCard(); renderHomeTwo();
+  renderMeetingCard(plan); renderRateCard(); renderHomeTwo(); renderFollow();
 }
 // مربعان سريعان: التكاليف والرسوم
 async function renderHomeTwo(){
@@ -1844,7 +1892,7 @@ async function renderMyActivities(){
 async function viewRecord(){
   const num=S.profile.memberNumber;
   const tms={}; const [recs,pays,notes]=await Promise.all([myRecords(num,tms),myPayments(num),myNotes(num)]);
-  const m=S.member||{}; const st=computeStats(recs,m); const pm=paidMonths(pays); const fee=+S.settings.monthlyFee||0; const due=feeDue(m);
+  const m=S.member||{}; const st=computeStats(recs,m,await prevRecs(num,recs)); const pm=paidMonths(pays); const fee=+S.settings.monthlyFee||0; const due=feeDue(m);
   const late=due?lateOf(pm).length:0, jd=joinDue(m)&&!pm.join, jf=+S.settings.joinFee||0;
   const types=MT();
   const pastYears=[]; for(let y=activeYear();y>=2026;y--) pastYears.push(y);
@@ -1866,7 +1914,7 @@ async function viewRecord(){
   ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(OFF(types[i])?types[i]:"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${esc(s.split(" ")[0])}">${esc(s)}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${esc(tm.time||"")}${tm.leave?" → "+esc(tm.leave):""}</td></tr>`}).join("")}
   </table></div></details></div>
   <div class="card"><h3>نواقصي</h3>
-    ${st.alerts.length? st.alerts.map(a=>`<div class="alert"><span class="ii">${ICONS.warn}</span>${a}</div>`).join("") : '<p class="muted">لا تنبيهات عليك. استمر</p>'}
+    ${st.alerts.length? st.alerts.map(a=>alertHTML(a.k==="cut"?{k:a.k,t:st.last?`اشتقنا إليك. آخر حضور لك كان في شهر ${st.last.m}${st.last.y!==activeYear()?" سنة "+st.last.y:""}`:"اشتقنا إليك. ننتظرك في اللقاء القادم"}:a.k==="gap"?{k:a.k,t:`غبت ${onceN(st.c["غائب"])} هذه السنة`}:a.k==="exc"?{k:a.k,t:`اعتذرت ${timesRow(st.exc)}`}:a)).join("") : '<p class="muted">لا تنبيهات عليك. استمر</p>'}
     ${due?`<div class="kpis" style="margin-top:8px">
       <div class="kpi"><div class="v">${fmtMoney(late*fee+(jd?jf:0))}</div><div class="l">المطلوب مني حتى اليوم</div></div>
       <div class="kpi"><div class="v">${late}</div><div class="l">أشهر متأخرة</div></div>
@@ -2763,11 +2811,10 @@ async plan(){
 // ---------- المتابعة ----------
 async overview(){
   const members=(await allMembers());
-  const recsByMonth=await Promise.all(Array.from({length:12},(_,i)=>monthRecords(i+1)));
-  const rows=members.map(m=>{const r={}; recsByMonth.forEach((mr,i)=>{if(mr[m.num]) r[i+1]=mr[m.num].status;}); return {...m,st:computeStats(r,m)};});
+  const {byMonth:recsByMonth,rows}=await rowsOf(members,viewYear());
   const active=rows.filter(r=>!r.st.inactive), withRate=active.filter(r=>r.st.rate!=null);
   const avg=withRate.length? withRate.reduce((a,r)=>a+r.st.rate,0)/withRate.length : null;
-  const alerted=active.filter(r=>r.st.alerts.length);
+  const alerted=active.filter(r=>r.st.alerts.length), fu=fuList(active);
   const g=groupByRaht(rows);
   activatedCount(members).then(n=>{ const e=$("#ov-act"); if(e) e.textContent=n; });
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">المتابعة</h2>${yearPick()}
@@ -2776,11 +2823,12 @@ async overview(){
   <div class="kpi"><div class="v">${pct(avg)}</div><div class="l">الالتزام العام</div></div>
   <div class="kpi"><div class="v">${alerted.length}</div><div class="l">عليهم تنبيه</div></div>
 </div>
+  ${fu.length?`<div class="card fuc"><h3>${fuTitle(fu.length)}</h3>${fu.map(fuRow).join("")}<div class="mlg"><span><i style="background:var(--bad)"></i>انقطاع</span><span><i style="background:#E0A021"></i>متقطع</span><span><i style="background:#98A2B3"></i>اعتذارات</span></div></div>`:""}
   ${chartsHTML(members.filter(m=>!INACTIVE.has(m.status)),recsByMonth,rows)}
   ${isStaff()?`<button class="btn block soft" id="ov-honor" style="margin:0 0 14px"><span class="ii">${ICONS.award}</span>تحديث لوحة الشرف للأعضاء</button>`:""}
   ${Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="card"><h3>${esc(r)}</h3>
   ${l.map(x=>`<div class="ovr"><div class="between"><b>${esc(x.name)}${rankTag(x)}</b><span class="ovv">${x.st.inactive?`<span class="pill">${esc(x.status)}</span>`:`<span class="pct">${pct(x.st.rate)}</span><span class="pill r-${x.st.rating.split(" ")[0]}">${x.st.rating}</span>`}</span></div>
-    ${x.st.alerts.length?`<div class="ova"><span class="ii">${ICONS.warn}</span>${x.st.alerts.join("، ")}</div>`:""}</div>`).join("")}</div>`).join("")}`;
+    ${x.st.alerts.length?`${x.st.alerts.map(a=>`<div class="ova ${a.k}"><span class="ii">${ICONS.warn}</span><span>${a.t}</span></div>`).join("")}`:""}</div>`).join("")}</div>`).join("")}`;
   bindCharts();
   const hb=$("#ov-honor"); if(hb) hb.onclick=async()=>{ await updateHonor(); toast("تم تحديث لوحة الشرف"); };
 },
@@ -2879,7 +2927,8 @@ async settings(){
   <div class="card"><h3>حدود التقييم والتنبيهات</h3>
   <div class="row"><div><label>متميز ≥</label><input data-th="excellent" type="number" step="0.05" value="${st.thresholds.excellent}"></div><div><label>ملتزم ≥</label><input data-th="committed" type="number" step="0.05" value="${st.thresholds.committed}"></div></div>
   <div class="row"><div><label>يحتاج متابعة ≥</label><input data-th="follow" type="number" step="0.05" value="${st.thresholds.follow}"></div><div><label>تنبيه ≥</label><input data-th="warn" type="number" step="0.05" value="${st.thresholds.warn}"></div></div>
-  <div class="row wrap"><div><label>غيابات</label><input data-al="absent" type="number" value="${st.alerts.absent}"></div><div><label>تأخيرات</label><input data-al="late" type="number" value="${st.alerts.late}"></div><div><label>مغادرات</label><input data-al="early" type="number" value="${st.alerts.early}"></div></div></div>
+  <p class="muted" style="margin:14px 0 0;font-size:13px">يظهر التنبيه عند بلوغ العدد:</p>
+  ${[[["run","غيابات متتالية",2],["absent","غيابات متقطعة في السنة",3]],[["exc","اعتذارات متتالية",3],["late","تأخيرات",3],["early","مغادرات",2]]].map(r=>`<div class="row" style="align-items:flex-end">${r.map(([k,l,d])=>`<div><label for="al-${k}">${l}</label><input id="al-${k}" data-al="${k}" type="number" min="1" value="${+st.alerts[k]||d}"></div>`).join("")}</div>`).join("")}</div>
   <button class="btn block" id="se-save">حفظ الإعدادات</button>`;
   $("#bk-open").onclick=()=>{ location.hash="#lead/backup"; };
   $("#se-ty").onchange=e=>{ S.tyear=+e.target.value; LEAD.settings(); };
@@ -3109,7 +3158,7 @@ async function memberProfile(m, list=[]){
     (isStaff()||m.num!==S.profile.memberNumber?getDocs(query(collection(db,"notes"),where("num","==",m.num))):noteDocs([m])).then(q=>q.docs.map(d=>({id:d.id,ref:d.ref,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||""))).catch(()=>[]),
     numInfo(m.num)]);
   const nid=has("secretary")?await nidOf(m):"";
-  const st=computeStats(recs,m), types=MT();
+  const st=computeStats(recs,m,await prevRecs(m.num,recs)), types=MT();
   const acc=!info?'<span class="badge no">غير مفعّل</span>':info.state==="active"?'<span class="badge ok">مفعّل</span>':info.state==="reset"?'<span class="badge wait">بانتظار إعادة التفعيل</span>':'<span class="badge no">غير مفعّل</span>';
   const memb=INACTIVE.has(m.status)?`<span class="badge">${esc(m.status||"")}</span>`:`<span class="badge ok">${esc(m.status||"مستمر")}</span>`;
   const cls=s=>s==="حاضر"?"p":s==="متأخر"||s==="مغادرة مبكرة"?"w":s==="غائب"?"l":s==="غائب بعذر"?"e":"";
@@ -3125,7 +3174,7 @@ async function memberProfile(m, list=[]){
       <div class="kpis"><div class="kpi"><div class="v">${st.c["حاضر"]}</div><div class="l">حضور</div></div><div class="kpi"><div class="v">${st.c["متأخر"]}</div><div class="l">تأخير</div></div><div class="kpi"><div class="v">${st.c["غائب"]}</div><div class="l">غياب</div></div><div class="kpi"><div class="v">${st.c["مغادرة مبكرة"]}</div><div class="l">مغادرة مبكرة</div></div></div>`}
       <div class="mstrip big" style="margin-top:12px">${MONTHS.map((n,i)=>{const r=recs[i+1]; return `<i class="${cls(r)}" title="${n}: ${r||types[i]}" style="${OFF(types[i])?"opacity:.35":""}">${i+1}</i>`}).join("")}</div>
       <div class="mlg"><span><i style="background:var(--okb)"></i>حاضر</span><span><i style="background:var(--warnb)"></i>متأخر أو غادر</span><span><i style="background:var(--badb)"></i>غائب</span><span><i style="background:var(--line)"></i>بعذر</span></div>
-      ${st.alerts.length?st.alerts.map(a=>`<div class="alert" style="margin-top:10px"><span class="ii">${ICONS.warn}</span>${a}</div>`).join(""):""}</div>
+      ${st.alerts.length?st.alerts.map(a=>alertHTML(a,"margin-top:10px")).join("")+(st.alerts.some(a=>FU.includes(a.k))?`<p class="muted" style="margin:6px 0 0;font-size:13px">${lastSeen(st.last)}</p>`:""):""}</div>
     ${pm?`<div class="card"><div class="between"><h3 style="margin:0">الرسوم</h3>${late.length||jd?`<span class="badge no">عليه ${fmtMoney(late.length*fee+(jd?jf:0))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
       ${monthStrip(pm,false,lateYears(pm))}${jd?`<p class="muted" style="margin:8px 0 0">+ رسوم الانتساب ${fmtMoney(jf)} غير مدفوعة</p>`:""}
       <button class="btn block soft" id="pf-fees" style="margin-top:12px">فتح رسومه</button></div>`:""}
@@ -3246,7 +3295,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222051313";
+const BUILD="20261222132156";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
