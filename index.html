@@ -423,7 +423,8 @@ input[type=checkbox]{border-radius:7px;width:21px;height:21px;accent-color:#C216
 .alert{border:0;border-radius:16px;padding:12px 14px}.alert.cut{background:var(--badb);color:var(--bad)}.alert.gap{background:var(--warnb);color:var(--warn)}.alert.exc{background:var(--soft)}.ova.gap{color:var(--warn)}.ova.exc{color:var(--muted,inherit)}
 .fl{display:inline-grid;place-items:center;flex:none;line-height:0}.fl svg{max-width:none;display:block}.fl.on,:root[data-m=dark] .fl{background:#fff;border-radius:50%;padding:4px}.fl.end{margin-inline-start:auto}.flr{display:flex;align-items:center;gap:8px}.hero .sub.flr{gap:7px}.hero .fl.on{padding:3px}
 .umh .fl{margin-inline-start:auto}.hbars .fr{grid-template-columns:minmax(0,118px) minmax(0,1fr) 42px}.hbars .fr .flr{overflow:visible;gap:6px}.hbars .fr .flr>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.rkl li{flex-wrap:wrap}.rkb{flex:0 0 100%;height:7px;border-radius:9px;background:var(--track);overflow:hidden}.rkb i{display:block;height:100%;border-radius:9px}:root[data-m=dark] .rkb i,:root[data-m=dark] .hbars .fr .t i{filter:brightness(1.75)}.rhr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rhr input{flex:1;min-width:0}.rhr select{width:122px;flex:none}.scanok .fl{margin:0 auto 6px}
+.rkl li{flex-wrap:wrap}.rkb{flex:0 0 100%;height:7px;border-radius:9px;background:var(--track);overflow:hidden}.rkb i{display:block;height:100%;border-radius:9px}:root[data-m=dark] .rkb i,:root[data-m=dark] .hbars .fr .t i{filter:brightness(1.75)}.rhr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rhr input{flex:1;min-width:0}.rcb{width:132px;flex:none;display:flex;align-items:center;gap:8px;min-height:46px;border:0;border-radius:15px;background:var(--soft);padding:0 12px;font:inherit;font-size:14.5px;cursor:pointer;text-align:start}.rcb i,.pal b i{width:15px;height:15px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(128,128,128,.35)}
+.pal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:min(56vh,460px);overflow:auto;margin:4px 0 12px;padding:3px}.pal button{border:0;border-radius:16px;background:var(--soft);font:inherit;padding:9px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}.pal button.on{box-shadow:0 0 0 2.5px var(--red)}.pal button:disabled{opacity:.42;cursor:default}.pal b{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:5px}.pal b i{width:11px;height:11px}.pal small{font-size:11.5px;color:var(--mut)}:root[data-m=dark] .pal svg{background:#fff;border-radius:50%;padding:3px}.scanok .fl{margin:0 auto 6px}
 .dayh{text-align:center}.dayh h2{font-size:24px;font-weight:700;margin:14px 0 2px;line-height:1.35;overflow-wrap:anywhere}.dayh p{margin:2px 0 0;font-size:15px;color:#FFE3E7}.dayh .dtop{display:flex;align-items:center;justify-content:space-between;gap:8px}.dayh>.gbtn{margin-top:14px}.dayh .dw{justify-content:center;margin-top:6px}
 .live{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.18);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px;min-height:36px}.live i{width:9px;height:9px;border-radius:50%;background:#7CF2A9;flex:none}.live svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .qrt.dq{display:block;margin:16px auto 0;border-radius:24px;padding:13px}.qrt.dq img{width:min(224px,58vw);height:min(224px,58vw)}.cd{display:flex;justify-content:center;gap:10px;margin:14px 0 10px}.cd div{background:rgba(255,255,255,.16);border-radius:18px;min-width:86px;padding:9px 0}.cd b{display:block;font-size:32px;line-height:1.15}.cd span{font-size:13px}
@@ -682,7 +683,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222165032";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222170313";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -2153,7 +2154,8 @@ async function monthRecords(m, y){
 }
 // ================= الفولار =================
 // أحمر للعشيرة، والخط بلون الرهط. حلقة العضو بلون رهطه، وحلقة الرائد فضية. القيادة: فولار أسود
-const FL_COLORS=[["كحلي","#1B2D5B"],["تركواز غامق","#0B7F86"],["كهرماني","#F08C00"],["أخضر","#386331"],["رملي","#C6A873"],["أصفر","#F0C20C"],["برتقالي ناري","#E0601A"],["زيتي","#5C6628"],["رمادي فولاذي","#61707C"],["نحاسي","#8F4F2A"],["أزرق ملكي","#1F57B8"],["بترولي","#1E5062"],["بني قهوة","#523628"],["أخضر تفاحي","#85A01C"],["سماوي","#4597CF"]];
+const FL_COLORS=[["كحلي","#1B2D5B"],["تركواز غامق","#0B7F86"],["كهرماني","#F08C00"],["أخضر","#386331"],["رملي","#C6A873"],["أصفر","#F0C20C"],["برتقالي ناري","#E0601A"],["زيتي","#5C6628"],["رمادي فولاذي","#61707C"],["نحاسي","#8F4F2A"],["أزرق ملكي","#1F57B8"],["بترولي","#1E5062"],["بني قهوة","#523628"],["أخضر تفاحي","#85A01C"],["سماوي","#4597CF"],["زمردي","#0F9D6B"],["خردلي","#C2880A"],["نيلي","#3F3D94"],["أزرق جينز","#4A74A6"],["أخضر غابة","#14482B"],["فحمي","#3A3D42"],["طيني","#7D6A5A"],["جملي","#A67C52"],["ليموني","#B8C21E"],["أزرق ثلجي","#8CC4DE"]];
+const flName=c=>FL_COLORS.find(([,h])=>h.toLowerCase()===String(c).toLowerCase())?.[0]||"لون";
 const FLR="#B8102A", FLK="#1E1D20", FLS="#A3ADB8", FLG="#E0A91E", FLN="#C9C1BD";
 const rahtColor=k=>{ const c=S.settings.rahtColors?.[k]; if(/^#[0-9a-f]{6}$/i.test(c||"")) return c; const i=(S.settings.rahts||[]).indexOf(k); return i<0?FLN:FL_COLORS[i%FL_COLORS.length][1]; };
 const FLP=["M3.5 6.5C6 4 9.5 3 12 3.5 13 10 16 16 20 20c4-4 7-10 8-16.5 2.5-.5 6 .5 8.5 3C35 14 29 21 23 25h-6C11 21 5 14 3.5 6.5z","M17.5 26 9 37.5l8-.5 3.5-10zM22.5 26 31 37.5l-8-.5-3.5-10z","M5 7.5C7 14 12 20.5 17.5 24M35 7.5C33 14 28 20.5 22.5 24"];
@@ -3003,7 +3005,7 @@ async settings(){
   <div><label for="se-e">وقت النهاية الافتراضي</label><input id="se-e" type="time" value="${st.defaultEnd||"19:00"}"></div>
   <div><label for="se-g">مهلة التأخير (دقائق)</label><input id="se-g" type="number" min="0" max="60" value="${st.grace??10}"></div></div>
   <label class="chk"><input type="checkbox" id="se-fp" ${st.fundPublic?"checked":""}> الأعضاء يرون رصيد صندوق العشيرة</label></div>
-  <div class="card"><h3>الرهوط وألوانها</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">اللون يظهر على خط الفولار وبطاقة العضوية وترتيب الرهوط.</p>${st.rahts.map((r,i)=>{ const c=rahtColor(r); return `<div class="rhr"><span class="fl" data-rp="${i}">${flSvg([FLR,c,c],38)}</span><input data-rh="${i}" value="${esc(r)}" aria-label="اسم الرهط"><select data-rc="${i}" aria-label="لون ${esc(r)}">${FL_COLORS.map(([n,h])=>`<option value="${h}" ${h.toLowerCase()===c.toLowerCase()?"selected":""}>${n}</option>`).join("")}</select></div>`; }).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
+  <div class="card"><h3>الرهوط وألوانها</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">اللون يظهر على خط الفولار وبطاقة العضوية وترتيب الرهوط.</p>${st.rahts.map((r,i)=>{ const c=rahtColor(r); return `<div class="rhr"><span class="fl" data-rp="${i}">${flSvg([FLR,c,c],38)}</span><input data-rh="${i}" value="${esc(r)}" aria-label="اسم الرهط"><button class="rcb" type="button" data-rc="${i}" value="${c}" aria-label="لون ${esc(r)}"><i style="background:${c}"></i><span>${flName(c)}</span></button></div>`; }).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>
     <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
     <button class="btn sm soft" data-addyear style="margin-top:8px">+ سنة جديدة</button>
@@ -3020,9 +3022,13 @@ async settings(){
   $("#bk-open").onclick=()=>{ location.hash="#lead/backup"; };
   $("#se-ty").onchange=e=>{ S.tyear=+e.target.value; LEAD.settings(); };
   const rhMap=()=>Object.fromEntries([...document.querySelectorAll("[data-rh]")].map(i=>[i.value.trim(),document.querySelector(`[data-rc="${i.dataset.rh}"]`).value]).filter(([n])=>n));
-  document.querySelectorAll("[data-rc]").forEach(x=>x.onchange=()=>{ document.querySelector(`[data-rp="${x.dataset.rc}"]`).innerHTML=flSvg([FLR,x.value,x.value],38); });
+  // لوحة الألوان: اللون المستخدم لرهط لا يُختار لرهط آخر
+  document.querySelectorAll("[data-rc]").forEach(x=>x.onclick=()=>{ const name=i=>document.querySelector(`[data-rh="${i}"]`).value.trim()||"رهط آخر", used={}; document.querySelectorAll("[data-rc]").forEach(o=>{ if(o!==x) used[o.value.toLowerCase()]=name(o.dataset.rc); });
+    const w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="لون الرهط"><h3>لون <span data-notr>${esc(name(x.dataset.rc))}</span></h3><div class="pal">${FL_COLORS.map(([n,h])=>{ const u=used[h.toLowerCase()], on=h.toLowerCase()===x.value.toLowerCase(); return `<button type="button" data-h="${h}" class="${on?"on":""}" ${u?"disabled":""}>${flSvg([FLR,h,h],42)}<b><i style="background:${h}"></i>${n}</b>${u?`<small data-notr>${esc(u)}</small>`:""}</button>`; }).join("")}</div><button class="btn block ghost" data-a="x">إغلاق</button></div>`;
+    w.onclick=e=>{ const h=e.target.closest?.("[data-h]")?.dataset.h; if(h&&!e.target.closest("[data-h]").disabled){ x.value=h; x.innerHTML=`<i style="background:${h}"></i><span>${flName(h)}</span>`; document.querySelector(`[data-rp="${x.dataset.rc}"]`).innerHTML=flSvg([FLR,h,h],38); w.remove(); } else if(e.target===w||e.target.dataset?.a) w.remove(); }; document.body.append(w); });
   $("#se-addr").onclick=()=>{ const st=S.settings, used=rhMap(), free=FL_COLORS.find(([,h])=>!Object.values(used).includes(h)); st.rahtColors={...used,"رهط جديد":(free||FL_COLORS[0])[1]}; st.rahts=[...document.querySelectorAll("[data-rh]")].map(i=>i.value);st.rahts.push("رهط جديد");LEAD.settings();};
   $("#se-save").onclick=async()=>{
+    { const v=Object.values(rhMap()).map(x=>x.toLowerCase()); if(new Set(v).size!==v.length) return toast("كل رهط له لون مختلف. غيّر اللون المكرر"); }
     const ns={...st,year:activeYear(),monthlyFee:+$("#se-f").value,joinFee:Math.max(0,+$("#se-j").value||0),imageDays:Math.max(0,+$("#se-im").value||0),feeStart:`${$("#se-fsy").value}-${$("#se-fsm").value}`,defaultStart:$("#se-s").value,defaultEnd:$("#se-e").value,grace:Math.max(0,+$("#se-g").value||0),fundPublic:$("#se-fp").checked,
       rahts:[...document.querySelectorAll("[data-rh]")].map(i=>i.value.trim()).filter(Boolean),
       rahtColors:rhMap(),
@@ -3391,7 +3397,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222165032";
+const BUILD="20261222170313";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
