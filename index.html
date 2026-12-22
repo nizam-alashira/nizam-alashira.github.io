@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/html5-qrcode.min.js" defer></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0F0E13);--surf:light-dark(#FFFFFF,#1C1B22);--ink:light-dark(#1C1B1F,#ECEBF2);--mut:light-dark(#5F6368,#A3A2AE);
 --line:light-dark(#E7E7EB,#2C2B35);--card:light-dark(#F6F6F8,#17161D);--track:light-dark(#ECECEF,#2C2B35);
@@ -475,6 +475,9 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .inst{text-align:center}.inst>img{border-radius:18px;box-shadow:0 8px 20px rgba(70,20,30,.2)}.inst h3{margin:12px 0 2px;font-size:20px}.mdl .inst p{font-size:15px;font-weight:400;color:var(--mut);margin:0 0 14px}.inst ol{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px;text-align:start}.inst li{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:16px;padding:10px 12px;font-size:15px}.inst li b{font-weight:600}.inst li span{width:38px;height:38px;border-radius:12px;background:var(--redb);color:var(--red);display:grid;place-items:center;flex:none}.inst li svg{width:21px;height:21px}
 .calb svg,.inst li svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.inst li svg[fill]{fill:currentColor;stroke:none}
 .instb{width:100%;text-align:start;cursor:pointer;margin-bottom:14px;padding:14px 16px}
+.tour{position:fixed;inset:0;z-index:80;animation:fade .25s}.thole{position:absolute;box-shadow:0 0 0 9999px rgba(18,8,10,.68),0 0 0 3px #fff;transition:left .4s var(--ease),top .4s var(--ease),width .4s var(--ease),height .4s var(--ease)}.tour.nohole{background:rgba(18,8,10,.68)}.tour.nohole .thole{display:none}
+.tbox{position:absolute;left:50%;width:min(calc(100% - 32px),380px);background:var(--card);border-radius:26px;padding:20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);outline:0}.tbox img{margin:2px auto 8px;display:block}.tbox h3{margin:0;font-size:20px}.tbox p{margin:4px 0 0;color:var(--mut);font-size:15.500px}.tdots{display:flex;justify-content:center;gap:6px;margin:14px 0}.tdots i{width:7px;height:7px;border-radius:4px;background:var(--track);transition:width .3s}.tdots i.on{width:22px;background:var(--red2)}.tact{display:flex;gap:10px}.tact .btn{flex:1;margin:0}.tact .btn.ghost{flex:0 0 100px}.tskip{margin-top:12px;font-size:14px;color:var(--mut);font-weight:600}
+@media (prefers-reduced-motion:reduce){.tour,.thole{animation:none;transition:none}}
 /* شاشات الدخول والتفعيل والانتساب */
 .auth{padding:0 0 calc(12px + env(safe-area-inset-bottom))}
 .ah{position:relative;overflow:hidden;width:100%;background:var(--hero);color:#fff;border-radius:0 0 36px 36px;flex:none}
@@ -640,7 +643,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
   EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc as _doc, getDoc as _getDoc, getDocs as _getDocs, setDoc as _setDoc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, collection as _collection, query as _query, where as _where,
-  orderBy as _orderBy, limit as _limit, serverTimestamp, Timestamp, increment, runTransaction as _runTransaction, writeBatch as _writeBatch }
+  orderBy as _orderBy, limit as _limit, serverTimestamp, Timestamp, increment, deleteField, runTransaction as _runTransaction, writeBatch as _writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // أي حفظ أو تعديل أو حذف بيمسح النسخ المحفوظة من الصفحات، عشان ما تنعرض بيانات قديمة بعد التعديل
 var PAGE_CACHE=new Map();
@@ -669,7 +672,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222024603";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222051313";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -1067,8 +1070,8 @@ $("#b-apply").onclick = async () => {
     const prev=await getDoc(doc(db,"applicationStatus",sk));
     if(prev.exists() && prev.data().status==="pending"){ $("#b-apply").disabled=false; return msg("#m-apply","لديك طلب انتساب مُرسل وهو قيد المراجعة. تابعه من «متابعة طلبي».",true); }
     if(prev.exists() && prev.data().status==="approved"){ $("#b-apply").disabled=false; return msg("#m-apply",`طلبك مقبول مسبقاً ورقم عضويتك <b dir="ltr">#${esc(prev.data().number)}</b>.${goBtn("v-status","متابعة طلبي")}`,true); }
-    await addDoc(collection(db,"applications"),{name:v("#p-name"),phone:v("#p-phone"),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),
-      eduStatus:ed.eduStatus,university:ed.university,major:ed.major,studyYear:ed.studyYear,job:ed.job,city:v("#p-city"),skill1:getSkill("p-s1"),skill2:getSkill("p-s2"),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
+    await addDoc(collection(db,"applications"),{name:v("#p-name").slice(0,79),phone:v("#p-phone").slice(0,20),dob:v("#p-dob"),nationalId:normNid(v("#p-nid")),
+      eduStatus:ed.eduStatus,university:String(ed.university||"").slice(0,80),major:String(ed.major||"").slice(0,80),studyYear:ed.studyYear,job:String(ed.job||"").slice(0,80),city:v("#p-city").slice(0,80),skill1:getSkill("p-s1").slice(0,40),skill2:getSkill("p-s2").slice(0,40),statusKey:sk,status:"pending",createdAt:serverTimestamp()});
     await setDoc(doc(db,"applicationStatus",sk),{status:"pending",at:serverTimestamp()});
     $("#s-nid").value=v("#p-nid"); $("#s-dob").value=v("#p-dob");   // جاهزة لزر «متابعة طلبي»
     $("#b-apply").disabled=false; msg("#m-apply",""); showView("v-done");
@@ -1146,7 +1149,7 @@ onAuthStateChanged(auth, async user => {
   $("#b-av").textContent=initial(); buildTabs(); render(); hideBoot();
   // تأكيد حالة الحساب «مفعّل» (للحسابات القديمة قبل إضافة الحالة)
   numInfo(S.profile.memberNumber).then(i=>{ if(i?.state!=="active") setDoc(doc(db,"numbers",S.profile.memberNumber),{state:"active",at:serverTimestamp()},{merge:true}).catch(()=>{}); });
-  setTimeout(popAnnouncements, 600); setTimeout(offerInstall, 2500); setTimeout(updateBadges, 1500);
+  setTimeout(popAnnouncements, 600); setTimeout(offerTour, 1300); setTimeout(moveNids, 3500); setTimeout(offerInstall, 2500); setTimeout(updateBadges, 1500);
   setTimeout(cleanOldImages, 4000);
   setTimeout(updateHonor, 6000); setTimeout(()=>{ try{ const k="rkDone:"+today(); if(isStaff()&&localStorage.getItem(k)!=="1"){ computeRankings(activeYear(),true).then(()=>localStorage.setItem(k,"1")).catch(()=>{}); } }catch(e){} }, 9000);
 });
@@ -1302,7 +1305,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeUM(); });
 
 // ---------- حسابي ----------
 async function viewAccount(){
-  const m=S.member||{}; const nid=String(m.nationalId||"");
+  const m=S.member||{}; const nid=String(await nidOf(m,S.profile.memberNumber));
   const row=(k,v,ltr)=>v?`<div class="kv"><span>${k}</span><b ${ltr?'dir="ltr"':""}>${esc(v)}</b></div>`:"";
   $("#main").innerHTML=`
   <div class="card"><div class="acc-head"><span class="av" data-notr>${esc(initial())}</span><div style="min-width:0"><p class="nm">${esc(myName()||"—")}</p>
@@ -1316,6 +1319,7 @@ async function viewAccount(){
   <div class="card"><h3>المظهر</h3>${modeSeg().replace('class="mseg"','class="mseg" style="padding:0"')}<p class="muted" style="margin:8px 0 0">«تلقائي» يتبع إعداد جهازك.</p></div>
   <div class="card"><h3>اللغة</h3>${langSeg().replace('class="mseg"','class="mseg" style="padding:0"')}</div>
   ${!isInstalled()&&isPhone()?`<button class="card lrow instb" id="acc-inst"><span class="ic">${ICONS.phone2}</span><span class="tx"><b>ثبّت التطبيق على هاتفك</b><small>يفتح من أيقونته مباشرة</small></span>${ICONS.chev}</button>`:""}
+  <button class="card lrow instb" id="acc-tour"><span class="ic">${ICONS.lead}</span><span class="tx"><b>جولة في التطبيق</b><small>شرح سريع لأهم الأماكن</small></span>${ICONS.chev}</button>
   <div class="card"><h3>تغيير كلمة السر</h3>
     <label for="cp-old">كلمة السر الحالية</label><input id="cp-old" type="password" dir="ltr" autocomplete="current-password">
     <label for="cp-new">كلمة السر الجديدة</label><input id="cp-new" type="password" dir="ltr" autocomplete="new-password">
@@ -1325,7 +1329,7 @@ async function viewAccount(){
   <button class="btn block ghost" id="acc-out">${ICONS.out.replace('<svg','<svg class="ico"')} تسجيل الخروج</button>
   <p class="sig"><span>تصميم وتطوير عارف اللبدي</span><span>© 2026 نظام العشيرة</span></p>`;
   addEyes($("#main")); bindRules("#cp-new","#cp-rules");
-  $("#acc-out").onclick=doSignOut; $("#acc-inst")&&($("#acc-inst").onclick=installSheet);
+  $("#acc-out").onclick=doSignOut; $("#acc-inst")&&($("#acc-inst").onclick=installSheet); $("#acc-tour").onclick=()=>{ try{ localStorage.removeItem(tourKey()); }catch(e){} go("home"); setTimeout(offerTour,900); };
   $("#cp-save").onclick=async()=>{
     const o=$("#cp-old").value,n=$("#cp-new").value,n2=$("#cp-new2").value;
     if(!o) return msg("#m-cp","اكتب كلمة السر الحالية");
@@ -1575,8 +1579,8 @@ async function taskMarks(t,marks,members){
     $("#tm-k").innerHTML=`<div class="kpi"><div class="v">${d}</div><div class="l">أتمّ</div></div><div class="kpi"><div class="v">${n}</div><div class="l">لم يتم</div></div><div class="kpi"><div class="v">${Math.max(0,members.length-d-n)}</div><div class="l">ما تحدّد</div></div>`;
     const q=toEnDigits(F.q).trim();
     const l=members.filter(m=>(!q||m.name.includes(q)||m.num.includes(q)) && (F.show==="all"||(F.show==="none"&&!marks[m.num])||(F.show==="done"&&marks[m.num]===TK_DONE)||(F.show==="not"&&marks[m.num]===TK_NOT)));
-    $("#tm-l").innerHTML=l.length?l.map(m=>`<div class="arow"><div class="grow" style="min-width:0"><b>${esc(m.name)}</b>${rankTag(m)} <span class="muted" dir="ltr">#${m.num}</span></div>
-      <select class="ast" data-tm="${m.num}" aria-label="حالة ${esc(m.name)}"><option value="">—</option><option ${marks[m.num]===TK_DONE?"selected":""}>${TK_DONE}</option><option ${marks[m.num]===TK_NOT?"selected":""}>${TK_NOT}</option></select></div>`).join(""):'<p class="empty">لا نتائج.</p>';
+    $("#tm-l").innerHTML=l.length?l.map(m=>`<div class="arow"><div class="grow" style="min-width:0"><b>${esc(m.name)}</b>${rankTag(m)} <span class="muted" dir="ltr">#${esc(m.num)}</span></div>
+      <select class="ast" data-tm="${esc(m.num)}" aria-label="حالة ${esc(m.name)}"><option value="">—</option><option ${marks[m.num]===TK_DONE?"selected":""}>${TK_DONE}</option><option ${marks[m.num]===TK_NOT?"selected":""}>${TK_NOT}</option></select></div>`).join(""):'<p class="empty">لا نتائج.</p>';
     $("#tm-l").querySelectorAll("[data-tm]").forEach(sel=>{ sel.dataset.v=sel.value; sel.onchange=async()=>{ const n=sel.dataset.tm, v=sel.value, ref=doc(db,"tasks",t.id,"status",n);
       try{ if(v) await setDoc(ref,{state:v,by:S.user.uid,at:serverTimestamp()}); else await deleteDoc(ref); if(v) marks[n]=v; else delete marks[n]; draw(); }
       catch(e){ sel.value=sel.dataset.v; toast("تعذّر الحفظ: "+e.message); } }; });
@@ -1621,7 +1625,7 @@ async function renderRankings(){
     <ul class="rkc">${RK_LISTS.map(([,t])=>`<li>${t}</li>`).join("")}</ul></div>`; return; }
   const mine=S.member?.raht&&!isCouncil(S.member)?S.member.raht:"";
   const vOf=(k,names)=>vals&&Array.isArray(vals[k])?names.map(n=>vals[k].find(x=>x.k===n)?.v??null):null;
-  box.innerHTML=`<div class="card"><h3><span class="ii">${ICONS.trophy}</span>ترتيب الرهوط ${r.year}</h3>${vals?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">النسب ظاهرة لمجلس القيادة فقط.</p>':""}
+  box.innerHTML=`<div class="card"><h3><span class="ii">${ICONS.trophy}</span>ترتيب الرهوط ${esc(r.year)}</h3>${vals?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">النسب ظاهرة لمجلس القيادة فقط.</p>':""}
     ${RK_LISTS.map(([k,t])=>(r[k]||[]).length?`<p class="grp" style="margin:12px 0 6px">${t}</p>${rkList(r[k],mine,vOf(k,r[k]))}`:"").join("")}</div>`;
 }
 
@@ -1685,15 +1689,15 @@ async function custodyPage(){
   $("#main").innerHTML=`<h2 class="sec">العهدة</h2>
   <div class="kpis k3" style="margin-bottom:14px"><div class="kpi"><div class="v">${assets.length}</div><div class="l">الأدوات</div></div><div class="kpi"><div class="v">${open.length}</div><div class="l">عهدة عند الأعضاء</div></div><div class="kpi"><div class="v">${late.length}</div><div class="l">متأخرة عن موعدها</div></div></div>
   <div class="card"><h3>تسليم عهدة</h3>${assets.length?`
-    <label for="cu-a" style="margin-top:0">الأداة</label><select id="cu-a">${assets.map(a=>`<option value="${a.id}" ${(+a.qty||0)-out(a.id)<=0?"disabled":""}>${esc(a.name)} – متوفر ${(+a.qty||0)-out(a.id)} من ${+a.qty||0}</option>`).join("")}</select>
-    <label for="cu-m">العضو</label><select id="cu-m">${act.map(m=>`<option value="${m.num}">${esc(m.name)} #${m.num}</option>`).join("")}</select>
+    <label for="cu-a" style="margin-top:0">الأداة</label><select id="cu-a">${assets.map(a=>`<option value="${esc(a.id)}" ${(+a.qty||0)-out(a.id)<=0?"disabled":""}>${esc(a.name)} – متوفر ${(+a.qty||0)-out(a.id)} من ${+a.qty||0}</option>`).join("")}</select>
+    <label for="cu-m">العضو</label><select id="cu-m">${act.map(m=>`<option value="${esc(m.num)}">${esc(m.name)} #${esc(m.num)}</option>`).join("")}</select>
     <div class="row"><div><label for="cu-q">العدد</label><input id="cu-q" type="number" min="1" value="1" inputmode="numeric"></div><div><label for="cu-d">تاريخ التسليم</label><input id="cu-d" type="date" value="${today()}"></div></div>
     <label for="cu-due">موعد الإرجاع <span class="req">*</span></label><input id="cu-due" type="date" min="${today()}">
     <label for="cu-n">ملاحظة (اختياري)</label><input id="cu-n" placeholder="مثلاً: لمخيم الشتوي">
     <button class="btn block" id="cu-give" style="margin-top:12px">تسليم</button>`:'<p class="muted" style="margin:0">أضف أدوات أولاً من الأسفل.</p>'}</div>
   <p class="grp">عند الأعضاء الآن</p><div class="card list">${open.length?open.map(l=>{ const d=daysSince(l.from);
-    return `<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">${esc(l.name)} #${esc(l.num)} · من <span dir="ltr">${esc(l.from)}</span>${l.due?` · ترجع <span dir="ltr">${esc(l.due)}</span>`:""}${l.note?" · "+esc(l.note):""}</div></div>${loanLate(l)?'<span class="badge no">متأخرة</span>':""}<button class="btn sm soft" data-ret="${l.id}">إرجاع</button></div>`; }).join(""):'<p class="empty" style="margin:0">لا توجد عهدة عند أحد.</p>'}</div>
-  <p class="grp">الأدوات</p><div class="card list">${assets.length?assets.map(a=>`<button class="it rowbtn" data-as="${a.id}"><div class="grow"><b>${esc(a.name)}</b><div class="muted" style="font-size:13px">العدد ${+a.qty||0} · عند الأعضاء ${out(a.id)} · ${esc(a.cond||"سليمة")}${a.place?" · "+esc(a.place):""}</div></div>${ICONS.edit}</button>`).join(""):'<p class="empty" style="margin:0">لا توجد أدوات بعد.</p>'}
+    return `<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">${esc(l.name)} #${esc(l.num)} · من <span dir="ltr">${esc(l.from)}</span>${l.due?` · ترجع <span dir="ltr">${esc(l.due)}</span>`:""}${l.note?" · "+esc(l.note):""}</div></div>${loanLate(l)?'<span class="badge no">متأخرة</span>':""}<button class="btn sm soft" data-ret="${esc(l.id)}">إرجاع</button></div>`; }).join(""):'<p class="empty" style="margin:0">لا توجد عهدة عند أحد.</p>'}</div>
+  <p class="grp">الأدوات</p><div class="card list">${assets.length?assets.map(a=>`<button class="it rowbtn" data-as="${esc(a.id)}"><div class="grow"><b>${esc(a.name)}</b><div class="muted" style="font-size:13px">العدد ${+a.qty||0} · عند الأعضاء ${out(a.id)} · ${esc(a.cond||"سليمة")}${a.place?" · "+esc(a.place):""}</div></div>${ICONS.edit}</button>`).join(""):'<p class="empty" style="margin:0">لا توجد أدوات بعد.</p>'}
     <button class="btn block soft" id="cu-add" style="margin-top:10px">+ إضافة أداة</button></div>
   ${done.length?`<p class="grp">آخر المرجوعات</p><div class="card list">${done.map(l=>`<div class="it"><div class="grow"><b>${esc(l.assetName)}</b> <span class="muted">× ${+l.qty||1}</span><div class="muted" style="font-size:13px">${esc(l.name)} · <span dir="ltr">${esc(l.from)} → ${esc(l.to)}</span> · رجعت ${esc(l.returnCond||"")}</div></div></div>`).join("")}</div>`:""}`;
   const assetFields=a=>[{k:"name",label:"اسم الأداة",value:a?.name||""},{k:"qty",label:"العدد الكلي",type:"number",value:a?.qty??1},{k:"cond",label:"الحالة",type:"select",value:a?.cond||"سليمة",options:COND},{k:"place",label:"مكان التخزين (اختياري)",value:a?.place||""}];
@@ -1737,7 +1741,7 @@ async function actData(id){
 async function activitiesPage(){
   const q=await getDocs(collection(db,"activities")); const list=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const openL=list.filter(a=>a.status!=="closed"), closed=list.filter(a=>a.status==="closed");
-  const row=a=>`<button class="it rowbtn" data-ac="${a.id}"><div class="grow"><b>${esc(a.title)}</b><div class="muted" style="font-size:13px"><span dir="ltr">${esc(a.date)}</span>${a.place?" · "+esc(a.place):""} · ${+a.fee?fmtMoney(a.fee):"مجاني"}${a.status==="closed"?` · ${a.result>0?"فائض "+fmtMoney(a.result):a.result<0?"عجز "+fmtMoney(-a.result):"متوازن"}`:""}</div></div>${ICONS.chev}</button>`;
+  const row=a=>`<button class="it rowbtn" data-ac="${esc(a.id)}"><div class="grow"><b>${esc(a.title)}</b><div class="muted" style="font-size:13px"><span dir="ltr">${esc(a.date)}</span>${a.place?" · "+esc(a.place):""} · ${+a.fee?fmtMoney(a.fee):"مجاني"}${a.status==="closed"?` · ${a.result>0?"فائض "+fmtMoney(a.result):a.result<0?"عجز "+fmtMoney(-a.result):"متوازن"}`:""}</div></div>${ICONS.chev}</button>`;
   $("#main").innerHTML=`<h2 class="sec">الأنشطة والرحلات</h2>
   ${canManageAct()?`<div class="card"><h3>نشاط جديد</h3>
     <label for="ac-t" style="margin-top:0">الاسم</label><input id="ac-t" placeholder="مثلاً: رحلة وادي رم">
@@ -1769,7 +1773,7 @@ async function activityPage(id){
     ${canManageAct()&&!closed?'<button class="btn ghost block" id="av-edit" style="margin-top:8px">تعديل النشاط</button>':""}</div>
   ${canMoneyAct()?`<div class="card"><h3>مالية النشاط</h3><div class="kpis k3"><div class="kpi"><div class="v">${fmtMoney(income)}</div><div class="l">الوارد</div></div><div class="kpi"><div class="v">${fmtMoney(expense)}</div><div class="l">المصاريف</div></div><div class="kpi"><div class="v" style="color:${bal<0?"var(--bad)":"inherit"}">${fmtMoney(bal)}</div><div class="l">${bal<0?"عجز":"الرصيد"}</div></div></div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">الوارد = رسوم المشتركين الذين دفعوا (${main.filter(r=>r.paid).length}) + أي وارد آخر. لا ينعكس على صندوق العشيرة إلا عند الإغلاق.</p>
-    ${ledger.length?`<div class="list" style="margin-top:8px">${ledger.map(l=>`<button class="it rowbtn" data-lg="${l.id}"><div class="grow">${esc(l.note||"")}<div class="muted" style="font-size:13px" dir="ltr">${esc(l.date)}</div></div><b style="color:${l.type==="out"?"var(--bad)":"var(--ok)"}">${l.type==="out"?"−":"+"}${fmtMoney(l.amount)}</b></button>`).join("")}</div>`:""}
+    ${ledger.length?`<div class="list" style="margin-top:8px">${ledger.map(l=>`<button class="it rowbtn" data-lg="${esc(l.id)}"><div class="grow">${esc(l.note||"")}<div class="muted" style="font-size:13px" dir="ltr">${esc(l.date)}</div></div><b style="color:${l.type==="out"?"var(--bad)":"var(--ok)"}">${l.type==="out"?"−":"+"}${fmtMoney(l.amount)}</b></button>`).join("")}</div>`:""}
     ${!closed?`<div class="row" style="margin-top:10px"><button class="btn soft" data-addl="out">+ مصروف</button><button class="btn soft" data-addl="in">+ وارد ثاني</button></div>`:""}
     ${!closed&&has("finance")?`<button class="btn block" id="av-close" style="margin-top:10px">إغلاق النشاط و${bal>0?"تحويل الفائض للصندوق":bal<0?"تغطية العجز من الصندوق":"إقفاله"}</button>`:!closed?'<p class="muted" style="margin:10px 0 0;font-size:13px">الإغلاق والتحويل إلى الصندوق من مهام قائد المالية.</p>':`<p class="muted" style="margin:10px 0 0;font-size:13px">أُغلق بتاريخ ${esc(act.closedAt||"")}: ${act.result>0?"أُضيف الفائض إلى الصندوق":act.result<0?"انغطّى العجز من الصندوق":"بدون فرق"}.</p>`}</div>`:""}
   <p class="grp">المسجّلين (${main.length})${past?` · حضر ${attended}`:""}</p>
@@ -1809,9 +1813,9 @@ function regRow(r,act,closed,past){
   const money=canMoneyAct()&&!closed&&+act.fee>0&&!r.waitlist;
   return `<div class="arow"><div class="grow" style="min-width:0"><b>${esc(r.name)}</b> <span class="muted" dir="ltr">#${esc(r.num)}</span>
     <div class="muted" style="font-size:13px">${+act.fee?(r.paid?`دفع ${fmtMoney(r.amount||act.fee)}`:"لم يدفع"):"مجاني"}${r.waitlist?" · انتظار":""}</div></div>
-    ${money?`<label class="chk" style="margin:0"><input type="checkbox" data-rp="${r.id}" ${r.paid?"checked":""}> دفع</label>`:""}
-    ${canMoneyAct()&&past&&!r.waitlist?`<select class="ast" data-ra="${r.id}" aria-label="حضور ${esc(r.name)}" style="max-width:110px"><option value="">—</option><option value="1" ${r.attended===true?"selected":""}>حضر</option><option value="0" ${r.attended===false?"selected":""}>لم يحضر</option></select>`:""}
-    ${canMoneyAct()&&!closed?`<button class="btn sm ${r.waitlist?"soft":"ghost"}" data-rx="${r.id}">${r.waitlist?"تثبيت":"إلغاء"}</button>`:""}</div>`;
+    ${money?`<label class="chk" style="margin:0"><input type="checkbox" data-rp="${esc(r.id)}" ${r.paid?"checked":""}> دفع</label>`:""}
+    ${canMoneyAct()&&past&&!r.waitlist?`<select class="ast" data-ra="${esc(r.id)}" aria-label="حضور ${esc(r.name)}" style="max-width:110px"><option value="">—</option><option value="1" ${r.attended===true?"selected":""}>حضر</option><option value="0" ${r.attended===false?"selected":""}>لم يحضر</option></select>`:""}
+    ${canMoneyAct()&&!closed?`<button class="btn sm ${r.waitlist?"soft":"ghost"}" data-rx="${esc(r.id)}">${r.waitlist?"تثبيت":"إلغاء"}</button>`:""}</div>`;
 }
 async function renderMyActivities(){
   const box=$("#ac-card"); if(!box) return; const num=S.profile.memberNumber;
@@ -1827,7 +1831,7 @@ async function renderMyActivities(){
         return `<div class="it" style="align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0"><div class="grow"><b>${esc(a.title)}</b><div class="muted" style="font-size:13px"><span dir="ltr">${esc(a.date)}</span>${a.place?" · "+esc(a.place):""} · ${+a.fee?fmtMoney(a.fee):"مجاني"}${left!=null?` · ${left?`باقي ${left} مقعد`:"اكتملت المقاعد"}`:""}</div>
           ${a.details?`<p style="margin:4px 0 0;font-size:14px;white-space:pre-wrap">${esc(a.details)}</p>`:""}
           ${r?`<p style="margin:6px 0 0;font-size:13px">${r.waitlist?'<span class="badge wait">قائمة الانتظار</span>':'<span class="badge ok">مسجّل</span>'} ${+a.fee&&!r.waitlist?(r.paid?'<span class="badge ok">مدفوع</span>':`<span class="badge no">سلّم ${fmtMoney(a.fee)} لمنظّم النشاط</span>`):""}</p>`:""}</div>
-          ${can?(r?(!r.paid?`<button class="btn sm ghost" data-unreg="${a.id}">إلغاء</button>`:""):`<button class="btn sm" data-reg="${a.id}" data-full="${left===0?1:0}">${left===0?"انتظار":"سجّلني"}</button>`):'<span class="muted" style="font-size:12px">انتهى التسجيل</span>'}</div>`; }).join("")}
+          ${can?(r?(!r.paid?`<button class="btn sm ghost" data-unreg="${esc(a.id)}">إلغاء</button>`:""):`<button class="btn sm" data-reg="${esc(a.id)}" data-full="${left===0?1:0}">${left===0?"انتظار":"سجّلني"}</button>`):'<span class="muted" style="font-size:12px">انتهى التسجيل</span>'}</div>`; }).join("")}
       ${yr.length?`<p class="muted" style="margin:10px 0 0">مشاركتك في الأنشطة هذه السنة: حضرت <b>${att}</b> من أصل <b>${yr.length}</b> سجّلت فيها.</p>`:""}</div>`;
     box.querySelectorAll("[data-reg]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
       try{ const wl=b.dataset.full==="1", bt=writeBatch(db); bt.set(doc(db,"activities",b.dataset.reg,"regs",num),{num,name:myName(),at:serverTimestamp(),waitlist:wl}); if(!wl) bt.update(doc(db,"activities",b.dataset.reg),{count:increment(1)}); await bt.commit(); dirty(); toast(b.dataset.full==="1"?"أُضفت إلى قائمة الانتظار":"تم تسجيلك في النشاط"); renderMyActivities(); }catch(e){ b.disabled=false; toast("تعذّر التسجيل: "+e.message); } });
@@ -1848,9 +1852,9 @@ async function viewRecord(){
   <div>${(()=>{ const C=2*Math.PI*74, v=st.rate||0; return `<div class="ring"><svg viewBox="0 0 190 190" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8102A"/><stop offset="1" stop-color="#FF5A5F"/></linearGradient></defs><circle cx="95" cy="95" r="74" fill="none" stroke="var(--track)" stroke-width="15"/>${v>0?`<circle cx="95" cy="95" r="74" fill="none" stroke="url(#rg)" stroke-width="15" stroke-linecap="round" stroke-dasharray="${(C*v).toFixed(1)} 999"/>`:""}</svg>
       <div class="rv0">${st.rate==null?'<b>—</b>':`<b dir="ltr" data-cu="${Math.round(v*100)}" data-suf="%">${pct(st.rate)}</b><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span>`}</div></div>`; })()}
     <p class="rsum">${st.rate==null?"تظهر نسبتك بعد أول لقاء يُسجَّل فيه حضورك.":LANG==="en"?`Attended <b>${st.ok}</b> of <b>${st.reg}</b> recorded meetings and activities`:`حضرت <b>${st.ok}</b> من أصل <b>${st.reg}</b> ${st.reg===1?"لقاء ونشاط":"لقاءات وأنشطة"} سُجّلت`}</p></div>
-  <div class="card"><div class="between" style="margin-bottom:12px"><h3 style="margin:0">أشهر السنة</h3>${st.conf?`<span class="muted">المؤتمر: <b class="st-${st.conf.split(" ")[0]}">${st.conf}</b></span>`:""}</div>
+  <div class="card"><div class="between" style="margin-bottom:12px"><h3 style="margin:0">أشهر السنة</h3>${st.conf?`<span class="muted">المؤتمر: <b class="st-${esc(st.conf.split(" ")[0])}">${esc(st.conf)}</b></span>`:""}</div>
     <div class="ms">${MONTHS.map((mn,i)=>{ const s=recs[i+1], k=s==="حاضر"?"ok":s&&s.startsWith("غائب")?"no":s?"wa1":OFF(types[i])?"off":"", cur=i===new Date().getMonth()&&viewYear()===activeYear();
-      return `<div class="${k}" style="--i:${i}" title="${mn}: ${s||types[i]}"><i>${k==="ok"?ICONS.check:k==="no"?ICONS.x:k==="wa1"?ICONS.clock:""}</i><span class="${cur?"cur":""}">${i+1}</span></div>`; }).join("")}</div>
+      return `<div class="${k}" style="--i:${i}" title="${esc(`${mn}: ${s||types[i]}`)}"><i>${k==="ok"?ICONS.check:k==="no"?ICONS.x:k==="wa1"?ICONS.clock:""}</i><span class="${cur?"cur":""}">${i+1}</span></div>`; }).join("")}</div>
     <div class="mlg"><span><i style="background:var(--okb)"></i>حاضر</span><span><i style="background:var(--warnb)"></i>متأخر أو غادر مبكراً</span><span><i style="background:var(--badb)"></i>غائب</span></div>
     <details class="more"><summary>التفاصيل</summary>
     <div class="kpis" style="margin-bottom:12px">
@@ -1859,7 +1863,7 @@ async function viewRecord(){
       <div class="kpi"><div class="v">${st.c["غائب"]}</div><div class="l">غياب</div></div>
       <div class="kpi"><div class="v">${st.c["متأخر"]}</div><div class="l">تأخير</div></div>
     </div><div class="tbl-wrap"><table class="rec"><tr><th>الشهر</th><th>النوع</th><th>الحضور</th><th>الوقت</th></tr>
-  ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(OFF(types[i])?types[i]:"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${s.split(" ")[0]}">${s}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${tm.time||""}${tm.leave?" → "+tm.leave:""}</td></tr>`}).join("")}
+  ${MONTHS.map((mn,i)=>{const s=recs[i+1]||(OFF(types[i])?types[i]:"—");const tm=COUNTS.has(s)?(tms[i+1]||{}):{};return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${esc(s.split(" ")[0])}">${esc(s)}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${esc(tm.time||"")}${tm.leave?" → "+esc(tm.leave):""}</td></tr>`}).join("")}
   </table></div></details></div>
   <div class="card"><h3>نواقصي</h3>
     ${st.alerts.length? st.alerts.map(a=>`<div class="alert"><span class="ii">${ICONS.warn}</span>${a}</div>`).join("") : '<p class="muted">لا تنبيهات عليك. استمر</p>'}
@@ -1895,14 +1899,43 @@ const seenKey=()=>"nz_seen_"+S.user.uid;
 function getSeen(){ try{ return JSON.parse(localStorage.getItem(seenKey())||"[]"); }catch(e){ return []; } }
 function markSeen(ids){ try{ localStorage.setItem(seenKey(),JSON.stringify([...new Set([...getSeen(),...ids])].slice(-300))); }catch(e){} }
 function setAnnBadge(n){ const b=$("#ann-bdg"); if(!b) return; b.textContent=n>9?"9+":n; b.classList.toggle("hidden",!n); }
-const annImgs=a=>(a.images||[]).filter(u=>String(u).startsWith("data:image/"));
+const annImgs=a=>(a.images||[]).filter(u=>/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(u)));
 // الإعلانات اللي ما انقرأت بتطلع كعدد على تبويب الإعلانات
+// ================= جولة أول دخول =================
+// بتطلع لحالها مرة وحدة، وبتنعاد من «حسابي». بتضوّي على الزر الحقيقي وبتشرحه بسطر
+const TOUR=()=>[
+  [null,"أهلاً بك في نظام العشيرة","جولة سريعة تعرّفك على أهم الأماكن."],
+  ["#qr-b","رمز حضورك","اعرضه على قائد الحضور يوم اللقاء. اضغط عليه ليكبر."],
+  ['[data-tab="rec"]',"سجلي","حضورك ورسومك وتكاليفك، شهراً بشهر."],
+  ['[data-tab="clan"]',"العشيرة","الأنشطة والرحلات والتسجيل فيها، وترتيب الرهوط."],
+  ['[data-tab="ann"]',"الإعلانات","كل جديد هنا، والرقم الأحمر يعني إعلاناً لم تقرأه."],
+  ...(anyRole()?[['[data-tab="lead"]',"القيادة","صفحات دورك وصلاحياتك."]]:[]),
+  ["#b-av","حسابك","اللغة والوضع الداكن وتغيير كلمة السر، وإعادة هذه الجولة."]];
+const tourKey=()=>"nz_tour_"+(S.profile?.memberNumber||"");
+const tourSeen=()=>{ try{ return !!localStorage.getItem(tourKey()); }catch(e){ return true; } };
+function startTour(){
+  document.querySelector(".tour")?.remove(); const st=TOUR().filter(([q])=>!q||document.querySelector(q)), w=document.createElement("div"); w.className="tour"; let i=0;
+  try{ localStorage.setItem(tourKey(),"1"); }catch(e){}
+  w.innerHTML='<div class="thole"></div><div class="tbox" role="dialog" aria-modal="true" aria-live="polite" tabindex="-1"></div>'; document.body.append(w);
+  const hole=w.firstChild, box=w.lastChild, place=()=>{ const q=st[i][0], e=q&&document.querySelector(q); w.classList.toggle("nohole",!e);
+    box.style.bottom="auto"; if(!e){ box.style.top="50%"; box.style.transform="translate(-50%,-50%)"; return; }
+    const r=e.getBoundingClientRect(), p=7, H=innerHeight, bh=box.offsetHeight; Object.assign(hole.style,{left:r.left-p+"px",top:r.top-p+"px",width:r.width+2*p+"px",height:r.height+2*p+"px",borderRadius:q==="#qr-b"?"24px":"40px"});
+    box.style.transform="translateX(-50%)"; if(r.top>H/2){ box.style.top="auto"; box.style.bottom=H-r.top+p+14+"px"; } else box.style.top=Math.min(H-bh-12,r.bottom+p+14)+"px"; };
+  const end=()=>{ removeEventListener("resize",place); removeEventListener("hashchange",end); document.removeEventListener("keydown",key); w.remove(); };
+  const draw=()=>{ const [,t,d]=st[i], last=i===st.length-1;
+    box.innerHTML=`${i?"":'<img src="logo.svg" alt="" width="72" height="72">'}<h3>${t}</h3><p>${d}</p><div class="tdots" aria-hidden="true">${st.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div><div class="tact"><button class="btn ghost" data-t="${i?"prev":"skip"}">${i?"السابق":"تخطّي"}</button><button class="btn" data-t="next">${last?"ابدأ":i?"التالي":"ابدأ الجولة"}</button></div>${i&&!last?'<button class="lnk tskip" data-t="skip">تخطّي الجولة</button>':""}`; place(); box.focus({preventScroll:true}); };
+  const act=a=>{ if(a==="skip"||(a==="next"&&i===st.length-1)) return end(); i=Math.max(0,i+(a==="next"?1:-1)); draw(); };
+  const key=e=>{ if(e.key==="Escape") end(); };
+  w.onclick=e=>{ const a=e.target.dataset?.t; if(a) act(a); }; addEventListener("resize",place); addEventListener("hashchange",end); document.addEventListener("keydown",key); draw();
+}
+// بتستنى لتجهز صفحة البطاقة وما يكون في نافذة مفتوحة
+function offerTour(){ if(!S.user||tourSeen()) return; if(document.querySelector(".mdl,.tour")||S.tab!=="home"||S.sub||!$("#qr-b")){ setTimeout(offerTour,1500); return; } scrollTo(0,0); startTour(); }
 // ================= تثبيت التطبيق =================
 // بتطلع لحالها مرة وحدة على الجوال إذا التطبيق مش مثبّت، وبعدها بتضل موجودة في «حسابي»
 const isInstalled=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const isPhone=()=>isIOS()||/Android/i.test(navigator.userAgent);
 function offerInstall(){ if(isInstalled()||!isPhone()||!S.user) return; try{ if(localStorage.getItem("nz_inst")) return; }catch(e){ return; }
-  if(document.querySelector(".mdl")||S.tab!=="home") return void setTimeout(offerInstall,4000);
+  if(document.querySelector(".mdl,.tour")||S.tab!=="home"||!tourSeen()) return void setTimeout(offerInstall,3000);
   try{ localStorage.setItem("nz_inst","1"); }catch(e){} installSheet(); }
 function installSheet(){ const ios=isIOS(), pr=window.__inst, w=document.createElement("div"); w.className="mdl";
   const steps=ios?[[ICONS.share,"اضغط زر المشاركة في المتصفح"],[ICONS.plus,"اختر «إضافة إلى الشاشة الرئيسية»"],[ICONS.check,"اضغط «إضافة»"]]:[['<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',"افتح قائمة المتصفح (النقاط الثلاث)"],[ICONS.plus,"اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»"],[ICONS.check,"أكّد الإضافة"]];
@@ -1918,7 +1951,7 @@ async function viewAnnouncements(){
   const items=await myAnnouncements(); const seen=new Set(getSeen());
   const unread=()=>items.filter(a=>!seen.has(a.id)).length;
   const body=a=>`<div class="anb"><p style="white-space:pre-wrap;margin:0 0 6px" data-notr>${esc(a.body)}</p>${annImgs(a).map(u=>`<div class="ann-imgs"><img src="${u}" alt="صورة مرفقة بإعلان ${esc(a.title)}" loading="lazy"></div>`).join("")}${a.imagesRemoved?`<p class="muted" style="font-size:13px;margin:0 0 4px"><span class="ii">${ICONS.imgoff}</span>حُذفت صور هذا الإعلان تلقائياً لقِدمه.</p>`:""}<p class="muted" style="margin:0;font-size:13px">${a.target==="all"?"للعشيرة":esc(a.target)} · ${esc(a.byName||"")} · حتى <span dir="ltr">${esc(annUntil(a))}</span></p></div>`;
-  $("#main").innerHTML=`<h2 class="sec">الإعلانات</h2>${items.length?`<p class="muted" id="an-un" style="margin:-6px 0 10px"></p><div class="card list">${items.map(a=>`<div class="anr${seen.has(a.id)?"":" new"}" data-an="${a.id}">
+  $("#main").innerHTML=`<h2 class="sec">الإعلانات</h2>${items.length?`<p class="muted" id="an-un" style="margin:-6px 0 10px"></p><div class="card list">${items.map(a=>`<div class="anr${seen.has(a.id)?"":" new"}" data-an="${esc(a.id)}">
       <button class="rowbtn anh" aria-expanded="false"><span class="dot" aria-hidden="true"></span><span class="grow"><b data-notr>${esc(a.title)}</b><span class="muted" style="display:block;font-size:13px" dir="ltr">${esc(annFrom(a))}</span></span>${ICONS.chev}</button>
       <div class="anx hidden"></div></div>`).join("")}</div>`
     :'<p class="empty">لا إعلانات حالياً.</p>'}`;
@@ -1995,6 +2028,13 @@ async function allMembers(){
   const s=await getDocs(q);
   return s.docs.map(d=>({num:d.id,...d.data()})).sort((a,b)=>a.num.localeCompare(b.num));
 }
+// الدفعات: كلها للمالية والرائد الأكبر، ولرائد الرهط دفعات أفراد رهطه فقط
+async function payDocs(members){ if(has("finance")||has("senior")) return getDocs(collection(db,"payments"));
+  const q=await Promise.all(members.map(m=>getDocs(query(collection(db,"payments"),where("num","==",m.num))))); return {docs:q.flatMap(x=>x.docs)}; }
+// الملاحظات: لرائد الرهط ملاحظات أفراد رهطه، ومن ملاحظاته هو الظاهرة له فقط
+async function noteDocs(members){ if(isStaff()) return getDocs(query(collection(db,"notes"),orderBy("date","desc"),limit(40)));
+  const me=S.profile.memberNumber, q=await Promise.all(members.map(m=>getDocs(m.num===me?query(collection(db,"notes"),where("num","==",me),where("visibility","==","member")):query(collection(db,"notes"),where("num","==",m.num)))));
+  return {docs:q.flatMap(x=>x.docs).sort((a,b)=>(b.data().date||"").localeCompare(a.data().date||"")).slice(0,40)}; }
 async function monthRecords(m, y){
   const s=await getDocs(collection(db,"attendance",monthKey(m, y||viewYear()),"records"));
   const r={}; s.docs.forEach(d=>r[d.id]=d.data()); return r;
@@ -2138,11 +2178,11 @@ async attendance(){
     let l=members.filter(x=>(!rf||x.raht===rf) && (!q || x.name.toLowerCase().includes(q) || x.num.includes(q.replace(/^#/,""))));
     if(!q){ if(show==="todo") l=l.filter(x=>!recs[x.num]); else if(show==="in") l=l.filter(x=>COUNTS.has(recs[x.num]?.status)); else if(show==="out") l=l.filter(x=>/غائب/.test(recs[x.num]?.status||"")); else if(show==="exc") l=l.filter(x=>rsvp[x.num]?.status==="معتذر"); }
     $("#at-list").innerHTML=l.length?l.map(x=>{const rc=recs[x.num]||{}, rv=rsvp[x.num];
-      return `<div class="arow"><div class="grow" style="min-width:0"><b>${esc(x.name)}</b>${rankTag(x)} <span class="muted" dir="ltr">#${x.num}</span>
-        <div class="muted" style="font-size:12.5px">${x.raht?esc(x.raht)+" · ":""}<span class="rvt ${rv?.status||""}">${rv?"أعلن: "+RSVP[rv.status]:"لم يرد"}</span>${rc.time?` · <span dir="ltr">${rc.time}${rc.leave?" → "+rc.leave:""}</span>`:""}</div>
+      return `<div class="arow"><div class="grow" style="min-width:0"><b>${esc(x.name)}</b>${rankTag(x)} <span class="muted" dir="ltr">#${esc(x.num)}</span>
+        <div class="muted" style="font-size:12.5px">${x.raht?esc(x.raht)+" · ":""}<span class="rvt ${rv?.status||""}">${rv?"أعلن: "+RSVP[rv.status]:"لم يرد"}</span>${rc.time?` · <span dir="ltr">${esc(rc.time)}${rc.leave?" → "+esc(rc.leave):""}</span>`:""}</div>
         ${rv?.note?`<div class="rvn" data-notr>${esc(rv.note)}</div>`:""}</div>
-        <select class="ast ${rc.status?"st-"+rc.status.split(" ")[0]:""}" data-n="${x.num}" aria-label="حالة ${esc(x.name)}"><option value="">— الحالة —</option>${STATUSES.map(s=>`<option ${rc.status===s?"selected":""}>${s}</option>`).join("")}</select>
-        ${rc.status?`<button class="edbtn" data-ar="${x.num}" aria-label="تعديل تسجيل ${esc(x.name)}">${ICONS.edit}</button>`:""}</div>`}).join("")
+        <select class="ast ${rc.status?"st-"+rc.status.split(" ")[0]:""}" data-n="${esc(x.num)}" aria-label="حالة ${esc(x.name)}"><option value="">— الحالة —</option>${STATUSES.map(s=>`<option ${rc.status===s?"selected":""}>${s}</option>`).join("")}</select>
+        ${rc.status?`<button class="edbtn" data-ar="${esc(x.num)}" aria-label="تعديل تسجيل ${esc(x.name)}">${ICONS.edit}</button>`:""}</div>`}).join("")
       : `<p class="empty" style="margin:8px 0">${q?"لا نتائج.":show==="todo"?"كل الأعضاء مسجّلين":"لا أحد."}</p>`;
     $("#at-list").querySelectorAll("select[data-n]").forEach(sl=>sl.onchange=()=>{ if(sl.value) setStatus(sl.dataset.n,sl.value,true); });
     $("#at-list").querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{ const n=b.dataset.ar, rc=recs[n]||{}, x=members.find(y=>y.num===n), mk=monthKey(+$("#at-m").value);
@@ -2205,13 +2245,13 @@ async attendance(){
       const mem=members.find(x=>x.num===num); if(!mem){ $("#at-last").innerHTML=`<p class="msg err">#${num} غير موجود في القائمة</p>`; return; }
       if(mode==="out"){
         const rc=recs[num]; if(!rc||!COUNTS.has(rc.status)){ $("#at-last").innerHTML=`<p class="msg err">${esc(mem.name)}: لم يُسجَّل حضوره بعد</p>`; return; }
-        if(rc.leave){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · غادر <span dir="ltr">${rc.leave}</span> · مسجّل مسبقاً</p>`; return; }
+        if(rc.leave){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · غادر <span dir="ltr">${esc(rc.leave)}</span> · مسجّل مسبقاً</p>`; return; }
         const hhmm=hhmmNow(); const early=hhmm<$("#at-e").value;
         await setStatus(num, early?"مغادرة مبكرة":rc.status, false, rc.time||null, hhmm);
         $("#at-last").innerHTML=`<div class="scanok ${early?"late":""}"><b>${esc(mem.name)}</b><span>${early?"مغادرة مبكرة":"غادر في الموعد"} · <span dir="ltr">${hhmm}</span></span></div>`;
         if(navigator.vibrate) navigator.vibrate(early?[60,60,60]:80); return;
       }
-      if(recs[num]?.time){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · ${esc(recs[num].status)} (<span dir="ltr">${recs[num].time}</span>) · مسجّل مسبقاً</p>`; return; }
+      if(recs[num]?.time){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · ${esc(recs[num].status)} (<span dir="ltr">${esc(recs[num].time)}</span>) · مسجّل مسبقاً</p>`; return; }
       const hhmm=hhmmNow(); const st = hhmm>cutoff() ? "متأخر" : "حاضر";
       await setStatus(num,st,false,hhmm);
       $("#at-last").innerHTML=`<div class="scanok ${st==="متأخر"?"late":""}"><b>${esc(mem.name)}</b><span>${st} · <span dir="ltr">${hhmm}</span></span></div>`;
@@ -2223,7 +2263,7 @@ async attendance(){
 
 // ---------- رسوم الأعضاء (شهراً بشهر) ----------
 async fees(){
-  const [all,ps]=await Promise.all([allMembers(),getDocs(collection(db,"payments"))]);
+  const all=await allMembers(), ps=await payDocs(all);
   const members=all.filter(m=>feeDue(m)>0); const nums=new Set(members.map(m=>m.num));
   const pays=ps.docs.map(d=>({id:d.id,...d.data()})).filter(p=>nums.has(p.num));
   const byNum={}; pays.forEach(p=>(byNum[p.num]=byNum[p.num]||[]).push(p));
@@ -2265,7 +2305,7 @@ async fees(){
       $("#f-list").innerHTML=l.length?l.map(r=>{const n=lateOf(r.pm).length, jd=joinDue(r)&&!r.pm.join;
         const st=F.show==="join"?(r.pm.join?'<span class="badge ok">دفع الانتساب</span>':'<span class="badge no">الانتساب غير مدفوع</span>')
           : owes(r)?`<span class="badge no">${n?lateTxt(n):"انتساب"} · ${fmtMoney(owes(r))}</span>`:'<span class="badge ok">ملتزم</span>';
-        return `<button class="it rowbtn" data-fm="${r.num}"><div class="grow"><b>${esc(r.name)}</b>${rankTag(r)}<div class="muted"><span dir="ltr">#${r.num}</span>${r.raht?" · "+esc(r.raht):""}${jd&&F.show!=="join"&&n?" · + انتساب":""}</div></div>${st}${ICONS.chev}</button>`}).join("")
+        return `<button class="it rowbtn" data-fm="${esc(r.num)}"><div class="grow"><b>${esc(r.name)}</b>${rankTag(r)}<div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht?" · "+esc(r.raht):""}${jd&&F.show!=="join"&&n?" · + انتساب":""}</div></div>${st}${ICONS.chev}</button>`}).join("")
         : `<p class="empty" style="margin:8px 0">${q?"لا نتائج.":F.show==="late"?"لا يوجد متأخرون":"لا أعضاء."}</p>`;
       $("#f-list").querySelectorAll("[data-fm]").forEach(b=>b.onclick=()=>openMember(rows.find(x=>x.num===b.dataset.fm))); };
     $("#f-bulk")&&($("#f-bulk").onclick=bulkClaim);
@@ -2324,7 +2364,7 @@ async fees(){
       w.innerHTML=`<div class="box pop" role="dialog" aria-modal="true" aria-label="دفعات سابقة"><h3>دفعات سابقة</h3>
         <p class="muted" style="margin:-4px 0 8px;font-size:13px;font-weight:400">للمبالغ المسجّلة في الصندوق مسبقاً فقط: تُحتسب مدفوعة للعضو ولا تُضاف إلى الصندوق. سجّل الدفعات العادية، حتى المتأخرة، من صفحة العضو.</p>
         <label for="lg-m" style="margin-top:0">الشهر</label><select id="lg-m">${months.map(x=>`<option value="${x}" ${x===ym?"selected":""}>${ymLabel(x)}</option>`).join("")}</select>
-        <div class="lgl">${l.length?l.map(r=>`<label class="chk"><input type="checkbox" data-lg="${r.num}"> ${esc(r.name)} <span class="muted" dir="ltr">#${r.num}</span></label>`).join(""):'<p class="muted">كل الأعضاء مسدّدون لهذا الشهر.</p>'}</div>
+        <div class="lgl">${l.length?l.map(r=>`<label class="chk"><input type="checkbox" data-lg="${esc(r.num)}"> ${esc(r.name)} <span class="muted" dir="ltr">#${esc(r.num)}</span></label>`).join(""):'<p class="muted">كل الأعضاء مسدّدون لهذا الشهر.</p>'}</div>
         <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="x">إلغاء</button><button class="btn" data-a="ok">حفظ</button></div></div>`;
       $("#lg-m").onchange=e=>draw(e.target.value);
       w.onclick=async e=>{ const a=e.target.closest?.("[data-a]")?.dataset.a; if(a==="x"||e.target===w) return w.remove();
@@ -2386,7 +2426,7 @@ async fees(){
       // الأشهر التي سُجّلت بدفعة واحدة تظهر بسطر واحد
       const by={}; mine.forEach(p=>{ if(p.grp) (by[p.grp]=by[p.grp]||[]).push(p); });
       const G=Object.values(by).filter(g=>g.length>1).map(g=>g.sort((a,b)=>paymentYm(a).localeCompare(paymentYm(b)))), inG=new Set(G.flat().map(p=>p.id));
-      $("#main").innerHTML=`<div class="card"><div class="between"><div><h3 style="margin:0">${esc(r.name)}</h3><div class="muted"><span dir="ltr">#${r.num}</span>${r.raht?" · "+esc(r.raht):""}</div></div>
+      $("#main").innerHTML=`<div class="card"><div class="between"><div><h3 style="margin:0">${esc(r.name)}</h3><div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht?" · "+esc(r.raht):""}</div></div>
         ${owes(r)?`<span class="badge no">عليه ${fmtMoney(owes(r))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
         ${late.length?`<p class="muted" style="margin:10px 0 0">متأخر: ${late.map(ymLabel).join("، ")}</p>`:""}</div>
       ${fin&&fee>0&&spreadPay(r.pm,0).max>0?`<div class="card"><h3>تسجيل دفعة</h3>
@@ -2552,22 +2592,22 @@ async fund(){
 // ---------- طلبات الانتساب ----------
 async apps(){
   const s=await getDocs(query(collection(db,"applications"),where("status","==","pending")));
-  const list=s.docs.map(d=>({id:d.id,...d.data()}));
+  const list=s.docs.filter(d=>/^[A-Za-z0-9]{1,40}$/.test(d.id)).map(d=>({id:d.id,...d.data()}));   // المعرّف يختاره المُرسل، فلا يُعرض إلا السليم
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">طلبات الانتساب</h2>${list.length?list.map(a=>`<div class="card">
     <h3>${esc(a.name)}</h3><p class="muted" style="margin:0 0 8px">${esc(a.phone)} · ${esc(a.dob)} · و: <span dir="ltr">${esc(a.nationalId||"")}</span> · ${esc(eduText(a))} · ${esc(a.city)} · ${esc(a.skill1)} ${a.skill2?"، "+esc(a.skill2):""}</p>
-    <div class="row wrap"><div><label>الصفة</label><select data-rank="${a.id}">${RANKS.map(r=>`<option>${r}</option>`).join("")}</select></div>
-    <div><label>الرهط</label><select data-raht="${a.id}"><option value="">بدون رهط</option>${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select></div></div>
-    <div class="row wrap"><div><label>الحالة</label><select data-st="${a.id}"><option>مستجد</option><option>مستمر</option></select></div>
-    <div class="hidden" data-jdw="${a.id}"><label>تاريخ الانضمام للمجموعة</label><input type="date" data-jd="${a.id}" max="${today()}" value="${today()}"></div></div>
-    <p class="muted" style="margin:6px 0 0;font-size:13px" data-jfn="${a.id}">عليه رسوم انتساب ${fmtMoney(+S.settings.joinFee||0)}.</p>
-    <div class="row" style="margin-top:10px"><button class="btn" data-ok="${a.id}">اعتماد</button><button class="btn danger" data-no="${a.id}">رفض</button></div></div>`).join("")
+    <div class="row wrap"><div><label>الصفة</label><select data-rank="${esc(a.id)}">${RANKS.map(r=>`<option>${r}</option>`).join("")}</select></div>
+    <div><label>الرهط</label><select data-raht="${esc(a.id)}"><option value="">بدون رهط</option>${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select></div></div>
+    <div class="row wrap"><div><label>الحالة</label><select data-st="${esc(a.id)}"><option>مستجد</option><option>مستمر</option></select></div>
+    <div class="hidden" data-jdw="${esc(a.id)}"><label>تاريخ الانضمام للمجموعة</label><input type="date" data-jd="${esc(a.id)}" max="${today()}" value="${today()}"></div></div>
+    <p class="muted" style="margin:6px 0 0;font-size:13px" data-jfn="${esc(a.id)}">عليه رسوم انتساب ${fmtMoney(+S.settings.joinFee||0)}.</p>
+    <div class="row" style="margin-top:10px"><button class="btn" data-ok="${esc(a.id)}">اعتماد</button><button class="btn danger" data-no="${esc(a.id)}">رفض</button></div></div>`).join("")
     :'<p class="empty">لا طلبات جديدة.</p>'}`;
   // المستمر: تاريخ انضمامه الحقيقي وبدون رسوم انتساب. المستجد: اليوم ومع رسوم انتساب
   $("#main").querySelectorAll("[data-st]").forEach(sel=>sel.onchange=()=>{ const id=sel.dataset.st, old=sel.value==="مستمر";
     $(`[data-jdw="${id}"]`).classList.toggle("hidden",!old); $(`[data-jfn="${id}"]`).textContent=old?"بدون رسوم انتساب (عضو مستمر).":`عليه رسوم انتساب ${fmtMoney(+S.settings.joinFee||0)}.`; });
   $("#main").querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{
-    b.disabled=true; const a=list.find(x=>x.id===b.dataset.ok); const raht=$(`[data-raht="${a.id}"]`).value, rank=$(`[data-rank="${a.id}"]`).value, st=$(`[data-st="${a.id}"]`).value, old=st==="مستمر";
-    const num=await createMember({name:a.name,phone:a.phone,dob:a.dob,nationalId:a.nationalId||"",eduStatus:eduOf(a),university:a.university||"",major:a.major||"",studyYear:a.studyYear||"",job:a.job||"",city:a.city,skill1:a.skill1,skill2:a.skill2,raht,rank,status:st,joinFee:!old,joinDate:old?($(`[data-jd="${a.id}"]`).value||today()):today()});
+    b.disabled=true; const a=list.find(x=>x.id===b.dataset.ok); const raht=$(`[data-raht="${esc(a.id)}"]`).value, rank=$(`[data-rank="${esc(a.id)}"]`).value, st=$(`[data-st="${esc(a.id)}"]`).value, old=st==="مستمر";
+    const num=await createMember({name:a.name,phone:a.phone,dob:a.dob,nationalId:a.nationalId||"",eduStatus:eduOf(a),university:a.university||"",major:a.major||"",studyYear:a.studyYear||"",job:a.job||"",city:a.city,skill1:a.skill1,skill2:a.skill2,raht,rank,status:st,joinFee:!old,joinDate:old?($(`[data-jd="${esc(a.id)}"]`).value||today()):today()});
     const batch=writeBatch(db);
     batch.update(doc(db,"applications",a.id),{status:"approved",number:num});
     batch.set(doc(db,"applicationStatus",a.statusKey),{status:"approved",number:num});
@@ -2594,7 +2634,7 @@ async members(){
   <div class="card list" id="mb-list"></div>`;
   const ACC={on:'<span class="badge ok">مفعّل</span>',off:'<span class="badge no">غير مفعّل</span>',reset:'<span class="badge wait">بانتظار إعادة التفعيل</span>'};
   const draw=()=>{const qq=toEnDigits($("#mb-q").value.trim());
-    $("#mb-list").innerHTML=list.filter(m=>(!qq||m.name.includes(qq)||m.num.includes(qq))&&(flt==="all"||(flt==="on"?st[m.num]==="on":st[m.num]!=="on"))).map(m=>`<button class="it rowbtn" data-prof="${m.num}"><div class="grow"><b>${esc(m.name)}</b>${rankTag(m,true)}<div class="muted"><span dir="ltr">#${m.num}</span>${m.raht?" · "+esc(m.raht):""} · ${esc(m.status||"")}</div><div style="margin-top:4px">${ACC[st[m.num]]}</div></div>${ICONS.chev}</button>`).join("")||'<p class="empty">لا نتائج.</p>';
+    $("#mb-list").innerHTML=list.filter(m=>(!qq||m.name.includes(qq)||m.num.includes(qq))&&(flt==="all"||(flt==="on"?st[m.num]==="on":st[m.num]!=="on"))).map(m=>`<button class="it rowbtn" data-prof="${esc(m.num)}"><div class="grow"><b>${esc(m.name)}</b>${rankTag(m,true)}<div class="muted"><span dir="ltr">#${esc(m.num)}</span>${m.raht?" · "+esc(m.raht):""} · ${esc(m.status||"")}</div><div style="margin-top:4px">${ACC[st[m.num]]}</div></div>${ICONS.chev}</button>`).join("")||'<p class="empty">لا نتائج.</p>';
     $("#mb-list").querySelectorAll("[data-prof]").forEach(e=>e.onclick=()=>memberProfile(list.find(x=>x.num===e.dataset.prof),list));
   };
   $("#mb-q").oninput=draw;
@@ -2628,7 +2668,7 @@ async announce(){
   <p class="muted" style="margin:6px 0 0;font-size:13px">المدة الافتراضية أسبوع. بعد آخر يوم يختفي عند الأعضاء ويُحذف.</p>
   <label for="an-g">موجّه إلى</label><select id="an-g"><option value="all">العشيرة كلها</option>${S.settings.rahts.map(r=>`<option>${esc(r)}</option>`).join("")}</select>
   <button class="btn block" id="an-save">نشر الإعلان</button></div>
-  <div class="card list"><h3>الإعلانات المنشورة</h3>${s.docs.map(d=>`<div class="it"><div class="grow"><b>${esc(d.data().title)}</b><div class="muted"><span dir="ltr">${esc(annFrom(d.data()))} → ${esc(annUntil(d.data()))}</span> · ${({on:"ظاهر",soon:"لم يبدأ بعد",over:"انتهى"})[annState(d.data())]}</div></div><button class="edbtn" data-aed="${d.id}" aria-label="تعديل">${ICONS.edit}</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`).join("")||'<p class="muted">لا شيء بعد.</p>'}</div>`;
+  <div class="card list"><h3>الإعلانات المنشورة</h3>${s.docs.map(d=>`<div class="it"><div class="grow"><b>${esc(d.data().title)}</b><div class="muted"><span dir="ltr">${esc(annFrom(d.data()))} → ${esc(annUntil(d.data()))}</span> · ${({on:"ظاهر",soon:"لم يبدأ بعد",over:"انتهى"})[annState(d.data())]}</div></div><button class="edbtn" data-aed="${esc(d.id)}" aria-label="تعديل">${ICONS.edit}</button><button class="btn sm danger" data-del="${esc(d.id)}">حذف</button></div>`).join("")||'<p class="muted">لا شيء بعد.</p>'}</div>`;
   let imgs=[];
   $("#an-i").onchange=async e=>{const files=[...e.target.files].slice(0,3);
     if(e.target.files.length>3) toast("الحد 3 صور؛ أخذنا أول 3");
@@ -2669,7 +2709,7 @@ async tasks(){
     <button class="btn block" id="tk-save">إضافة التكليف لكل الأعضاء</button>
     <p class="muted" style="margin:8px 0 0;font-size:13px">المحاور مأخوذة من الخطة. لكل محور تكليف أو أكثر.</p></div>
   ${Object.keys(byYm).length?Object.entries(byYm).sort().reverse().map(([ym,arr])=>`<p class="grp">${ymLabel(ym)}</p><div class="card list">${arr.map(([t,c])=>{ const d=Object.values(c).filter(x=>x===TK_DONE).length, n=Object.values(c).filter(x=>x===TK_NOT).length;
-    return `<button class="it rowbtn" data-tk="${t.id}"><div class="grow">${t.axis?`<span class="muted" style="font-size:12px" data-notr>${esc(t.axis)}</span>`:""}<b style="display:block" data-notr>${esc(t.title)}</b>
+    return `<button class="it rowbtn" data-tk="${esc(t.id)}"><div class="grow">${t.axis?`<span class="muted" style="font-size:12px" data-notr>${esc(t.axis)}</span>`:""}<b style="display:block" data-notr>${esc(t.title)}</b>
       <div class="muted" style="font-size:13px">أتمّ ${d} · لم يتم ${n} · ما تحدّد ${Math.max(0,members.length-d-n)}</div></div>${ICONS.chev}</button>`; }).join("")}</div>`).join("")
     :'<p class="empty">لا توجد تكاليف لهذه السنة بعد.</p>'}`;
   const fillAx=()=>{ const ax=planAxesOf($("#tk-m").value);
@@ -2694,7 +2734,7 @@ async plan(){
   <label for="pl-n">عدد المحاور</label><select id="pl-n"><option value="1">محور واحد</option><option value="2">محورين</option></select>
   <div id="pl-axs"></div>
   <button class="btn block" id="pl-save">إضافة للخطة</button></div>
-  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${p.ym?esc(ymLabel(p.ym))+" · ":""}<span dir="ltr">${esc(p.date)}</span> · ${esc(p.type)}</div>${planAxes(p).length?`<div class="muted" style="font-size:13px" data-notr>${planAxes(p).map((a,i)=>`${i+1}. ${esc(a)}`).join(" · ")}</div>`:""}</div><button class="edbtn" data-ped="${d.id}" aria-label="تعديل">${ICONS.edit}</button><button class="btn sm danger" data-del="${d.id}">حذف</button></div>`}).join("")||`<p class="muted">خطة ${yr} فارغة. أضف أول بند من الأعلى.</p>`}</div>`;
+  <div class="card list">${s.docs.map(d=>{const p=d.data();return `<div class="it"><div class="grow"><b>${esc(p.title)}</b><div class="muted">${p.ym?esc(ymLabel(p.ym))+" · ":""}<span dir="ltr">${esc(p.date)}</span> · ${esc(p.type)}</div>${planAxes(p).length?`<div class="muted" style="font-size:13px" data-notr>${planAxes(p).map((a,i)=>`${i+1}. ${esc(a)}`).join(" · ")}</div>`:""}</div><button class="edbtn" data-ped="${esc(d.id)}" aria-label="تعديل">${ICONS.edit}</button><button class="btn sm danger" data-del="${esc(d.id)}">حذف</button></div>`}).join("")||`<p class="muted">خطة ${yr} فارغة. أضف أول بند من الأعلى.</p>`}</div>`;
   const axIn=()=>{ const n=+$("#pl-n").value, old=[...document.querySelectorAll("[data-ax]")].map(i=>i.value);
     $("#pl-axs").innerHTML=Array.from({length:n},(_,i)=>`<label for="pl-ax${i}">اسم المحور ${n>1?(i?"الثاني":"الأول"):""}</label><input id="pl-ax${i}" data-ax="${i}" value="${esc(old[i]||"")}">`).join(""); };
   axIn(); $("#pl-n").onchange=axIn;
@@ -2748,14 +2788,14 @@ async overview(){
 // ---------- الملاحظات ----------
 async notes(){
   const members=await allMembers();
-  const s=await getDocs(query(collection(db,"notes"),orderBy("date","desc"),limit(40)));
+  const s=await noteDocs(members);
   const name=n=>members.find(m=>m.num===n)?.name||n;
   $("#main").innerHTML=`${backBtn()}<h2 class="sec">الملاحظات</h2>
-  <div class="card"><h3>ملاحظة جديدة</h3><label for="nt-m" style="margin-top:0">العضو</label><select id="nt-m">${members.map(m=>`<option value="${m.num}">#${m.num} – ${esc(m.name)}</option>`).join("")}</select>
+  <div class="card"><h3>ملاحظة جديدة</h3><label for="nt-m" style="margin-top:0">العضو</label><select id="nt-m">${members.map(m=>`<option value="${esc(m.num)}">#${m.num} – ${esc(m.name)}</option>`).join("")}</select>
   <label for="nt-t">الملاحظة</label><textarea id="nt-t"></textarea>
   <label for="nt-v">من يراها؟</label><select id="nt-v"><option value="internal">القيادة فقط (داخلية)</option><option value="member">العضو والقيادة</option></select>
   <button class="btn block" id="nt-save">حفظ الملاحظة</button></div>
-  <div class="card list">${s.docs.map(d=>{const n=d.data();return `<div class="it"><div class="grow"><b>${esc(name(n.num))}</b> <span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date)} · ${esc(n.byName||"")}</div></div>${has("admin")||n.by===S.user.uid?`<button class="edbtn" data-ned="${d.id}" aria-label="تعديل الملاحظة أو حذفها">${ICONS.edit}</button>`:""}</div>`}).join("")||'<p class="muted">لا ملاحظات.</p>'}</div>`;
+  <div class="card list">${s.docs.map(d=>{const n=d.data();return `<div class="it"><div class="grow"><b>${esc(name(n.num))}</b> <span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date)} · ${esc(n.byName||"")}</div></div>${has("admin")||n.by===S.user.uid?`<button class="edbtn" data-ned="${esc(d.id)}" aria-label="تعديل الملاحظة أو حذفها">${ICONS.edit}</button>`:""}</div>`}).join("")||'<p class="muted">لا ملاحظات.</p>'}</div>`;
   // تعديل الملاحظة أو حذفها (لكاتبها أو لمدير النظام)
   $("#main").querySelectorAll("[data-ned]").forEach(b=>b.onclick=()=>{ const d=s.docs.find(x=>x.id===b.dataset.ned), n=d.data();
     editSheet({title:`ملاحظة على ${name(n.num)}`,fields:[{k:"text",label:"الملاحظة",type:"textarea",value:n.text},{k:"visibility",label:"من يراها؟",type:"select",value:n.visibility,options:[["internal","القيادة فقط (داخلية)"],["member","العضو والقيادة"]]}],
@@ -2781,18 +2821,18 @@ async roles(){
     <label for="rl-q" style="margin-top:0">بحث بالاسم أو رقم العضوية</label><input id="rl-q" placeholder="مثال: عارف أو 0001" autocomplete="off">
     <div class="list" id="rl-hits"></div>
     <label for="rl-sel">أو اختر من القائمة</label>
-    <select id="rl-sel"><option value="">— اختر عضواً —</option>${users.map(u=>`<option value="${u.uid}">${esc(label(u))}</option>`).join("")}</select>
+    <select id="rl-sel"><option value="">— اختر عضواً —</option>${users.map(u=>`<option value="${esc(u.uid)}">${esc(label(u))}</option>`).join("")}</select>
     <p class="muted" style="margin:8px 0 0">تظهر الحسابات المفعّلة فقط. الشخص يمكن أن يحمل أكثر من دور.</p></div>
   <div id="rl-ed"></div>
   <div class="card"><h3>أصحاب الأدوار</h3><div class="list" id="rl-holders"></div></div>`;
   const holders=()=>{ const h=users.filter(u=>(u.roles||[]).length);
-    $("#rl-holders").innerHTML=h.length?h.map(u=>`<button class="it rowbtn" data-pick="${u.uid}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${u.memberNumber}</span>
+    $("#rl-holders").innerHTML=h.length?h.map(u=>`<button class="it rowbtn" data-pick="${esc(u.uid)}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${esc(u.memberNumber)}</span>
       <div class="chips" style="margin-top:4px">${u.roles.map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}${r==="follower"&&u.followRaht?" · "+esc(u.followRaht):""}</span>`).join("")}</div></div>${ICONS.chev}</button>`).join(""):'<p class="muted">لا أحد يحمل دوراً بعد.</p>';
     $("#rl-holders").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(b.dataset.pick)); };
   const pick=uid=>{
     const u=users.find(x=>x.uid===uid); $("#rl-sel").value=uid; $("#rl-q").value=""; $("#rl-hits").innerHTML="";
     if(!u){ $("#rl-ed").innerHTML=""; return; }
-    $("#rl-ed").innerHTML=`<div class="card"><div class="acc-head" style="margin-bottom:10px"><span class="av sm" data-notr>${esc((u.name||"؟").charAt(0))}</span><div><b>${esc(u.name||"")}</b><div class="muted" style="text-align:start"><span dir="ltr">#${u.memberNumber}</span>${(u.roles||[]).length?" · "+u.roles.map(r=>esc(ROLES[r]?.t||r)).join("، "):""}</div></div></div>
+    $("#rl-ed").innerHTML=`<div class="card"><div class="acc-head" style="margin-bottom:10px"><span class="av sm" data-notr>${esc((u.name||"؟").charAt(0))}</span><div><b>${esc(u.name||"")}</b><div class="muted" style="text-align:start"><span dir="ltr">#${esc(u.memberNumber)}</span>${(u.roles||[]).length?" · "+u.roles.map(r=>esc(ROLES[r]?.t||r)).join("، "):""}</div></div></div>
       <p class="muted" style="margin:0 0 8px;font-size:13px">صفته: <b>${esc(u.rank||"بدون صفة")}</b>. رائد الرهط والرائد الأكبر يُحدَّدان من الصفة تلقائياً، ويتغيّران من صفحة العضو.</p>
       ${Object.entries(ROLES).filter(([k])=>!RANK_ROLES.includes(k)).map(([k,r])=>`<label class="chk"><input type="checkbox" data-r="${k}" ${(u.roles||[]).includes(k)?"checked":""}> ${r.t} <span class="muted">– ${r.d}</span></label>`).join("")}</div>`;
     $("#rl-ed").querySelectorAll("[data-r]").forEach(c=>c.onchange=async()=>{
@@ -2801,13 +2841,13 @@ async roles(){
       u.roles=[...set]; await updateDoc(doc(db,"users",u.uid),{roles:u.roles.filter(r=>!RANK_ROLES.includes(r))}); syncCouncil(u.memberNumber,u.roles);
       // إذا عدّلت أدوارك إنت، بتتحدّث صفحاتك وقوائمك فوراً
       if(u.uid===S.user.uid){ S.profile.roles=u.roles.filter(r=>!RANK_ROLES.includes(r)); applyRankRoles(); buildTabs(); }
-      const hd=$("#rl-ed .acc-head .muted"); if(hd) hd.innerHTML=`<span dir="ltr">#${u.memberNumber}</span>${u.roles.length?" · "+u.roles.map(r=>esc(ROLES[r]?.t||r)).join("، "):""}`; audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
+      const hd=$("#rl-ed .acc-head .muted"); if(hd) hd.innerHTML=`<span dir="ltr">#${esc(u.memberNumber)}</span>${u.roles.length?" · "+u.roles.map(r=>esc(ROLES[r]?.t||r)).join("، "):""}`; audit("أدوار",`${u.memberNumber}: ${u.roles.join(",")}`); toast("تم التحديث"); holders();
     });
     $("#rl-ed").scrollIntoView({behavior:"smooth",block:"start"});
   };
   $("#rl-q").oninput=()=>{ const q=$("#rl-q").value.trim().replace(/^#/,"");
     const hits=q?users.filter(u=>(u.name||"").includes(q)||u.memberNumber.includes(q)).slice(0,6):[];
-    $("#rl-hits").innerHTML=q&&!hits.length?'<p class="muted" style="margin:8px 0 0">لا نتائج.</p>':hits.map(u=>`<button class="it rowbtn" data-pick="${u.uid}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${u.memberNumber}</span></div>${ICONS.chev}</button>`).join("");
+    $("#rl-hits").innerHTML=q&&!hits.length?'<p class="muted" style="margin:8px 0 0">لا نتائج.</p>':hits.map(u=>`<button class="it rowbtn" data-pick="${esc(u.uid)}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${esc(u.memberNumber)}</span></div>${ICONS.chev}</button>`).join("");
     $("#rl-hits").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(b.dataset.pick)); };
   $("#rl-sel").onchange=e=>pick(e.target.value);
   holders();
@@ -2884,7 +2924,7 @@ function spark(p){ if(p.length<3) return ""; const lo=Math.min(...p), hi=Math.ma
 // ================= النسخ الاحتياطي =================
 // النسخة محفوظة كنص (بنفس صيغة ملفات درايف) في backups/{id}/parts. السكربت الشهري يكتبها، والتطبيق يقرأها ويسترجع منها
 const BK_KEEP=3, BK_PART=300000;
-const BK_SECS=[["members","الأعضاء",["members"]],["money","الرسوم والصندوق",["payments","fund"]],["attendance","اللقاءات والحضور",["attendance","attendance/records","attendance/rsvp","attendance/ratings"]],
+const BK_SECS=[["members","الأعضاء",["members","private"]],["money","الرسوم والصندوق",["payments","fund"]],["attendance","اللقاءات والحضور",["attendance","attendance/records","attendance/rsvp","attendance/ratings"]],
   ["activities","الأنشطة والرحلات",["activities","activities/regs","activities/ledger"]],["plan","الخطة والتكاليف",["plan","tasks","tasks/status"]],["custody","العهدة",["assets","loans"]],["notes","الملاحظات",["notes"]],["ann","الإعلانات",["announcements"]]];
 const bkKind=p=>p.split("/").filter((_,i)=>i%2===0).join("/");
 const bkRef=p=>_doc(db,...p.split("/"));
@@ -2923,7 +2963,8 @@ async function loadBackup(b){
   const ps=await Promise.all(Array.from({length:b.parts},(_,i)=>_getDoc(_doc(db,"backups",b.id,"parts",String(i)))));
   if(ps.some(p=>!p.exists())) throw new Error("النسخة غير مكتملة");
   const docs=JSON.parse(ps.map(p=>p.data().data).join("")); if(docs.length!==b.count) throw new Error("النسخة غير مكتملة");
-  return docs.map(d=>({path:d.path,data:bkObj(d.fields)}));
+  // النسخ القديمة فيها الرقم الوطني داخل بيانات العضو: يُفصل إلى مكانه المحمي
+  return docs.flatMap(d=>{ const x=bkObj(d.fields), n=/^members\/([^/]+)$/.exec(d.path); return n&&x.nationalId?[{path:d.path,data:noNid(x)},{path:"private/"+n[1],data:{nationalId:x.nationalId}}]:[{path:d.path,data:x}]; });
 }
 // الموجود في النسخة وغير موجود الآن، كل عنصر مع توابعه
 function bkMissing(old,now,secs){
@@ -2931,7 +2972,7 @@ function bkMissing(old,now,secs){
   const items=new Map(), kids=[];
   old.forEach(d=>{ const k=bkKind(d.path), p=d.path.split("/"); if(!secOf[k]||now.has(d.path)) return;
     if(k==="announcements"&&annUntil(d.data)<today()) return;
-    const up=p.length>2&&p[0]!=="attendance"?p.slice(0,2).join("/"):p[0]==="fund"&&p[1].startsWith("fee-")?"payments/"+p[1].slice(4):null;
+    const up=p[0]==="private"?"members/"+p[1]:p.length>2&&p[0]!=="attendance"?p.slice(0,2).join("/"):p[0]==="fund"&&p[1].startsWith("fee-")?"payments/"+p[1].slice(4):null;
     if(up&&!now.has(up)&&(all.has(up)||p.length>2)) return kids.push([up,d]);
     items.set(d.path,{key:d.path,sec:secOf[k],label:bkLabel(d,all),docs:[d]}); });
   kids.forEach(([u,d])=>items.get(u)?.docs.push(d));
@@ -2942,7 +2983,7 @@ function bkMissing(old,now,secs){
 function bkLabel(d,all){
   const p=d.path.split("/"), k=bkKind(d.path), x=d.data, id=p[p.length-1], par=all.get(p.slice(0,2).join("/"))?.data||{};
   const who=n=>{ const m=all.get("members/"+n)?.data; return m?`${m.name} #${n}`:`#${n}`; }, mo=v=>/^\d{4}-\d{2}/.test(v||"")?ymLabel(v.slice(0,7)):"", jd=n=>fmtMoney(n);
-  const L={"members":()=>who(id),"payments":()=>`دفعة ${who(x.num)} – ${x.type==="join"?"رسوم انتساب":mo(x.ym||x.date)} – ${jd(x.amount)}`,"fund":()=>`${x.type==="in"?"وارد":"صادر"}: ${x.item} – ${jd(x.amount)}`,
+  const L={"members":()=>who(id),"private":()=>`الرقم الوطني – ${who(id)}`,"payments":()=>`دفعة ${who(x.num)} – ${x.type==="join"?"رسوم انتساب":mo(x.ym||x.date)} – ${jd(x.amount)}`,"fund":()=>`${x.type==="in"?"وارد":"صادر"}: ${x.item} – ${jd(x.amount)}`,
    "attendance":()=>`موعد لقاء ${mo(p[1])}`,"attendance/records":()=>`حضور ${mo(p[1])} – ${who(id)}: ${x.status}`,"attendance/rsvp":()=>`إحصاء ${mo(p[1])} – ${who(id)}`,"attendance/ratings":()=>`تقييم ${mo(p[1])} – ${who(id)}`,
    "activities":()=>`نشاط: ${x.title}`,"activities/regs":()=>`تسجيل ${who(id)} في ${par.title||""}`,"activities/ledger":()=>`${par.title||""} – ${x.note} – ${jd(x.amount)}`,
    "plan":()=>`خطة ${mo(x.ym)}: ${x.title}`,"tasks":()=>`تكليف: ${x.title}`,"tasks/status":()=>`حالة تكليف ${par.title||""} – ${who(id)}`,"assets":()=>`أداة: ${x.name}`,"loans":()=>`عهدة ${x.assetName} عند ${x.name}`,
@@ -2989,8 +3030,21 @@ function compressImage(file,max=1100,q=0.72){
     img.onerror=()=>rej(new Error("تعذّرت قراءة الصورة")); img.src=URL.createObjectURL(file);});
 }
 
+// ---------- الرقم الوطني ----------
+// محفوظ لحاله في private/{رقم العضوية}، ويقرأه العضو نفسه وأمين السر ومدير النظام فقط
+async function nidOf(m,num){ if(m?.nationalId) return m.nationalId; try{ const d=await getDoc(doc(db,"private",num||m.num)); return d.exists()?d.data().nationalId||"":""; }catch(e){ return ""; } }
+const noNid=d=>{ const {nationalId,...x}=d; return x; };
+// نقل الأرقام من بيانات الأعضاء إلى المكان المحمي: من حساب مدير النظام، بعد حفظ نسخة احتياطية، والنقل والحذف في عملية واحدة
+async function moveNids(){
+  if(!has("admin")) return;
+  try{ const old=(await _getDocs(_collection(db,"members"))).docs.filter(d=>d.data().nationalId); if(!old.length) return;
+    await saveBackup();
+    for(let i=0;i<old.length;i+=150){ const b=_writeBatch(db); old.slice(i,i+150).forEach(d=>{ b.set(_doc(db,"private",d.id),{nationalId:d.data().nationalId}); b.update(_doc(db,"members",d.id),{nationalId:deleteField()}); }); await b.commit(); }
+    dirty(); audit("حماية الأرقام الوطنية",`${old.length} عضواً`); toast("نُقلت الأرقام الوطنية إلى مكان محمي",true);
+  }catch(e){ console.warn("moveNids",e); } }
 // إضافة عضو أو تعديل بياناته (أمين السر)
-function memberForm(edit, list=[]){
+async function memberForm(edit, list=[]){
+  if(edit) edit={...edit,nationalId:await nidOf(edit)};
   S.inner=true; $("#h-title").textContent=edit?"تعديل عضو":"إضافة عضو"; window.scrollTo(0,0);
   const f=[["name","الاسم"],["nationalId","الرقم الوطني","nid"],["phone","رقم الهاتف","tel"],["dob","تاريخ الميلاد","date"],["edu",""],["city","مكان السكن"],["skill1","المهارة الأساسية"],["skill2","مهارة إضافية"]];
   const used=new Set(list.map(m=>m.num));
@@ -3031,11 +3085,11 @@ function memberForm(edit, list=[]){
       if(edit){
         const oldKey=edit.phone&&edit.dob?await activationKey(edit.num,edit.phone,edit.dob,edit.nationalId):null;
         const newKey=await activationKey(edit.num,data.phone,data.dob,data.nationalId);
-        const b=writeBatch(db); b.set(doc(db,"members",edit.num),data,{merge:true});
+        const b=writeBatch(db); b.set(doc(db,"members",edit.num),{...data,nationalId:deleteField()},{merge:true}); b.set(doc(db,"private",edit.num),{nationalId:data.nationalId});
         if(oldKey&&oldKey!==newKey) b.delete(doc(db,"activations",oldKey));
         b.set(doc(db,"activations",newKey),{number:edit.num,name:data.name});
         if(data.name!==edit.name){ try{ const us=await getDocs(query(collection(db,"users"),where("memberNumber","==",edit.num))); us.docs.forEach(u=>b.update(u.ref,{name:data.name})); }catch(e){} }
-        await b.commit(); if(data.name!==edit.name){ updateHonor().catch(()=>{}); if(edit.num===S.profile.memberNumber){ S.profile.name=data.name; S.member={...S.member,...data}; syncMyName(S.user.uid,data.name); } }
+        await b.commit(); if(data.name!==edit.name){ updateHonor().catch(()=>{}); if(edit.num===S.profile.memberNumber){ S.profile.name=data.name; S.member={...S.member,...noNid(data)}; syncMyName(S.user.uid,data.name); } }
         audit("تعديل عضو",`${edit.num} ${data.name}`); toast("تم الحفظ"); return go("lead","members");
       }
       const num=await createMember(data, $("#mf-num").value||null); audit("إضافة عضو",`${num} ${data.name}`);
@@ -3052,8 +3106,9 @@ async function memberProfile(m, list=[]){
   $("#main").innerHTML='<div class="sk"><i></i><i class="s"></i><i></i></div>';
   const tms={};
   const [recs,pays,notes,info]=await Promise.all([myRecords(m.num,tms), myPayments(m.num).catch(()=>null),
-    getDocs(query(collection(db,"notes"),where("num","==",m.num))).then(q=>q.docs.map(d=>({id:d.id,ref:d.ref,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||""))).catch(()=>[]),
+    (isStaff()||m.num!==S.profile.memberNumber?getDocs(query(collection(db,"notes"),where("num","==",m.num))):noteDocs([m])).then(q=>q.docs.map(d=>({id:d.id,ref:d.ref,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||""))).catch(()=>[]),
     numInfo(m.num)]);
+  const nid=has("secretary")?await nidOf(m):"";
   const st=computeStats(recs,m), types=MT();
   const acc=!info?'<span class="badge no">غير مفعّل</span>':info.state==="active"?'<span class="badge ok">مفعّل</span>':info.state==="reset"?'<span class="badge wait">بانتظار إعادة التفعيل</span>':'<span class="badge no">غير مفعّل</span>';
   const memb=INACTIVE.has(m.status)?`<span class="badge">${esc(m.status||"")}</span>`:`<span class="badge ok">${esc(m.status||"مستمر")}</span>`;
@@ -3062,7 +3117,7 @@ async function memberProfile(m, list=[]){
   const pm=pays?paidMonths(pays):null, late=pm?lateOf(pm):[], jd=pm&&joinDue(m)&&!pm.join;
   const wa=waPhone(m.phone);
   const kv=(l,v)=>v?`<div class="kv"><span>${l}</span><b data-notr>${esc(v)}</b></div>`:"";
-  $("#main").innerHTML=`<div class="card"><div class="between" style="align-items:flex-start"><div><h3 style="margin:0">${esc(m.name)}</h3><div style="margin:4px 0 2px">${rankTag(m,true).replace('margin-inline-start:6px','')}</div><div class="muted"><span dir="ltr">#${m.num}</span>${copyBtn(m.num,"نسخ رقم العضوية")}${m.raht?" · "+esc(m.raht):""}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${memb}${acc}</div></div>
+  $("#main").innerHTML=`<div class="card"><div class="between" style="align-items:flex-start"><div><h3 style="margin:0">${esc(m.name)}</h3><div style="margin:4px 0 2px">${rankTag(m,true).replace('margin-inline-start:6px','')}</div><div class="muted"><span dir="ltr">#${esc(m.num)}</span>${copyBtn(m.num,"نسخ رقم العضوية")}${m.raht?" · "+esc(m.raht):""}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${memb}${acc}</div></div>
       ${m.phone?`<div class="row" style="margin-top:12px"><a class="btn ghost" href="tel:${esc(m.phone)}">اتصال</a>${wa?`<a class="btn wasend" href="https://wa.me/${wa}" target="_blank" rel="noopener">${ICONS.wa}واتساب</a>`:""}</div>`:""}</div>
     <div class="card"><h3>الالتزام ${viewYear()}</h3>
       ${st.rate==null?'<p class="muted" style="margin:0">لا توجد لقاءات مسجّلة لهذه السنة بعد.</p>':`<div class="between"><div class="big">${pct(st.rate)}</div><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span></div><div class="bar"><i style="width:${st.rate*100}%"></i></div>
@@ -3074,10 +3129,10 @@ async function memberProfile(m, list=[]){
     ${pm?`<div class="card"><div class="between"><h3 style="margin:0">الرسوم</h3>${late.length||jd?`<span class="badge no">عليه ${fmtMoney(late.length*fee+(jd?jf:0))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
       ${monthStrip(pm,false,lateYears(pm))}${jd?`<p class="muted" style="margin:8px 0 0">+ رسوم الانتساب ${fmtMoney(jf)} غير مدفوعة</p>`:""}
       <button class="btn block soft" id="pf-fees" style="margin-top:12px">فتح رسومه</button></div>`:""}
-    <div class="card"><h3>البيانات</h3>${kv("الرقم الوطني",m.nationalId)}${kv("الهاتف",m.phone)}${kv("تاريخ الميلاد",m.dob)}${kv("الوضع الدراسي",eduOf(m))}${kv("الجامعة",m.university)}${kv("التخصص",m.major)}${eduOf(m)==="طالب جامعي"?kv("السنة الدراسية",m.studyYear):""}${kv("العمل",m.job)}${kv("السكن",m.city)}${kv("المهارات",[m.skill1,m.skill2].filter(Boolean).join("، "))}${kv("تاريخ الانضمام",m.joinDate)}
+    <div class="card"><h3>البيانات</h3>${kv("الرقم الوطني",nid)}${kv("الهاتف",m.phone)}${kv("تاريخ الميلاد",m.dob)}${kv("الوضع الدراسي",eduOf(m))}${kv("الجامعة",m.university)}${kv("التخصص",m.major)}${eduOf(m)==="طالب جامعي"?kv("السنة الدراسية",m.studyYear):""}${kv("العمل",m.job)}${kv("السكن",m.city)}${kv("المهارات",[m.skill1,m.skill2].filter(Boolean).join("، "))}${kv("تاريخ الانضمام",m.joinDate)}
       ${has("secretary")?'<button class="btn block ghost" id="pf-edit" style="margin-top:12px">تعديل البيانات وحالة العضوية</button>':""}</div>
     <div class="card"><h3>ملاحظات القيادة</h3>
-      ${notes.length?`<div class="list">${notes.map(n=>`<div class="it"><div class="grow"><span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date||"")} · ${esc(n.byName||"")}</div></div>${has("admin")||n.by===S.user.uid?`<button class="edbtn" data-pn="${n.id}" aria-label="تعديل الملاحظة">${ICONS.edit}</button>`:""}</div>`).join("")}</div>`:'<p class="muted" style="margin:0">لا ملاحظات.</p>'}
+      ${notes.length?`<div class="list">${notes.map(n=>`<div class="it"><div class="grow"><span class="pill">${n.visibility==="member"?"ظاهرة للعضو":"داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date||"")} · ${esc(n.byName||"")}</div></div>${has("admin")||n.by===S.user.uid?`<button class="edbtn" data-pn="${esc(n.id)}" aria-label="تعديل الملاحظة">${ICONS.edit}</button>`:""}</div>`).join("")}</div>`:'<p class="muted" style="margin:0">لا ملاحظات.</p>'}
       <label for="pf-nt">ملاحظة جديدة</label><textarea id="pf-nt"></textarea>
       <div class="row" style="margin-top:14px"><select id="pf-nv" aria-label="من يراها؟"><option value="internal">القيادة فقط</option><option value="member">العضو والقيادة</option></select><button class="btn" id="pf-ns">حفظ</button></div></div>`;
   $("#pf-fees")&&($("#pf-fees").onclick=()=>{ S.feeFilter={show:"all",raht:"",q:m.num}; S.inner=false; go("lead","fees"); });
@@ -3092,7 +3147,7 @@ async function memberProfile(m, list=[]){
 // إعادة تعيين حساب عضو نسي كلمة السر (أمين السر؛ الحسابات القيادية من مدير النظام)
 async function resetAccount(m){
   if(m.num===S.profile.memberNumber) return toast("لا يمكنك إعادة تعيين حسابك من هنا؛ غيّر كلمة السر من «حسابي»");
-  if(!m.phone||!m.dob||!m.nationalId) return toast("أكمل هاتف العضو وتاريخ ميلاده ورقمه الوطني أولاً، فهي ما يفعّل به");
+  const nid=await nidOf(m); if(!m.phone||!m.dob||!nid) return toast("أكمل هاتف العضو وتاريخ ميلاده ورقمه الوطني أولاً، فهي ما يفعّل به");
   try{
     const [info,us]=await Promise.all([numInfo(m.num),getDocs(query(collection(db,"users"),where("memberNumber","==",m.num)))]);
     const roles=[...new Set(us.docs.flatMap(d=>d.data().roles||[]))]; const fr=us.docs.map(d=>d.data().followRaht).find(Boolean)||"";
@@ -3101,7 +3156,7 @@ async function resetAccount(m){
     const b=writeBatch(db);
     us.docs.forEach(d=>b.delete(d.ref));
     b.set(doc(db,"numbers",m.num),{state:"reset",gen:(info?.gen||0)+1,keepRoles:has("admin")?roles:[],keepRaht:has("admin")?fr:"",at:serverTimestamp()});
-    b.set(doc(db,"activations",await activationKey(m.num,m.phone,m.dob,m.nationalId)),{number:m.num,name:m.name});
+    b.set(doc(db,"activations",await activationKey(m.num,m.phone,m.dob,nid)),{number:m.num,name:m.name});
     await b.commit(); audit("إعادة تعيين حساب",`${m.num} ${m.name}`);
     
     const ea=$("#mf-acc"); if(ea) ea.innerHTML='<span class="badge wait">بانتظار إعادة التفعيل</span>'; toast("تمت إعادة التعيين. بلّغ العضو يفعّل حسابه من جديد");
@@ -3174,7 +3229,7 @@ async function createMember(data, fixedNum){
   if(fixedNum){
     const ex=await getDoc(doc(db,"members",fixedNum)); if(ex.exists()) throw new Error("الرقم مستخدم");
     const key=await activationKey(fixedNum,data.phone,data.dob,data.nationalId); const b=writeBatch(db);
-    b.set(doc(db,"members",fixedNum),{joinDate:today(),...data,createdAt:serverTimestamp()});
+    b.set(doc(db,"members",fixedNum),{joinDate:today(),...noNid(data),createdAt:serverTimestamp()}); b.set(doc(db,"private",fixedNum),{nationalId:data.nationalId||""});
     b.set(doc(db,"activations",key),{number:fixedNum,name:data.name}); b.set(doc(db,"numbers",fixedNum),{state:"new",gen:0,at:serverTimestamp()}); await b.commit(); return fixedNum;
   }
   const num=await runTransaction(db, async tx=>{
@@ -3183,7 +3238,7 @@ async function createMember(data, fixedNum){
   });
   const key=await activationKey(num,data.phone,data.dob,data.nationalId);
   const batch=writeBatch(db);
-  batch.set(doc(db,"members",num),{joinDate:today(),...data,createdAt:serverTimestamp()});
+  batch.set(doc(db,"members",num),{joinDate:today(),...noNid(data),createdAt:serverTimestamp()}); batch.set(doc(db,"private",num),{nationalId:data.nationalId||""});
   batch.set(doc(db,"activations",key),{number:num,name:data.name});
   batch.set(doc(db,"numbers",num),{state:"new",gen:0,at:serverTimestamp()});
   await batch.commit(); return num;
@@ -3191,7 +3246,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222024603";
+const BUILD="20261222051313";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
