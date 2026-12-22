@@ -421,6 +421,13 @@ input[type=checkbox]{border-radius:7px;width:21px;height:21px;accent-color:#C216
 .bdg,.anr.new .dot{background:var(--red2)}
 .lrow .ic,.tile .ic{border-radius:14px}.lmenu{padding:4px 16px}
 .alert{border:0;border-radius:16px;padding:12px 14px}.alert.cut{background:var(--badb);color:var(--bad)}.alert.gap{background:var(--warnb);color:var(--warn)}.alert.exc{background:var(--soft)}.ova.gap{color:var(--warn)}.ova.exc{color:var(--muted,inherit)}
+.fl{display:inline-grid;place-items:center;flex:none;line-height:0}.fl svg{max-width:none;display:block}.fl.on,:root[data-m=dark] .fl{background:#fff;border-radius:50%;padding:4px}.fl.end{margin-inline-start:auto}.flr{display:flex;align-items:center;gap:8px}.hero .sub.flr{gap:7px}.hero .fl.on{padding:3px}
+.umh .fl{margin-inline-start:auto}.hbars .fr{grid-template-columns:minmax(0,118px) minmax(0,1fr) 42px}.hbars .fr .flr{overflow:visible;gap:6px}.hbars .fr .flr>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rkl li{flex-wrap:wrap}.rkb{flex:0 0 100%;height:7px;border-radius:9px;background:var(--track);overflow:hidden}.rkb i{display:block;height:100%;border-radius:9px}:root[data-m=dark] .rkb i,:root[data-m=dark] .hbars .fr .t i{filter:brightness(1.75)}.rhr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rhr input{flex:1;min-width:0}.rhr select{width:122px;flex:none}.scanok .fl{margin:0 auto 6px}
+.dayh{text-align:center}.dayh h2{font-size:24px;font-weight:700;margin:14px 0 2px;line-height:1.35;overflow-wrap:anywhere}.dayh p{margin:2px 0 0;font-size:15px;color:#FFE3E7}.dayh .dtop{display:flex;align-items:center;justify-content:space-between;gap:8px}.dayh>.gbtn{margin-top:14px}.dayh .dw{justify-content:center;margin-top:6px}
+.live{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.18);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px;min-height:36px}.live i{width:9px;height:9px;border-radius:50%;background:#7CF2A9;flex:none}.live svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.qrt.dq{display:block;margin:16px auto 0;border-radius:24px;padding:13px}.qrt.dq img{width:min(224px,58vw);height:min(224px,58vw)}.cd{display:flex;justify-content:center;gap:10px;margin:14px 0 10px}.cd div{background:rgba(255,255,255,.16);border-radius:18px;min-width:86px;padding:9px 0}.cd b{display:block;font-size:32px;line-height:1.15}.cd span{font-size:13px}
+.dayc .calb{display:none}.dayh.ok{background:linear-gradient(150deg,#23935C,#0F5A35);box-shadow:0 16px 34px rgba(15,90,53,.28)}.dayh.ok p{color:#D9F5E5}.dayc .mt,.dayc .mt~p:not(.rvq):not(.rvn){display:none}.dayc .rvq{margin-top:0}.pg{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.pg:first-of-type{border-top:0}.pg>b{width:28px;height:28px;border-radius:50%;background:var(--redb);color:var(--red);display:grid;place-items:center;font-size:14px;flex:none}.pg small{display:block;font-size:13px}
 .fur{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.fur:last-of-type{border-bottom:0}.fur .grow{min-width:0;display:flex;flex-direction:column;gap:1px}.fur b{overflow-wrap:anywhere}.fur .ft{font-size:14px;font-weight:600}.fur small{font-size:13px;opacity:.7}
 .fur .dot{width:10px;height:10px;border-radius:50%;flex:none;background:#98A2B3}.fur.cut .dot{background:var(--bad)}.fur.gap .dot{background:#E0A021}.fur.cut .ft{color:var(--bad)}.fur.gap .ft{color:var(--warn)}
 .fuw{width:46px;height:46px;border-radius:15px;background:#25D366;color:#fff;display:grid;place-items:center;flex:none}.fuw svg{width:22px;height:22px}.msg,.rvs{border-radius:15px}
@@ -675,7 +682,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222132156";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222162152";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -903,7 +910,7 @@ function missText(x){ const first=(x.name||"").split(" ")[0], l=x.st.last, mine=
   const seen=l?`، وآخر حضور لك كان في شهر ${l.m}${l.y!==activeYear()?" من سنة "+l.y:""}`:"";
   const body=x.fu.k==="cut"?`اشتقنا إليك في لقاءات العشيرة${seen}.`:x.fu.k==="gap"?`لاحظت أنك غبت ${onceN(x.st.c["غائب"])} هذه السنة، ووجودك معنا يفرق.`:"وصلتنا اعتذاراتك عن اللقاءات الأخيرة، وأحببت أن أطمئن عليك.";
   return `السلام عليكم ${first}،\nتحية كشفية طيبة\n\n${body}\nأتمنى أن تكون بخير، وإن كان لديك أي ظرف فأنا معك.\nننتظرك في اللقاء القادم.\n\nأخوك،\n${myName()}\n${mine?`رائد ${S.profile.followRaht} – عشيرة الجوالة`:has("senior")&&!has("admin")?"الرائد الأكبر – عشيرة الجوالة":"عشيرة الجوالة"}`; }
-const fuRow=x=>{ const wa=waPhone(x.phone); return `<div class="fur ${x.fu.k}"><i class="dot"></i><div class="grow"><b data-notr>${esc(x.name)}</b><span class="ft">${x.fu.t}</span><small>${lastSeen(x.st.last)}</small></div>${wa?`<a class="fuw" href="https://wa.me/${wa}?text=${encodeURIComponent(missText(x))}" target="_blank" rel="noopener" aria-label="مراسلة عبر واتساب">${ICONS.wa}</a>`:""}</div>`; };
+const fuRow=x=>{ const wa=waPhone(x.phone); return `<div class="fur ${x.fu.k}">${fl(x,32)}<div class="grow"><b data-notr>${esc(x.name)}</b><span class="ft">${x.fu.t}</span><small>${lastSeen(x.st.last)}</small></div>${wa?`<a class="fuw" href="https://wa.me/${wa}?text=${encodeURIComponent(missText(x))}" target="_blank" rel="noopener" aria-label="مراسلة عبر واتساب">${ICONS.wa}</a>`:""}</div>`; };
 const fuTitle=n=>n===1?"عضو واحد بحاجة إلى متابعة":n===2?"عضوان بحاجة إلى متابعة":`${n} ${n<=10?"أعضاء":"عضواً"} بحاجة إلى متابعة`;
 // كرت رائد الرهط في الرئيسية: يظهر فقط إن كان أحد أفراد رهطه بحاجة إلى متابعة
 async function renderFollow(){
@@ -1332,7 +1339,7 @@ function langSeg(){ return `<div class="mseg" data-notr><button type="button" da
 function modeSeg(){ const m=getMode(); return `<div class="mseg">${[["auto","تلقائي"],["light","فاتح"],["dark","داكن"]].map(([k,t])=>`<button type="button" data-mode="${k}" aria-pressed="${m===k}">${t}</button>`).join("")}</div>`; }
 function openUM(){
   const m=$("#um");
-  m.innerHTML=`<div class="umh"><span class="av sm" data-notr>${esc(initial())}</span><span><b>${esc(myName()||"—")}</b><small><span dir="ltr">#${esc(S.profile.memberNumber)}</span>${rolesText()?" · "+esc(rolesText()):""}</small></span></div>
+  m.innerHTML=`<div class="umh"><span class="av sm" data-notr>${esc(initial())}</span><span><b>${esc(myName()||"—")}</b><small><span dir="ltr">#${esc(S.profile.memberNumber)}</span>${rolesText()?" · "+esc(rolesText()):""}</small></span>${fl(S.member||{},34,"end")}</div>
   <button class="umi" data-um="account" role="menuitem">${ICONS.user}<span>حسابي</span></button>
   <div class="umi lbl">${ICONS.look}<span>المظهر</span></div>${modeSeg()}
   <div class="umi lbl">${ICONS.globe}<span>اللغة</span></div>${langSeg()}
@@ -1357,7 +1364,7 @@ async function viewAccount(){
   const row=(k,v,ltr)=>v?`<div class="kv"><span>${k}</span><b ${ltr?'dir="ltr"':""}>${esc(v)}</b></div>`:"";
   $("#main").innerHTML=`
   <div class="card"><div class="acc-head"><span class="av" data-notr>${esc(initial())}</span><div style="min-width:0"><p class="nm">${esc(myName()||"—")}</p>
-    <div class="muted"><span dir="ltr">#${esc(S.profile.memberNumber)}</span>${subLine(m)?" · "+subLine(m):""}</div></div></div>
+    <div class="muted"><span dir="ltr">#${esc(S.profile.memberNumber)}</span>${subLine(m)?" · "+subLine(m):""}</div></div>${fl(m,54,"end")}</div>
     ${(S.profile.roles||[]).length?`<div class="chips">${S.profile.roles.map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}</span>`).join("")}</div>`:""}</div>
   <div class="card"><h3>بياناتي</h3>
     ${row("الرقم الوطني",nid?"••••••"+nid.slice(-4):"",true)}${row("رقم الهاتف",m.phone,true)}${row("تاريخ الميلاد",m.dob,true)}
@@ -1407,21 +1414,21 @@ async function myPayments(num){
 // ================= بطاقتي =================
 async function viewHome(){
   const num=S.profile.memberNumber, m=S.member||{};
-  const plan=await nextPlan();
-  $("#main").innerHTML=`
+  const [plan,D]=await Promise.all([nextPlan(),dayState()]); if(S.tab!=="home") return; const pl=D&&plan?.date===D.mt.date?plan:null; clearInterval(DAYT);
+  $("#main").innerHTML=D?`${dayHero(D,pl)}${D.k==="in"&&D.over?'<div id="rt-card"></div><div id="dy-need"></div><div id="mt-card"></div>':`<div id="mt-card"></div>${D.k==="in"?'<div id="dy-need"></div>':""}${dayProg(pl)}<div id="rt-card"></div>`}<div id="fu-card"></div><div id="hm-two"></div>`:`
   <div class="hero">${topo()}
     <div class="idt"><img src="logo.svg" alt=""><div><b>عشيرة الجوالة</b><small>مجموعة الوفاق الكشفية</small></div><button class="gbtn" id="b-mcard" aria-label="بطاقة العضوية">${ICONS.card}<span>البطاقة</span></button></div>
-    <div class="idb"><div><h2>${esc(m.name||S.profile.name)}</h2><p class="sub">${esc(cardLine1(m))}</p>${cardLine2(S.profile.roles)?`<p class="sub">${esc(cardLine2(S.profile.roles))}</p>`:""}
+    <div class="idb"><div><h2>${esc(m.name||S.profile.name)}</h2><p class="sub flr">${fl(m,24,"on")}<span>${esc(cardLine1(m))}</span></p>${cardLine2(S.profile.roles)?`<p class="sub">${esc(cardLine2(S.profile.roles))}</p>`:""}
       <button class="gbtn" data-copy="${esc(num)}" aria-label="نسخ رقم العضوية"><span dir="ltr">#${esc(num)}</span>${ICONS.copy}</button></div>
       <button class="qrt" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button></div>
   </div>
   <div id="mt-card"></div><div id="fu-card"></div><div id="hm-two"></div><div id="rt-card"></div>
 `;
-  drawQR($("#qr"), `NZ:${num}`);
+  if($("#qr")) drawQR($("#qr"), `NZ:${num}`); if(D){ dayNeed(); dayWatch(D); }
   $("#b-mcard").onclick=()=>memberCard(num, m);
   $("#qr-b").onclick=()=>{ const w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box qrbig" role="dialog" aria-modal="true" aria-label="رمز الحضور"><h3 data-notr>${esc(m.name||S.profile.name)}</h3><img id="qr2" alt=""><p style="margin:12px 0 0;font-size:15px">اعرض هذا الرمز على قائد الحضور</p><button class="btn block ghost" data-a="0">إغلاق</button></div>`;
     w.onclick=e=>{ if(e.target===w||e.target.dataset?.a) w.remove(); }; document.body.append(w); drawQR(w.querySelector("#qr2"),`NZ:${num}`); };
-  renderMeetingCard(plan); renderRateCard(); renderHomeTwo(); renderFollow();
+  renderMeetingCard(plan,D); renderRateCard(); renderHomeTwo(); renderFollow();
 }
 // مربعان سريعان: التكاليف والرسوم
 async function renderHomeTwo(){
@@ -1447,6 +1454,42 @@ async function meetingNear(dir){
                   : query(collection(db,"attendance"),where("date","<=",today()),orderBy("date","desc"),limit(1));
   const s=await getDocs(q); return s.empty?null:{id:s.docs[0].id,...s.docs[0].data()};
 }
+// اللقاء القادم فعلاً: لقاء اليوم يُتخطّى بعد انتهائه
+const mtOver=mt=>mt.date===today()&&!!mt.end&&nowHM()>=mt.end;
+async function meetingNext(){ const s=await getDocs(query(collection(db,"attendance"),where("date",">=",today()),orderBy("date"),limit(2)));
+  const d=s.docs.map(x=>({id:x.id,...x.data()})).find(x=>!mtOver(x)); return d||null; }
+// ================= وضع يوم اللقاء =================
+// قبل اللقاء: عدّ تنازلي. من 45 دقيقة قبله حتى نهايته: الرمز كبير. بعد تسجيل الحضور: تأكيد ثم التقييم
+let DAYT=null;
+const hmMin=t=>{ const [h,m]=String(t).split(":").map(Number); return h*60+m; };
+async function dayState(){
+  if(INACTIVE.has(S.member?.status)) return null;
+  try{ const mt=await meetingNear(1); if(!mt||mt.date!==today()||!/^\d\d:\d\d$/.test(mt.start||"")||OFF(mt.type)) return null;
+    let rec=null; try{ const r=await _getDoc(_doc(db,"attendance",mt.id,"records",S.profile.memberNumber)); if(r.exists()) rec=r.data(); }catch(e){}
+    const over=mtOver(mt), left=hmMin(mt.start)-hmMin(nowHM());
+    if(rec&&COUNTS.has(rec.status)) return {k:"in",mt,rec,over};
+    if(rec||over) return null;
+    return {k:left>45?"soon":"now",mt,left};
+  }catch(e){ return null; }
+}
+const cdHTML=l=>{ const h=Math.floor(l/60), m=l%60; return (h?`<div><b>${h}</b><span>${h===1||h>10?"ساعة":h===2?"ساعتان":"ساعات"}</span></div>`:"")+`<div><b>${String(m).padStart(2,"0")}</b><span>دقيقة</span></div>`; };
+function dayHero(D,pl){ const m=S.member||{}, first=(m.name||S.profile.name||"").trim().split(" ")[0], num=S.profile.memberNumber, card=`<button class="gbtn dcb" id="b-mcard" aria-label="بطاقة العضوية">${ICONS.card}<span>البطاقة</span></button>`, ty=D.mt.type||"لقاء", who=`<p class="flr dw">${fl(m,26,"on")}<span>${esc(cardLine1(m))}</span></p>`;
+  if(D.k==="soon") return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${esc(ty)} اليوم</span>${card}</div><h2>${esc(fmtDay(D.mt.date))}</h2>${pl?.title?`<p data-notr>${esc(pl.title)}</p>`:""}<div class="cd" id="dy-cd">${cdHTML(D.left)}</div><p>الموعد الساعة <span dir="ltr">${esc(D.mt.start)}</span></p><button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`;
+  if(D.k==="now") return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${D.left>0?`يبدأ الساعة <span dir="ltr">${esc(D.mt.start)}</span>`:'<i></i><span>اللقاء الآن</span>'}</span>${card}</div><button class="qrt dq" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button><h2 data-notr>${esc(m.name||S.profile.name)}</h2>${who}<p dir="ltr">#${esc(num)}</p><p>اعرض هذا الرمز على قائد الحضور</p></div>`;
+  return `<div class="hero dayh ok">${topo()}<div class="dtop"><span class="live">${ICONS.check}<span>تم تسجيل حضورك</span></span>${card}</div><h2>${LANG==="en"?`Thank you for coming, <span data-notr>${esc(first)}</span>`:`شكراً لحضورك يا <span data-notr>${esc(first)}</span>`}</h2>${D.rec.time?`<p>وصلت الساعة <span dir="ltr">${esc(D.rec.time)}</span></p>`:""}<button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`; }
+const dayProg=pl=>{ const a=planAxes(pl); return a.length?`<div class="card"><h3>برنامج اليوم</h3>${a.map((x,i)=>`<div class="pg"><b>${i+1}</b><span data-notr>${esc(x)}</span></div>`).join("")}</div>`:""; };
+async function dayNeed(){ const box=$("#dy-need"); if(!box) return;
+  try{ const l=(await tasksOfYear(activeYear())).filter(t=>(t.ym||"")>ymNow()).slice(0,3); if(!l.length) return;
+    const st=await Promise.all(l.map(t=>getDoc(doc(db,"tasks",t.id,"status",S.profile.memberNumber)).then(d=>d.exists()?d.data().state:null).catch(()=>null)));
+    const o=l.filter((_,i)=>st[i]!==TK_DONE); if(o.length&&box.isConnected) box.innerHTML=`<div class="card"><h3>المطلوب منك</h3>${o.map(t=>`<div class="pg"><div><b data-notr>${esc(t.title)}</b><small class="muted">${ymLabel(t.ym)}</small></div></div>`).join("")}</div>`; }catch(e){} }
+// متابعة هادئة: تحديث العدّاد، والانتقال وحدها لما يُمسح الرمز أو يتغيّر الوقت
+function dayWatch(D){ clearInterval(DAYT); let n=0; DAYT=setInterval(async()=>{
+  if(S.tab!=="home"||!document.querySelector(".dayh")) return clearInterval(DAYT); if(document.hidden||document.querySelector(".mdl")) return;
+  const left=hmMin(D.mt.start)-hmMin(nowHM());
+  if(D.k==="soon"){ const c=$("#dy-cd"); if(c) c.innerHTML=cdHTML(Math.max(0,left)); if(left<=45){ clearInterval(DAYT); viewHome(); } return; }
+  if(D.k==="now"){ if(mtOver(D.mt)||(D.left>0)!==(left>0)){ clearInterval(DAYT); return viewHome(); } if(++n>90) return;
+    try{ const r=await _getDoc(_doc(db,"attendance",D.mt.id,"records",S.profile.memberNumber)); if(r.exists()&&document.querySelector(".dayh")){ clearInterval(DAYT); try{ PAGE_CACHE.clear(); DCACHE.clear(); }catch(e){} viewHome(); } }catch(e){} return; }
+  if(D.k==="in"&&!D.over&&mtOver(D.mt)){ clearInterval(DAYT); viewHome(); } },15000); }
 // ---------- أضف للتقويم ----------
 // الأردن على توقيت +03:00 طول السنة
 function calEvent(mt,pl){ const st=mt.start||"17:00", a=new Date(`${mt.date}T${st}:00+03:00`), b=mt.end&&mt.end>st?new Date(`${mt.date}T${mt.end}:00+03:00`):new Date(+a+72e5), z=d=>d.toISOString().replace(/[-:]|\.\d+/g,"");
@@ -1458,20 +1501,20 @@ const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platfor
 // زر واحد حسب الجهاز: الآيفون يفتح تقويمه، والأندرويد يفتح تقويم الهاتف
 function calBtn(mt,pl){ const E=calEvent(mt,pl), ios=isIOS(), t=ios?"أضف إلى تقويم الآيفون":/Android/i.test(navigator.userAgent)?"أضف إلى تقويم الأندرويد":"أضف إلى التقويم";
   return `<a class="calb" id="mt-cal" ${ios?`href="data:text/calendar;charset=utf-8,${encodeURIComponent(E.ics).replace(/'/g,"%27")}" download="meeting.ics"`:`href="${esc(E.google)}" target="_blank" rel="noopener"`}>${ICONS.cal}<span>${t}</span></a>`; }
-async function renderMeetingCard(plan){
+async function renderMeetingCard(plan,D){
   const box=$("#mt-card"); if(!box) return; const num=S.profile.memberNumber;
-  let mt=null; try{ mt=await meetingNear(1); }catch(e){}
-  if(mt && mt.date===today() && mt.end && nowHM()>=mt.end) mt=null;   // لقاء اليوم انتهى
+  let mt=null; try{ mt=await meetingNext(); }catch(e){}
+  if(D&&!D.over&&D.k==="in") return;   // سُجّل حضوره واللقاء ما زال جارياً
   if(!mt){
     if(plan) box.innerHTML=`<div class="card"><div class="mt">${dayTile(plan.date)}<div class="grow"><span class="muted">اللقاء القادم</span><h3 data-notr>${esc(plan.title)}</h3><span class="muted">${esc(plan.type||"")}</span></div></div>${axesHTML(plan)}<p class="muted" style="margin:10px 0 0">لم يُحدَّد موعد اللقاء بعد.</p></div>`;
     return;
   }
   const pl = plan && plan.date===mt.date ? plan : null;
   let mine=null; try{ const r=await getDoc(doc(db,"attendance",mt.id,"rsvp",num)); if(r.exists()) mine=r.data(); }catch(e){}
-  const started = mt.date===today() && mt.start && nowHM()>=mt.start;
+  const started = mt.date===today() && mt.start && nowHM()>=mt.start, day=D&&D.mt.id===mt.id; if(day&&started) return;
   const draw=(editing)=>{
     const st=mine?.status;
-    box.innerHTML=`<div class="card"><div class="mt">${dayTile(mt.date)}<div class="grow"><div class="muted"><span>اللقاء القادم</span> · <span>${daysTo(mt.date)}</span></div>
+    box.innerHTML=`<div class="card ${day?"dayc":""}">${day&&st&&!editing?'<h3 style="margin:0 0 8px">حضورك اليوم</h3>':""}<div class="mt">${dayTile(mt.date)}<div class="grow"><div class="muted"><span>اللقاء القادم</span> · <span>${daysTo(mt.date)}</span></div>
       <h3>${esc(dayName(mt.date))}</h3>${mt.start?`<span class="muted" dir="ltr">${esc(mt.start)}${mt.end?" – "+esc(mt.end):""}</span>`:""}</div></div>
       ${pl?`<p style="margin:6px 0 0;font-weight:600" data-notr>${esc(pl.title)}</p>${axesHTML(pl)}`:`<p class="muted" style="margin:4px 0 0">${esc(mt.type||"لقاء")}</p>`}
       ${started? (st?`<span class="rvs ${st}">أعلنت: ${RSVP[st]}</span>`:"") + '<p class="muted" style="margin:8px 0 0">بدأ اللقاء، والتأكيد الآن عند قائد الحضور.</p>'
@@ -1536,8 +1579,12 @@ async function memberCard(num, m){
   const l2=num===S.profile.memberNumber?cardLine2(S.profile.roles):""; if(l2){ x.font=`500 21px ${F}`; x.fillText(l2,W-56,352); }
   x.direction="ltr"; x.textAlign="right"; x.fillStyle="#FFFFFF"; x.font=`700 72px ${F}`; x.fillText("#"+num,W-56,430);
   x.direction="rtl"; x.fillStyle="#FFD9DE"; x.font=`500 20px ${F}`; x.fillText("رقم العضوية",W-56,462);
-  if(qr){ x.fillStyle="#fff"; x.strokeStyle="#E7E7EB"; x.lineWidth=2; rr(56,170,300,300,20); x.fill(); x.stroke(); x.imageSmoothingEnabled=false; x.drawImage(qr,74,188,264,264); }
-  x.fillStyle="#FFFFFF"; x.font=`600 24px ${F}`; x.textAlign="center"; x.direction="rtl"; x.fillText("عشيرة الجوالة · مجموعة الوفاق الكشفية",W/2,H-34);
+  if(qr){ x.fillStyle="#fff"; x.strokeStyle="#E7E7EB"; x.lineWidth=2; rr(56,160,300,300,20); x.fill(); x.stroke(); x.imageSmoothingEnabled=false; x.drawImage(qr,74,178,264,264); x.imageSmoothingEnabled=true; }
+  x.fillStyle="#FFFFFF"; x.font=`600 24px ${F}`; x.textAlign="center"; x.direction="rtl"; x.fillText("عشيرة الجوالة · مجموعة الوفاق الكشفية",W/2,H-114);
+  // شريط الرهط أو الصفة أسفل البطاقة
+  const fc=flOf(m), bh=88, t=flTitle(m); x.save(); rr(0,0,W,H,36); x.clip(); x.fillStyle=fc[3]; x.fillRect(0,H-bh,W,bh); x.restore();
+  x.font=`700 34px ${F}`; const tw=x.measureText(t).width, X0=(W+tw+76)/2; x.fillStyle="#fff"; x.beginPath(); x.arc(X0-31,H-bh/2,31,0,7); x.fill(); flDraw(x,fc,X0-31-22,H-bh/2-21,44);
+  x.textAlign="right"; x.fillStyle=flInk(fc[3]); x.fillText(t,X0-76,H-bh/2+12);
   const url=c.toDataURL("image/png");
   const w=document.createElement("div"); w.className="mdl center";
   w.innerHTML=`<div class="box mcard" role="dialog" aria-modal="true" aria-label="بطاقة العضوية"><img src="${url}" alt="بطاقة عضوية ${esc(name)} رقم ${num}">
@@ -1558,8 +1605,9 @@ function drawQR(img, text){
 }
 async function nextPlan(){
   try{
-    const q=query(collection(db,"plan"),where("date",">=",today()),orderBy("date"),limit(1));
-    const s=await getDocs(q); return s.empty?null:s.docs[0].data();
+    const q=query(collection(db,"plan"),where("date",">=",today()),orderBy("date"),limit(2));
+    const [s,t]=await Promise.all([getDocs(q),meetingNear(1).catch(()=>null)]), done=t&&mtOver(t);   // بند اليوم يُتخطّى بعد انتهاء لقائه
+    return s.docs.map(d=>d.data()).find(p=>!(done&&p.date===today()))||null;
   }catch(e){ return null; }
 }
 async function myNotes(num){
@@ -1627,7 +1675,7 @@ async function taskMarks(t,marks,members){
     $("#tm-k").innerHTML=`<div class="kpi"><div class="v">${d}</div><div class="l">أتمّ</div></div><div class="kpi"><div class="v">${n}</div><div class="l">لم يتم</div></div><div class="kpi"><div class="v">${Math.max(0,members.length-d-n)}</div><div class="l">ما تحدّد</div></div>`;
     const q=toEnDigits(F.q).trim();
     const l=members.filter(m=>(!q||m.name.includes(q)||m.num.includes(q)) && (F.show==="all"||(F.show==="none"&&!marks[m.num])||(F.show==="done"&&marks[m.num]===TK_DONE)||(F.show==="not"&&marks[m.num]===TK_NOT)));
-    $("#tm-l").innerHTML=l.length?l.map(m=>`<div class="arow"><div class="grow" style="min-width:0"><b>${esc(m.name)}</b>${rankTag(m)} <span class="muted" dir="ltr">#${esc(m.num)}</span></div>
+    $("#tm-l").innerHTML=l.length?l.map(m=>`<div class="arow">${fl(m,28)}<div class="grow" style="min-width:0"><b>${esc(m.name)}</b>${rankTag(m)} <span class="muted" dir="ltr">#${esc(m.num)}</span></div>
       <select class="ast" data-tm="${esc(m.num)}" aria-label="حالة ${esc(m.name)}"><option value="">—</option><option ${marks[m.num]===TK_DONE?"selected":""}>${TK_DONE}</option><option ${marks[m.num]===TK_NOT?"selected":""}>${TK_NOT}</option></select></div>`).join(""):'<p class="empty">لا نتائج.</p>';
     $("#tm-l").querySelectorAll("[data-tm]").forEach(sel=>{ sel.dataset.v=sel.value; sel.onchange=async()=>{ const n=sel.dataset.tm, v=sel.value, ref=doc(db,"tasks",t.id,"status",n);
       try{ if(v) await setDoc(ref,{state:v,by:S.user.uid,at:serverTimestamp()}); else await deleteDoc(ref); if(v) marks[n]=v; else delete marks[n]; draw(); }
@@ -1662,7 +1710,7 @@ async function computeRankings(y, save){
     try{ await _setDoc(_doc(db,"public","rankings"),pub,{merge:true}); await _setDoc(_doc(db,"council","rankings"),cn,{merge:true}); DCACHE.delete("d:public/rankings"); DCACHE.delete("d:council/rankings"); }catch(e){} }
   return out;
 }
-const rkList=(names,mine,vals)=>names.length?`<ol class="rkl">${names.map((n,i)=>`<li class="${n===mine?"me":""}"><span class="rkn">${i===0?ICONS.trophy:i+1}</span><span class="grow">${esc(n)}${n===mine?' <span class="muted">(رهطك)</span>':""}</span>${vals?`<b>${pct(vals[i])}</b>`:""}</li>`).join("")}</ol>`:'<p class="muted" style="margin:0;font-size:13px">لا توجد بيانات كافية بعد.</p>';
+const rkList=(names,mine,vals)=>names.length?`<ol class="rkl">${names.map((n,i)=>`<li class="${n===mine?"me":""}"><span class="rkn">${i===0?ICONS.trophy:i+1}</span>${flG(n,28)}<span class="grow">${esc(n)}${n===mine?' <span class="muted">(رهطك)</span>':""}</span>${vals?`<b>${pct(vals[i])}</b>`:""}${vals&&vals[i]!=null?`<i class="rkb"><i style="width:${Math.round(vals[i]*100)}%;background:${rahtColor(n)}"></i></i>`:""}</li>`).join("")}</ol>`:'<p class="muted" style="margin:0;font-size:13px">لا توجد بيانات كافية بعد.</p>';
 async function renderRankings(){
   const box=$("#rk-card"); if(!box) return;
   let r=null, vals=null;
@@ -1717,7 +1765,7 @@ async function skillsPage(){
     const l=members.filter(m=>(!F.sk||m.skill1===F.sk||m.skill2===F.sk)&&(!q||m.name.includes(q)||(m.skill1||"").includes(q)||(m.skill2||"").includes(q)));
     const groups=F.sk?[[F.sk,l]]:all.map(k=>[k,l.filter(m=>m.skill1===k||m.skill2===k)]).filter(([,x])=>x.length);
     $("#sk-l").innerHTML=groups.length?groups.map(([k,x])=>`<p class="grp">${esc(k)} <span class="muted">(${x.length})</span></p><div class="card list">${x.map(m=>{ const wa=waPhone(m.phone);
-      return `<div class="it"><div class="grow"><b>${esc(m.name)}</b>${rankTag(m)}<div class="muted" style="font-size:13px">${esc(groupKey(m))}${m.skill1===k&&m.skill2?" · أيضاً: "+esc(m.skill2):m.skill2===k&&m.skill1?" · أيضاً: "+esc(m.skill1):""}</div></div>${m.phone?`<a class="cpbtn ln" href="tel:${esc(m.phone)}" aria-label="اتصال">${ICONS.phone}</a>`:""}${wa?`<a class="cpbtn wab" href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="واتساب">${ICONS.wa}</a>`:""}</div>`; }).join("")}</div>`).join("")
+      return `<div class="it">${fl(m,30)}<div class="grow"><b>${esc(m.name)}</b>${rankTag(m)}<div class="muted" style="font-size:13px">${esc(groupKey(m))}${m.skill1===k&&m.skill2?" · أيضاً: "+esc(m.skill2):m.skill2===k&&m.skill1?" · أيضاً: "+esc(m.skill1):""}</div></div>${m.phone?`<a class="cpbtn ln" href="tel:${esc(m.phone)}" aria-label="اتصال">${ICONS.phone}</a>`:""}${wa?`<a class="cpbtn wab" href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="واتساب">${ICONS.wa}</a>`:""}</div>`; }).join("")}</div>`).join("")
       :'<p class="empty">لا يوجد أحد بهذه المهارة.</p>'; };
   $("#sk-s").onchange=e=>{ F.sk=e.target.value; draw(); }; $("#sk-q").oninput=e=>{ F.q=toEnDigits(e.target.value); draw(); }; draw();
 }
@@ -2049,7 +2097,7 @@ async function viewLead(sub){
   $("#main").innerHTML=`
   <div class="lhero">${topo(40,20,.11)}<div class="acc-head"><span class="av" data-notr>${esc(initial())}</span><div style="min-width:0">
     <p class="hi">أهلاً <span data-notr>${esc(first)}</span></p>
-    <div class="chips" style="margin-top:4px">${(S.profile.roles||[]).map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}</span>`).join("")}</div></div></div>
+    <div class="chips" style="margin-top:4px">${(S.profile.roles||[]).map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}</span>`).join("")}</div></div>${fl(S.member||{},38,"on end")}</div>
     <div class="qk" id="lq"></div></div>
   ${groups.map(([t,items])=>`<p class="grp">${t}</p><div class="card lmenu">${items.map(([k,ti,d])=>`<button class="lrow" data-sub="${k}"><span class="ic">${ICONS[k]}</span><span class="tx"><b>${ti}</b><small>${d}</small></span><span class="bdg hidden" data-bdg="${k}"></span>${ICONS.chev}</button>`).join("")}</div>`).join("")}`;
   $("#main").querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>go("lead",b.dataset.sub));
@@ -2087,6 +2135,23 @@ async function monthRecords(m, y){
   const s=await getDocs(collection(db,"attendance",monthKey(m, y||viewYear()),"records"));
   const r={}; s.docs.forEach(d=>r[d.id]=d.data()); return r;
 }
+// ================= الفولار =================
+// أحمر للعشيرة، والخط بلون الرهط. حلقة العضو بلون رهطه، وحلقة الرائد فضية. القيادة: فولار أسود
+const FL_COLORS=[["كحلي","#1B2D5B"],["تركواز غامق","#0B7F86"],["كهرماني","#F08C00"],["أخضر","#386331"],["رملي","#C6A873"],["أصفر","#F0C20C"],["برتقالي ناري","#E0601A"],["زيتي","#5C6628"],["رمادي فولاذي","#61707C"],["نحاسي","#8F4F2A"],["أزرق ملكي","#1F57B8"],["بترولي","#1E5062"],["بني قهوة","#523628"],["أخضر تفاحي","#85A01C"],["سماوي","#4597CF"]];
+const FLR="#B8102A", FLK="#1E1D20", FLS="#A3ADB8", FLG="#E0A91E", FLN="#C9C1BD";
+const rahtColor=k=>{ const c=S.settings.rahtColors?.[k]; if(/^#[0-9a-f]{6}$/i.test(c||"")) return c; const i=(S.settings.rahts||[]).indexOf(k); return i<0?FLN:FL_COLORS[i%FL_COLORS.length][1]; };
+const FLP=["M3.5 6.5C6 4 9.5 3 12 3.5 13 10 16 16 20 20c4-4 7-10 8-16.5 2.5-.5 6 .5 8.5 3C35 14 29 21 23 25h-6C11 21 5 14 3.5 6.5z","M17.5 26 9 37.5l8-.5 3.5-10zM22.5 26 31 37.5l-8-.5-3.5-10z","M5 7.5C7 14 12 20.5 17.5 24M35 7.5C33 14 28 20.5 22.5 24"];
+// [لون الفولار، الخط، الحلقة، لون الشريط]
+const flOf=m=>m?.rank==="رائد أكبر"?[FLR,FLK,FLS,FLK]:isCouncil(m)?[FLK,"#D5203B","#D5203B",FLK]:m?.raht?[FLR,rahtColor(m.raht),m.rank==="رائد رهط"?FLS:rahtColor(m.raht),rahtColor(m.raht)]:m?.rank==="قائد"?[FLK,FLG,FLG,FLK]:[FLR,FLN,FLN,"#6E6461"];
+const flTitle=m=>m?.rank==="رائد أكبر"?"الرائد الأكبر":isCouncil(m)?COUNCIL:m?.raht?(m.rank==="رائد رهط"?"رائد "+m.raht:m.raht):m?.rank==="قائد"?GROUP_LEADERS:"عشيرة الجوالة";
+const flGroup=k=>flOf(k===COUNCIL?{council:true}:k===GROUP_LEADERS?{rank:"قائد"}:k===NO_RAHT?{}:{raht:k});
+const flSvg=([b,e,r],z)=>`<svg viewBox="0 0 40 40" aria-hidden="true" style="width:${z}px;height:${z}px"><path d="${FLP[0]}" style="fill:${b};stroke:none"/><path d="${FLP[1]}" style="fill:${b};stroke:none;opacity:.85"/><path d="${FLP[2]}" style="fill:none;stroke:${e};stroke-width:2.7;stroke-linecap:butt"/><rect x="15.2" y="20.2" width="9.6" height="8" rx="2.7" style="fill:${r};stroke:#fff;stroke-width:1.5"/></svg>`;
+const fl=(m,z=30,css="")=>`<span class="fl ${css}">${flSvg(flOf(m),z)}</span>`;
+const flG=(k,z=26)=>`<span class="fl">${flSvg(flGroup(k),z)}</span>`;
+function flDraw(x,c,X,Y,z){ x.save(); x.translate(X,Y); x.scale(z/40,z/40); x.fillStyle=c[0]; x.fill(new Path2D(FLP[0])); x.globalAlpha=.85; x.fill(new Path2D(FLP[1])); x.globalAlpha=1; x.strokeStyle=c[1]; x.lineWidth=2.7; x.lineCap="butt"; x.stroke(new Path2D(FLP[2]));
+  x.beginPath(); x.moveTo(17.9,20.2); x.arcTo(24.8,20.2,24.8,28.2,2.7); x.arcTo(24.8,28.2,15.2,28.2,2.7); x.arcTo(15.2,28.2,15.2,20.2,2.7); x.arcTo(15.2,20.2,24.8,20.2,2.7); x.closePath(); x.fillStyle=c[2]; x.strokeStyle="#fff"; x.lineWidth=1.5; x.fill(); x.stroke(); x.restore(); }
+// لون النص المقروء فوق لون الرهط
+const flInk=h=>{ const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); return (r*299+g*587+b*114)/1000>130?"#241A05":"#FFFFFF"; };
 // القادة والرائد الأكبر بمجموعة لحالهم، فما بيأثروا على نسبة التزام الرهوط
 // ثلاث مجموعات: المجلس (إله دور أو رائد أكبر)، الرهوط (كل اللي إله رهط)، قادة المجموعة (قائد بلا دور وبلا رهط)
 const COUNCIL="مجلس قيادة الجوالة", GROUP_LEADERS="قادة المجموعة", NO_RAHT="بدون رهط";
@@ -2148,7 +2213,7 @@ async function reportImage(R){
   if(R.att.n){ x.direction="ltr"; T(pct(R.att.v),P,250,104,700,"#fff","left"); x.direction="rtl"; T(repDelta(R)||"نسبة الحضور",P,300,25,500,"#FFD9DE","left");
     const w=(W-2*P-3*20)/4; repTiles(R).forEach(([l,v],i)=>{ const X=W-P-w-i*(w+20); x.fillStyle="rgba(255,255,255,.14)"; rr(X,370,w,170,30); x.fill(); T(String(v),X+w/2,460,62,700,"#fff","center"); T(l,X+w/2,508,27,500,"#FFD9DE","center"); }); }
   let Y=heroH+34; const card=(h,t)=>{ x.fillStyle="#fff"; x.strokeStyle="#EFE7E5"; x.lineWidth=2; rr(P-16,Y,W-2*P+32,h,38); x.fill(); x.stroke(); T(t,W-P-20,Y+62,33,700,"#1D1416"); };
-  if(rh){ card(rh,"الحضور حسب الرهط"); R.rahts.forEach((r,i)=>{ const y=Y+124+i*62; T(r.k,W-P-20,y,28,500,"#1D1416"); x.fillStyle="#EFE6E4"; rr(P+130,y-22,W-2*P-420,24,12); x.fill(); const bw=(W-2*P-420)*r.v; if(bw>24){ x.fillStyle="#C2162F"; rr(P+130+(W-2*P-420)-bw,y-22,bw,24,12); x.fill(); } x.direction="ltr"; T(pct(r.v),P+20,y,28,700,"#1D1416","left"); x.direction="rtl"; }); Y+=rh+28; }
+  if(rh){ card(rh,"الحضور حسب الرهط"); R.rahts.forEach((r,i)=>{ const y=Y+124+i*62; flDraw(x,flGroup(r.k),W-P-60,y-29,40); T(r.k,W-P-74,y,28,500,"#1D1416"); x.fillStyle="#EFE6E4"; rr(P+130,y-22,W-2*P-420,24,12); x.fill(); const bw=(W-2*P-420)*r.v; if(bw>24){ x.fillStyle=rahtColor(r.k); rr(P+130+(W-2*P-420)-bw,y-22,bw,24,12); x.fill(); } x.direction="ltr"; T(pct(r.v),P+20,y,28,700,"#1D1416","left"); x.direction="rtl"; }); Y+=rh+28; }
   rows.forEach(([t,l])=>{ const h=96+l.length*62+22; card(h,t); l.forEach(([k,v,b],i)=>{ const y=Y+126+i*62; if(i){ x.strokeStyle="#F1EAE8"; x.beginPath(); x.moveTo(P+20,y-41); x.lineTo(W-P-20,y-41); x.stroke(); } x.font=`500 28px ${F}`; let kk=k; while(x.measureText(kk).width>600&&kk.length>8) kk=kk.slice(0,-2); if(kk!==k) kk+="…"; T(kk,W-P-20,y,28,500,b?"#1D1416":"#75676A"); T(v,P+20,y,30,700,b?"#C2162F":"#1D1416","left"); }); Y+=h+28; });
   T(`نظام العشيرة · ${today()}`,W/2,H-40,23,500,"#75676A","center");
   return c.toDataURL("image/png");
@@ -2167,7 +2232,7 @@ async report(){
     box.innerHTML=`<div class="hero">${topo(60,20,.11)}<div class="rph"><div><h2>${ymLabel(ym)}</h2><small><span>${esc(R.type)}</span>${R.date?` · <span dir="ltr">${esc(R.date)}</span>`:""}</small></div>${A.n?`<b dir="ltr">${pct(A.v)}</b>`:""}</div>
       ${A.n?`<small>${dl||"نسبة الحضور"}</small><div class="qk rpk">${repTiles(R).map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join("")}</div>`:`<small>${R.off?"لا لقاء في هذا الشهر.":"لم يُسجَّل حضور هذا الشهر بعد."}</small>`}</div>
     <button class="btn block" id="rp-sh" style="margin:0 0 14px">${ICONS.share.replace("<svg",'<svg class="ico"')} مشاركة التقرير صورة</button>
-    ${R.rahts.length?`<div class="card"><h3>الحضور حسب الرهط</h3><div class="hbars">${R.rahts.map(r=>`<div class="r"><span>${esc(r.k)}</span><div class="t"><i style="width:${r.v*100}%"></i></div><b>${pct(r.v)}</b></div>`).join("")}</div></div>`:""}
+    ${R.rahts.length?`<div class="card"><h3>الحضور حسب الرهط</h3><div class="hbars">${R.rahts.map(r=>`<div class="r fr"><span class="flr">${flG(r.k,24)}<span>${esc(r.k)}</span></span><div class="t"><i style="width:${r.v*100}%;background:${rahtColor(r.k)}"></i></div><b>${pct(r.v)}</b></div>`).join("")}</div></div>`:""}
     ${reportRows(R).map(([t,rows])=>`<div class="card"><h3>${t}</h3>${rows.map(([k,v,b])=>`<div class="kv"><span>${esc(k)}</span><b ${b?'style="color:var(--red)"':""}>${esc(v)}</b></div>`).join("")}</div>`).join("")}
     <p class="muted" style="text-align:center;font-size:13px">التقرير أرقام فقط، بدون أسماء.</p>`;
     $("#rp-sh").onclick=async e=>{ const b=e.currentTarget; b.disabled=true; try{ const url=await reportImage(R); const w=document.createElement("div"); w.className="mdl center"; w.innerHTML=`<div class="box mcard rpi" role="dialog" aria-modal="true" aria-label="التقرير الشهري"><div class="rps"><img src="${url}" alt="تقرير ${ymLabel(ym)}"></div><button class="btn block" data-a="s">مشاركة أو حفظ</button><button class="btn block ghost" data-a="x" style="margin-top:8px">إغلاق</button></div>`;
@@ -2226,7 +2291,7 @@ async attendance(){
     let l=members.filter(x=>(!rf||x.raht===rf) && (!q || x.name.toLowerCase().includes(q) || x.num.includes(q.replace(/^#/,""))));
     if(!q){ if(show==="todo") l=l.filter(x=>!recs[x.num]); else if(show==="in") l=l.filter(x=>COUNTS.has(recs[x.num]?.status)); else if(show==="out") l=l.filter(x=>/غائب/.test(recs[x.num]?.status||"")); else if(show==="exc") l=l.filter(x=>rsvp[x.num]?.status==="معتذر"); }
     $("#at-list").innerHTML=l.length?l.map(x=>{const rc=recs[x.num]||{}, rv=rsvp[x.num];
-      return `<div class="arow"><div class="grow" style="min-width:0"><b>${esc(x.name)}</b>${rankTag(x)} <span class="muted" dir="ltr">#${esc(x.num)}</span>
+      return `<div class="arow">${fl(x,28)}<div class="grow" style="min-width:0"><b>${esc(x.name)}</b>${rankTag(x)} <span class="muted" dir="ltr">#${esc(x.num)}</span>
         <div class="muted" style="font-size:12.5px">${x.raht?esc(x.raht)+" · ":""}<span class="rvt ${rv?.status||""}">${rv?"أعلن: "+RSVP[rv.status]:"لم يرد"}</span>${rc.time?` · <span dir="ltr">${esc(rc.time)}${rc.leave?" → "+esc(rc.leave):""}</span>`:""}</div>
         ${rv?.note?`<div class="rvn" data-notr>${esc(rv.note)}</div>`:""}</div>
         <select class="ast ${rc.status?"st-"+rc.status.split(" ")[0]:""}" data-n="${esc(x.num)}" aria-label="حالة ${esc(x.name)}"><option value="">— الحالة —</option>${STATUSES.map(s=>`<option ${rc.status===s?"selected":""}>${s}</option>`).join("")}</select>
@@ -2296,13 +2361,13 @@ async attendance(){
         if(rc.leave){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · غادر <span dir="ltr">${esc(rc.leave)}</span> · مسجّل مسبقاً</p>`; return; }
         const hhmm=hhmmNow(); const early=hhmm<$("#at-e").value;
         await setStatus(num, early?"مغادرة مبكرة":rc.status, false, rc.time||null, hhmm);
-        $("#at-last").innerHTML=`<div class="scanok ${early?"late":""}"><b>${esc(mem.name)}</b><span>${early?"مغادرة مبكرة":"غادر في الموعد"} · <span dir="ltr">${hhmm}</span></span></div>`;
+        $("#at-last").innerHTML=`<div class="scanok ${early?"late":""}">${fl(mem,46,"on")}<b>${esc(mem.name)}</b><span>${early?"مغادرة مبكرة":"غادر في الموعد"} · <span dir="ltr">${hhmm}</span></span></div>`;
         if(navigator.vibrate) navigator.vibrate(early?[60,60,60]:80); return;
       }
       if(recs[num]?.time){ $("#at-last").innerHTML=`<p class="msg ok">${esc(mem.name)} · ${esc(recs[num].status)} (<span dir="ltr">${esc(recs[num].time)}</span>) · مسجّل مسبقاً</p>`; return; }
       const hhmm=hhmmNow(); const st = hhmm>cutoff() ? "متأخر" : "حاضر";
       await setStatus(num,st,false,hhmm);
-      $("#at-last").innerHTML=`<div class="scanok ${st==="متأخر"?"late":""}"><b>${esc(mem.name)}</b><span>${st} · <span dir="ltr">${hhmm}</span></span></div>`;
+      $("#at-last").innerHTML=`<div class="scanok ${st==="متأخر"?"late":""}">${fl(mem,46,"on")}<b>${esc(mem.name)}</b><span>${st} · <span dir="ltr">${hhmm}</span></span></div>`;
       if(navigator.vibrate) navigator.vibrate(st==="متأخر"?[60,60,60]:80);
     }).catch(e=>{ stop(); $("#at-last").innerHTML=`<p class="msg err">تعذّر فتح الكاميرا: ${esc(e)}</p>`; });
   };
@@ -2353,7 +2418,7 @@ async fees(){
       $("#f-list").innerHTML=l.length?l.map(r=>{const n=lateOf(r.pm).length, jd=joinDue(r)&&!r.pm.join;
         const st=F.show==="join"?(r.pm.join?'<span class="badge ok">دفع الانتساب</span>':'<span class="badge no">الانتساب غير مدفوع</span>')
           : owes(r)?`<span class="badge no">${n?lateTxt(n):"انتساب"} · ${fmtMoney(owes(r))}</span>`:'<span class="badge ok">ملتزم</span>';
-        return `<button class="it rowbtn" data-fm="${esc(r.num)}"><div class="grow"><b>${esc(r.name)}</b>${rankTag(r)}<div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht?" · "+esc(r.raht):""}${jd&&F.show!=="join"&&n?" · + انتساب":""}</div></div>${st}${ICONS.chev}</button>`}).join("")
+        return `<button class="it rowbtn" data-fm="${esc(r.num)}">${fl(r,34)}<div class="grow"><b>${esc(r.name)}</b>${rankTag(r)}<div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht?" · "+esc(r.raht):""}${jd&&F.show!=="join"&&n?" · + انتساب":""}</div></div>${st}${ICONS.chev}</button>`}).join("")
         : `<p class="empty" style="margin:8px 0">${q?"لا نتائج.":F.show==="late"?"لا يوجد متأخرون":"لا أعضاء."}</p>`;
       $("#f-list").querySelectorAll("[data-fm]").forEach(b=>b.onclick=()=>openMember(rows.find(x=>x.num===b.dataset.fm))); };
     $("#f-bulk")&&($("#f-bulk").onclick=bulkClaim);
@@ -2369,7 +2434,7 @@ async fees(){
       $("#f-grp").innerHTML=`<div class="between"><h3 style="margin:0">رسوم الرهوط والمجموعات</h3><select id="f-gy" aria-label="السنة" style="width:auto;min-height:36px;padding:4px 10px">${ys.reverse().map(x=>`<option ${x===y?"selected":""}>${x}</option>`).join("")}</select></div>
         <p class="muted" style="margin:4px 0 10px;font-size:13px">المطلوب حتى هذا الشهر من سنة ${y}، مع رسوم انتساب من انضموا فيها. اضغط على أي مجموعة لعرض أفرادها.</p>
         <div class="tbl-wrap"><table class="gtbl"><tr><th>المجموعة</th><th>العدد</th><th>المطلوب</th><th>المحصّل</th><th>المتبقي</th><th>النسبة</th></tr>
-        ${L.map(x=>`<tr data-gk="${esc(x.k)}" tabindex="0"><td><b>${esc(x.k)}</b></td><td>${x.n}</td><td>${fmtMoney(x.due)}</td><td>${fmtMoney(x.got)}</td><td>${fmtMoney(x.due-x.got)}</td><td>${pc(x)}</td></tr>`).join("")}
+        ${L.map(x=>`<tr data-gk="${esc(x.k)}" tabindex="0"><td><b class="flr">${flG(x.k,24)}<span>${esc(x.k)}</span></b></td><td>${x.n}</td><td>${fmtMoney(x.due)}</td><td>${fmtMoney(x.got)}</td><td>${fmtMoney(x.due-x.got)}</td><td>${pc(x)}</td></tr>`).join("")}
         <tr class="tot"><td><b>المجموع</b></td><td>${T.n}</td><td>${fmtMoney(T.due)}</td><td>${fmtMoney(T.got)}</td><td>${fmtMoney(T.due-T.got)}</td><td>${pc(T)}</td></tr></table></div>`;
       $("#f-gy").onchange=e=>{ F.gy=+e.target.value; drawGrp(); };
       $("#f-grp").querySelectorAll("[data-gk]").forEach(tr=>tr.onclick=()=>{ F.raht=tr.dataset.gk; F.show="all"; const a=$("#f-raht"), b=$("#f-show"); if(a) a.value=F.raht; if(b) b.value="all"; list(); $("#f-list").scrollIntoView({behavior:"smooth",block:"start"}); });
@@ -2474,7 +2539,7 @@ async fees(){
       // الأشهر التي سُجّلت بدفعة واحدة تظهر بسطر واحد
       const by={}; mine.forEach(p=>{ if(p.grp) (by[p.grp]=by[p.grp]||[]).push(p); });
       const G=Object.values(by).filter(g=>g.length>1).map(g=>g.sort((a,b)=>paymentYm(a).localeCompare(paymentYm(b)))), inG=new Set(G.flat().map(p=>p.id));
-      $("#main").innerHTML=`<div class="card"><div class="between"><div><h3 style="margin:0">${esc(r.name)}</h3><div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht?" · "+esc(r.raht):""}</div></div>
+      $("#main").innerHTML=`<div class="card"><div class="between"><div><h3 class="flr" style="margin:0">${fl(r,34)}<span>${esc(r.name)}</span></h3><div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht?" · "+esc(r.raht):""}</div></div>
         ${owes(r)?`<span class="badge no">عليه ${fmtMoney(owes(r))}</span>`:'<span class="badge ok">ملتزم</span>'}</div>
         ${late.length?`<p class="muted" style="margin:10px 0 0">متأخر: ${late.map(ymLabel).join("، ")}</p>`:""}</div>
       ${fin&&fee>0&&spreadPay(r.pm,0).max>0?`<div class="card"><h3>تسجيل دفعة</h3>
@@ -2682,7 +2747,7 @@ async members(){
   <div class="card list" id="mb-list"></div>`;
   const ACC={on:'<span class="badge ok">مفعّل</span>',off:'<span class="badge no">غير مفعّل</span>',reset:'<span class="badge wait">بانتظار إعادة التفعيل</span>'};
   const draw=()=>{const qq=toEnDigits($("#mb-q").value.trim());
-    $("#mb-list").innerHTML=list.filter(m=>(!qq||m.name.includes(qq)||m.num.includes(qq))&&(flt==="all"||(flt==="on"?st[m.num]==="on":st[m.num]!=="on"))).map(m=>`<button class="it rowbtn" data-prof="${esc(m.num)}"><div class="grow"><b>${esc(m.name)}</b>${rankTag(m,true)}<div class="muted"><span dir="ltr">#${esc(m.num)}</span>${m.raht?" · "+esc(m.raht):""} · ${esc(m.status||"")}</div><div style="margin-top:4px">${ACC[st[m.num]]}</div></div>${ICONS.chev}</button>`).join("")||'<p class="empty">لا نتائج.</p>';
+    $("#mb-list").innerHTML=list.filter(m=>(!qq||m.name.includes(qq)||m.num.includes(qq))&&(flt==="all"||(flt==="on"?st[m.num]==="on":st[m.num]!=="on"))).map(m=>`<button class="it rowbtn" data-prof="${esc(m.num)}">${fl(m,34)}<div class="grow"><b>${esc(m.name)}</b>${rankTag(m,true)}<div class="muted"><span dir="ltr">#${esc(m.num)}</span>${m.raht?" · "+esc(m.raht):""} · ${esc(m.status||"")}</div><div style="margin-top:4px">${ACC[st[m.num]]}</div></div>${ICONS.chev}</button>`).join("")||'<p class="empty">لا نتائج.</p>';
     $("#mb-list").querySelectorAll("[data-prof]").forEach(e=>e.onclick=()=>memberProfile(list.find(x=>x.num===e.dataset.prof),list));
   };
   $("#mb-q").oninput=draw;
@@ -2826,7 +2891,7 @@ async overview(){
   ${fu.length?`<div class="card fuc"><h3>${fuTitle(fu.length)}</h3>${fu.map(fuRow).join("")}<div class="mlg"><span><i style="background:var(--bad)"></i>انقطاع</span><span><i style="background:#E0A021"></i>متقطع</span><span><i style="background:#98A2B3"></i>اعتذارات</span></div></div>`:""}
   ${chartsHTML(members.filter(m=>!INACTIVE.has(m.status)),recsByMonth,rows)}
   ${isStaff()?`<button class="btn block soft" id="ov-honor" style="margin:0 0 14px"><span class="ii">${ICONS.award}</span>تحديث لوحة الشرف للأعضاء</button>`:""}
-  ${Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="card"><h3>${esc(r)}</h3>
+  ${Object.entries(g).filter(([,l])=>l.length).map(([r,l])=>`<div class="card"><h3 class="flr">${flG(r,32)}<span>${esc(r)}</span></h3>
   ${l.map(x=>`<div class="ovr"><div class="between"><b>${esc(x.name)}${rankTag(x)}</b><span class="ovv">${x.st.inactive?`<span class="pill">${esc(x.status)}</span>`:`<span class="pct">${pct(x.st.rate)}</span><span class="pill r-${x.st.rating.split(" ")[0]}">${x.st.rating}</span>`}</span></div>
     ${x.st.alerts.length?`${x.st.alerts.map(a=>`<div class="ova ${a.k}"><span class="ii">${ICONS.warn}</span><span>${a.t}</span></div>`).join("")}`:""}</div>`).join("")}</div>`).join("")}`;
   bindCharts();
@@ -2874,7 +2939,7 @@ async roles(){
   <div id="rl-ed"></div>
   <div class="card"><h3>أصحاب الأدوار</h3><div class="list" id="rl-holders"></div></div>`;
   const holders=()=>{ const h=users.filter(u=>(u.roles||[]).length);
-    $("#rl-holders").innerHTML=h.length?h.map(u=>`<button class="it rowbtn" data-pick="${esc(u.uid)}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${esc(u.memberNumber)}</span>
+    $("#rl-holders").innerHTML=h.length?h.map(u=>`<button class="it rowbtn" data-pick="${esc(u.uid)}">${fl(mem[u.memberNumber]||{},30)}<div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${esc(u.memberNumber)}</span>
       <div class="chips" style="margin-top:4px">${u.roles.map(r=>`<span class="pill">${esc(ROLES[r]?.t||r)}${r==="follower"&&u.followRaht?" · "+esc(u.followRaht):""}</span>`).join("")}</div></div>${ICONS.chev}</button>`).join(""):'<p class="muted">لا أحد يحمل دوراً بعد.</p>';
     $("#rl-holders").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(b.dataset.pick)); };
   const pick=uid=>{
@@ -2895,7 +2960,7 @@ async roles(){
   };
   $("#rl-q").oninput=()=>{ const q=$("#rl-q").value.trim().replace(/^#/,"");
     const hits=q?users.filter(u=>(u.name||"").includes(q)||u.memberNumber.includes(q)).slice(0,6):[];
-    $("#rl-hits").innerHTML=q&&!hits.length?'<p class="muted" style="margin:8px 0 0">لا نتائج.</p>':hits.map(u=>`<button class="it rowbtn" data-pick="${esc(u.uid)}"><div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${esc(u.memberNumber)}</span></div>${ICONS.chev}</button>`).join("");
+    $("#rl-hits").innerHTML=q&&!hits.length?'<p class="muted" style="margin:8px 0 0">لا نتائج.</p>':hits.map(u=>`<button class="it rowbtn" data-pick="${esc(u.uid)}">${fl(mem[u.memberNumber]||{},30)}<div class="grow"><b>${esc(u.name||"")}</b> <span class="muted" dir="ltr">#${esc(u.memberNumber)}</span></div>${ICONS.chev}</button>`).join("");
     $("#rl-hits").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(b.dataset.pick)); };
   $("#rl-sel").onchange=e=>pick(e.target.value);
   holders();
@@ -2916,7 +2981,7 @@ async settings(){
   <div><label for="se-e">وقت النهاية الافتراضي</label><input id="se-e" type="time" value="${st.defaultEnd||"19:00"}"></div>
   <div><label for="se-g">مهلة التأخير (دقائق)</label><input id="se-g" type="number" min="0" max="60" value="${st.grace??10}"></div></div>
   <label class="chk"><input type="checkbox" id="se-fp" ${st.fundPublic?"checked":""}> الأعضاء يرون رصيد صندوق العشيرة</label></div>
-  <div class="card"><h3>الرهوط</h3>${st.rahts.map((r,i)=>`<input data-rh="${i}" value="${esc(r)}" style="margin-bottom:6px">`).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
+  <div class="card"><h3>الرهوط وألوانها</h3><p class="muted" style="margin:-4px 0 10px;font-size:13px">اللون يظهر على خط الفولار وبطاقة العضوية وترتيب الرهوط.</p>${st.rahts.map((r,i)=>{ const c=rahtColor(r); return `<div class="rhr"><span class="fl" data-rp="${i}">${flSvg([FLR,c,c],38)}</span><input data-rh="${i}" value="${esc(r)}" aria-label="اسم الرهط"><select data-rc="${i}" aria-label="لون ${esc(r)}">${FL_COLORS.map(([n,h])=>`<option value="${h}" ${h.toLowerCase()===c.toLowerCase()?"selected":""}>${n}</option>`).join("")}</select></div>`; }).join("")}<button class="btn sm soft" id="se-addr">+ رهط</button></div>
   <div class="card"><h3>نوع كل شهر</h3>
     <label for="se-ty" style="margin-top:0">السنة</label><select id="se-ty">${allYears().map(y=>`<option ${y===S.tyear?"selected":""}>${y}</option>`).join("")}</select>
     <button class="btn sm soft" data-addyear style="margin-top:8px">+ سنة جديدة</button>
@@ -2932,10 +2997,13 @@ async settings(){
   <button class="btn block" id="se-save">حفظ الإعدادات</button>`;
   $("#bk-open").onclick=()=>{ location.hash="#lead/backup"; };
   $("#se-ty").onchange=e=>{ S.tyear=+e.target.value; LEAD.settings(); };
-  $("#se-addr").onclick=()=>{st.rahts=[...document.querySelectorAll("[data-rh]")].map(i=>i.value);st.rahts.push("رهط جديد");LEAD.settings();};
+  const rhMap=()=>Object.fromEntries([...document.querySelectorAll("[data-rh]")].map(i=>[i.value.trim(),document.querySelector(`[data-rc="${i.dataset.rh}"]`).value]).filter(([n])=>n));
+  document.querySelectorAll("[data-rc]").forEach(x=>x.onchange=()=>{ document.querySelector(`[data-rp="${x.dataset.rc}"]`).innerHTML=flSvg([FLR,x.value,x.value],38); });
+  $("#se-addr").onclick=()=>{ const st=S.settings, used=rhMap(), free=FL_COLORS.find(([,h])=>!Object.values(used).includes(h)); st.rahtColors={...used,"رهط جديد":(free||FL_COLORS[0])[1]}; st.rahts=[...document.querySelectorAll("[data-rh]")].map(i=>i.value);st.rahts.push("رهط جديد");LEAD.settings();};
   $("#se-save").onclick=async()=>{
     const ns={...st,year:activeYear(),monthlyFee:+$("#se-f").value,joinFee:Math.max(0,+$("#se-j").value||0),imageDays:Math.max(0,+$("#se-im").value||0),feeStart:`${$("#se-fsy").value}-${$("#se-fsm").value}`,defaultStart:$("#se-s").value,defaultEnd:$("#se-e").value,grace:Math.max(0,+$("#se-g").value||0),fundPublic:$("#se-fp").checked,
       rahts:[...document.querySelectorAll("[data-rh]")].map(i=>i.value.trim()).filter(Boolean),
+      rahtColors:rhMap(),
       monthTypesByYear:{...(st.monthTypesByYear||{}),[S.tyear]:[...document.querySelectorAll("[data-mt]")].map(s=>s.value)},
       thresholds:Object.fromEntries([...document.querySelectorAll("[data-th]")].map(i=>[i.dataset.th,+i.value])),
       alerts:Object.fromEntries([...document.querySelectorAll("[data-al]")].map(i=>[i.dataset.al,+i.value]))};
@@ -3166,7 +3234,7 @@ async function memberProfile(m, list=[]){
   const pm=pays?paidMonths(pays):null, late=pm?lateOf(pm):[], jd=pm&&joinDue(m)&&!pm.join;
   const wa=waPhone(m.phone);
   const kv=(l,v)=>v?`<div class="kv"><span>${l}</span><b data-notr>${esc(v)}</b></div>`:"";
-  $("#main").innerHTML=`<div class="card"><div class="between" style="align-items:flex-start"><div><h3 style="margin:0">${esc(m.name)}</h3><div style="margin:4px 0 2px">${rankTag(m,true).replace('margin-inline-start:6px','')}</div><div class="muted"><span dir="ltr">#${esc(m.num)}</span>${copyBtn(m.num,"نسخ رقم العضوية")}${m.raht?" · "+esc(m.raht):""}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${memb}${acc}</div></div>
+  $("#main").innerHTML=`<div class="card"><div class="between" style="align-items:flex-start">${fl(m,52)}<div style="flex:1;min-width:0"><h3 style="margin:0">${esc(m.name)}</h3><div style="margin:4px 0 2px">${rankTag(m,true).replace('margin-inline-start:6px','')}</div><div class="muted"><span dir="ltr">#${esc(m.num)}</span>${copyBtn(m.num,"نسخ رقم العضوية")}${m.raht?" · "+esc(m.raht):""}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${memb}${acc}</div></div>
       ${m.phone?`<div class="row" style="margin-top:12px"><a class="btn ghost" href="tel:${esc(m.phone)}">اتصال</a>${wa?`<a class="btn wasend" href="https://wa.me/${wa}" target="_blank" rel="noopener">${ICONS.wa}واتساب</a>`:""}</div>`:""}</div>
     <div class="card"><h3>الالتزام ${viewYear()}</h3>
       ${st.rate==null?'<p class="muted" style="margin:0">لا توجد لقاءات مسجّلة لهذه السنة بعد.</p>':`<div class="between"><div class="big">${pct(st.rate)}</div><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span></div><div class="bar"><i style="width:${st.rate*100}%"></i></div>
@@ -3231,7 +3299,7 @@ function chartsHTML(active, recsByMonth){
   return confCard + `<div class="card chart"><h3>نسبة الالتزام شهرياً</h3>
     <div class="vbars" id="ch-m" role="img" aria-label="نسبة الالتزام لكل شهر">${per.map((p,i)=>`<div class="c ${p.v==null?"na":""} ${p.conf?"cf":""}" data-i="${i}" tabindex="0"><i style="height:${p.v==null?0:Math.max(2,p.v*100)}%"></i></div>`).join("")}</div>
     <div class="xl">${per.map((_,i)=>`<span>${i+1}</span>`).join("")}</div><div class="cap" id="ch-cap">اضغط على شهر لعرض نسبته</div></div>
-  <div class="card"><h3>الالتزام حسب الرهط</h3><div class="hbars">${rahtRates.map(([r,v])=>`<div class="r"><span>${esc(r)}</span><div class="t"><i style="width:${(v||0)*100}%"></i></div><b>${pct(v)}</b></div>`).join("")}</div></div>
+  <div class="card"><h3>الالتزام حسب الرهط</h3><div class="hbars">${rahtRates.map(([r,v])=>`<div class="r fr"><span class="flr">${flG(r,24)}<span>${esc(r)}</span></span><div class="t"><i style="width:${(v||0)*100}%;background:${rahtColor(r)}"></i></div><b>${pct(v)}</b></div>`).join("")}</div></div>
   <div class="card"><h3>توزيع حالات الحضور</h3><div class="stack" role="img" aria-label="توزيع الحالات">${STATUSES.filter(k=>st[k]).map(k=>`<i style="flex:${st[k]};background:${COL[k]}" title="${k}: ${st[k]}"></i>`).join("")}</div>
     <div class="lgd">${STATUSES.map(k=>`<span><i style="background:${COL[k]}"></i>${k} <b>${st[k]}</b> <span class="muted">(${Math.round(st[k]/tot*100)}%)</span></span>`).join("")}</div></div>`;
 }
@@ -3295,7 +3363,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222132156";
+const BUILD="20261222162152";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
