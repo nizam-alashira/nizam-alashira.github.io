@@ -15,7 +15,7 @@
 > الخطة المجانية (Spark) تكفي تماماً لحجم العشيرة.
 
 ## 2) رفع الموقع على GitHub Pages
-1. بعد تعبئة `config.js` شغّل `npm install` ثم `npm run build`، وارفع ملفات المستودع (بدون `node_modules`).
+1. ارفع ملفات المستودع (بعد تعبئة `config.js`).
 2. المستودع يجب أن يكون **Public** لتعمل GitHub Pages مجاناً: **Settings ← General ← Danger Zone ← Change visibility**.
 3. **Settings ← Pages ← Source: Deploy from a branch ← main / root ← Save**.
 4. بعد دقيقة يصبح الموقع على: `https://USERNAME.github.io/nizam-alashira/`
