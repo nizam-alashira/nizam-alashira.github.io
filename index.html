@@ -690,7 +690,7 @@ const deleteDoc = (...a) => _deleteDoc(...a).then(x=>{ if(touchesAtt(a[0])) queu
 const runTransaction = (...a) => _runTransaction(...a).then(dirty);
 const writeBatch = db => { const b=_writeBatch(db); let att=false; ["set","update","delete"].forEach(k=>{ const f=b[k].bind(b); b[k]=(r,...x)=>{ if(touchesAtt(r)) att=true; f(r,...x); return b; }; }); const c=b.commit.bind(b); b.commit=()=>c().then(x=>{ if(att) queueHonor(); return dirty(x); }); return b; };
 import { FIREBASE_CONFIG } from "./config.js?v=3";
-import { startI18n, setLang, LANG } from "./i18n.js?v=20261222200437";
+import { startI18n, setLang, LANG } from "./i18n.js?v=20261222222201";
 
 // ---------- المظهر: تلقائي / فاتح / داكن (يُحفظ على هذا الجهاز) ----------
 function applyMode(m){
@@ -2302,7 +2302,7 @@ async attOpen(mt,members){
       if(COUNTS.has(s)&&rc.time) ch.push(`<span class="ach ${isLate(s)?"w":"g"}"><span>وصل</span> <b dir="ltr">${esc(rc.time)}</b>${isLate(s)&&mins(rc.time)>mins(start)?` <span>· تأخر ${dur(mins(rc.time)-mins(start))}</span>`:""}</span>`);
       if(rc.leave) ch.push(`<span class="ach ${isEarly(s)?"w":"g"}"><span>غادر</span> <b dir="ltr">${esc(rc.leave)}</b>${isEarly(s)&&end&&mins(rc.leave)<mins(end)?` <span>· قبل النهاية بـ ${dur(mins(end)-mins(rc.leave))}</span>`:""}</span>`);
       if(mt.reg){ const [t,c]=RG[pos(x).k]; ch.push(`<span class="rvt ${c}">${t}</span>`); } else if(!s&&has) ch.push(RSVP[rv?.status]?`<span class="rvt ${rv.status}">أعلن: ${RSVP[rv.status]}</span>`:'<span class="rvt">لم يرد</span>');
-      const note=rc.excuse||rv?.note||"";
+      const note=rc.excuse||(!s||/^غائب/.test(s)?rv?.note:"")||"";
       return `<div class="am"><div class="am1">${fl(x,34)}<div class="grow"><b data-notr>${esc(x.name)}</b><small>${esc(flTitle(x))} · <span dir="ltr">#${esc(x.num)}</span></small></div>
         <button class="amb ${s?"st-"+s.split(" ")[0]:""}" data-ar="${esc(x.num)}" ${future?"disabled":""} aria-label="حالة ${esc(x.name)}">${s?(s===LATE_EARLY?"متأخر + غادر":s):future?"—":"تسجيل"}</button></div>
         ${ch.length||note?`<div class="am2">${ch.join("")}${note?`<span class="amn" data-notr>${esc(note)}</span>`:""}</div>`:""}</div>`; };
@@ -3434,7 +3434,7 @@ async function createMember(data, fixedNum){
 
 // ---------- التحديث التلقائي ----------
 // كل نسخة لها رقم (BUILD)؛ الموقع يقارنه بملف version.json على السيرفر.
-const BUILD="20261222200437";
+const BUILD="20261222222201";
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{});
 const busy=()=>{ const a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) || !!document.querySelector("#reader:not(.hidden)"); };
 let shownBar=false;
