@@ -1,7 +1,5 @@
 // حالة الجلسة (S): المستخدم والعضو والإعدادات والسنة والصلاحيات
 import { DEFAULT_SETTINGS } from "./constants.js";
-import { ask, toast } from "./dialogs.js";
-import { PAGE_CACHE, db, doc, setDoc } from "./firebase.js";
 import { render } from "./navigation.js";
 import { toEnDigits } from "./utils.js";
 
@@ -28,23 +26,6 @@ export const allYears = () => {
     a.push(y);
   return a;
 };
-// إضافة سنة جديدة (مدير النظام): أنواع أشهرها تنسخ من السنة اللي قبلها، وبتقدر تعدّلها من الإعدادات
-async function addYear() {
-  const ny = allYears().at(-1) + 1;
-  if (!(await ask(`إضافة سنة ${ny}؟ ستصبح متاحة في الخطة والحضور والرسوم، وأنواع أشهرها منسوخة من ${ny - 1}.`, "إضافة"))) return;
-  const ns = { ...S.settings, lastYear: ny, monthTypesByYear: { ...(S.settings.monthTypesByYear || {}), [ny]: [...typesFor(ny - 1)] } };
-  try {
-    await setDoc(doc(db, "settings", "main"), ns);
-    S.settings = { ...DEFAULT_SETTINGS, ...ns };
-    S.year = ny;
-    S.tyear = ny;
-    PAGE_CACHE.clear();
-    toast(`أُضيفت سنة ${ny}`);
-    render();
-  } catch (e) {
-    toast("تعذّر الحفظ: " + e.message);
-  }
-}
 // اختيار السنة للقيادة فقط؛ العضو بيشوف السنة الحالية فقط
 export const yearPick = () =>
   !anyRole()
@@ -53,7 +34,7 @@ export const yearPick = () =>
         .slice()
         .reverse()
         .map(y => `<option ${y === viewYear() ? "selected" : ""}>${y}</option>`)
-        .join("")}</select>${has("admin") ? '<button class="btn sm soft" data-addyear>+ سنة جديدة</button>' : ""}</div>`;
+        .join("")}</select></div>`;
 export const has = r => !!S.profile && (S.profile.roles || []).some(x => x === r || x === "admin");
 export const isStaff = () =>
   ["admin", "attendance", "finance", "secretary", "media", "training", "senior", "custody"].some(r => (S.profile?.roles || []).includes(r));
@@ -92,9 +73,6 @@ export function init() {
     },
     true,
   );
-  document.addEventListener("click", e => {
-    if (e.target.closest?.("[data-addyear]")) addYear();
-  });
   document.addEventListener("change", e => {
     if (e.target.id === "yr-pick" || e.target.id === "rec-y") {
       S.year = +e.target.value;
