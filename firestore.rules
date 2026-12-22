@@ -29,10 +29,6 @@ service cloud.firestore {
     }
     function follower() { return hasUser() && rankOf() == 'رائد رهط' && myMember().get('raht', '') != ''; }
     function followRaht() { return myMember().get('raht', ''); }
-    // العضو n من رهط رائد الرهط الحالي
-    function inMyRaht(n) {
-      return follower() && get(/databases/$(db)/documents/members/$(n)).data.get('raht', '') == followRaht();
-    }
     function anyRole() { return staff() || follower(); }
     function settings() { return get(/databases/$(db)/documents/settings/main).data; }
     // حالة رقم العضوية: الجيل يزيد مع كل إعادة تعيين، فيتغير بريد الدخول
@@ -48,9 +44,6 @@ service cloud.firestore {
         && exists(aRef) && get(aRef).data.number == d.memberNumber;
     }
 
-    // حقل نصّي (إن وُجد) لا يتجاوز طولاً محدداً
-    function txt(k, n) { return request.resource.data.get(k, '') is string && request.resource.data.get(k, '').size() <= n; }
-
     // ---------- الإعدادات ----------
     match /settings/{id} {
       allow read: if hasUser();
@@ -65,7 +58,7 @@ service cloud.firestore {
     // رقم النسخة: أي مستخدم بيزيده لما يعدّل، والكل بيقرأه ليعرف إذا لازم يجيب بيانات جديدة
     match /meta/version {
       allow read: if hasUser();
-      allow write: if hasUser() && request.resource.data.keys().hasOnly(['v']) && request.resource.data.v is int;
+      allow write: if hasUser() && request.resource.data.keys().hasOnly(['v']);
     }
     // أرقام ترتيب الرهوط لمجلس القيادة بس
     match /council/{id} {
@@ -80,12 +73,6 @@ service cloud.firestore {
       allow write: if role('secretary');
     }
 
-    // الرقم الوطني: العضو نفسه وأمين السر ومدير النظام فقط
-    match /private/{num} {
-      allow get: if hasUser() && myNum() == num;
-      allow read, write: if role('secretary');
-    }
-
     // ---------- الحسابات والأدوار ----------
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || role('admin') || role('secretary'));
@@ -93,7 +80,6 @@ service cloud.firestore {
       // التفعيل: العضو ينشئ حسابه بلا أدوار (أو بأدواره المحفوظة إذا أعاد المدير تعيينه)
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['memberNumber','name','roles','key','createdAt','followRaht'])
-        && txt('name', 100)
         && validActivation(request.resource.data);
       // الاسم بس: أمين السر لما يعدّل بيانات العضو، أو العضو نفسه ليطابق سجله
       allow update: if role('admin')
@@ -131,23 +117,14 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() > 2
         && request.resource.data.name.size() < 80
         && request.resource.data.keys().hasOnly(['name','phone','dob','nationalId','university','major',
-             'studyYear','eduStatus','job','city','skill1','skill2','statusKey','status','createdAt'])
-        // المُرسل مجهول: معرّف سليم، ونصوص قصيرة فقط
-        && id.matches('^[A-Za-z0-9]{20}$')
-        && txt('phone', 20) && txt('dob', 10) && txt('nationalId', 14) && txt('university', 80) && txt('major', 80)
-        && txt('studyYear', 20) && txt('eduStatus', 20) && txt('job', 80) && txt('city', 80)
-        && txt('skill1', 40) && txt('skill2', 40)
-        && request.resource.data.statusKey is string && request.resource.data.statusKey.matches('^[0-9a-f]{64}$')
-        && request.resource.data.createdAt == request.time;
-      allow create: if role('admin'); // استرجاع من نسخة احتياطية
+             'studyYear','eduStatus','job','city','skill1','skill2','statusKey','status','createdAt']);
       allow read, update, delete: if role('secretary');
     }
     match /applicationStatus/{key} {
       allow get: if true;
       allow list: if false;
       // مُقدّم الطلب يسجّل «قيد المراجعة» فقط، أو يعيد التقديم بعد الرفض
-      allow create: if key.matches('^[0-9a-f]{64}$') && request.resource.data.keys().hasOnly(['status','at'])
-        && request.resource.data.status == 'pending' && request.resource.data.at == request.time;
+      allow create: if request.resource.data.keys().hasOnly(['status','at']) && request.resource.data.status == 'pending';
       allow update: if role('secretary')
         || (resource.data.status == 'rejected' && request.resource.data.keys().hasOnly(['status','at'])
             && request.resource.data.status == 'pending');
@@ -155,82 +132,24 @@ service cloud.firestore {
     }
 
     // ---------- الحضور ----------
-    // q: ترتيب التسجيل برموز عشوائية بلا أسماء. العضو يضيف رمزه أو يحذفه فقط، ومع ردّه وسطر السجل بنفس العملية
     match /attendance/{month} {
-      function evRef() { return /databases/$(db)/documents/attendance/$(month); }
-      function myReply() { return /databases/$(db)/documents/attendance/$(month)/rsvp/$(myNum()); }
-      function notStarted(e) { return request.time.toMillis() < e.get('startMs', 9999999999999); }
-      function organizer() { return role('attendance') || role('training'); }
-      function moneyRole() { return role('training') || role('finance'); }
-      // قائد التدريب: المواعيد التي تحتاج تسجيلاً فقط
       allow read: if hasUser();
-      allow update: if hasUser() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['q'])
-        && resource.data.get('reg', false) == true && notStarted(resource.data)
-        && ((request.time.toMillis() <= resource.data.get('regEnd', 0)
-             && getAfter(myReply()).data.status == 'مسجّل'
-             && !(getAfter(myReply()).data.k in resource.data.q)
-             && request.resource.data.q == resource.data.q.concat([getAfter(myReply()).data.k]))
-            || (getAfter(myReply()).data.status == 'منسحب'
-                && get(myReply()).data.k in resource.data.q
-                && request.resource.data.q == resource.data.q.removeAll([get(myReply()).data.k])));
       allow write: if role('attendance');
-      allow create: if role('training') && request.resource.data.get('reg', false) == true;
-      allow update: if role('training') && resource.data.get('reg', false) == true && request.resource.data.get('reg', false) == true;
-      allow delete: if role('training') && resource.data.get('reg', false) == true;
-      allow update: if role('finance') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moneyClosed','moneyClosedAt','result']);
       match /records/{num} {
         allow get: if hasUser() && (myNum() == num || anyRole());
         allow list: if anyRole();
         allow write: if role('attendance');
       }
-      // الرد أو التسجيل: لا يُقبل بلا سطر جديد مطابق له في السجل
+      // الإحصاء المسبق: كل عضو يعلن حضوره أو تأخره أو اعتذاره مع ملاحظة
       match /rsvp/{num} {
-        function d() { return request.resource.data; }
-        function logRef() { return /databases/$(db)/documents/attendance/$(month)/log/$(d().l); }
-        function logged() {
-          return d().l is string && !exists(logRef()) && getAfter(logRef()).data.num == num
-            && getAfter(logRef()).data.status == d().status && getAfter(logRef()).data.note == d().note;
-        }
-        function plain() { return d().status in ['حاضر','متأخر','معتذر'] && get(evRef()).data.get('reg', false) != true; }
-        function joining() {
-          return d().status == 'مسجّل' && d().k is string && d().k.matches('^[A-Za-z0-9]{12}$')
-            && (resource == null || resource.data.status != 'مسجّل') && d().k in getAfter(evRef()).data.q
-            && !(d().k in get(evRef()).data.q);
-        }
-        function leaving() {
-          return d().status == 'منسحب' && resource.data.status == 'مسجّل' && d().k == resource.data.k
-            && !(d().k in getAfter(evRef()).data.q)
-            && !exists(/databases/$(db)/documents/attendance/$(month)/fees/$(num));
-        }
         allow get: if hasUser() && (myNum() == num || anyRole());
         allow list: if anyRole();
-        allow create, update: if hasUser() && (myNum() == num || organizer())
-          && d().keys().hasOnly(['status','note','at','l','k','w'])
-          && d().note is string && d().note.size() <= 200
-          && logged() && (plain() || joining() || leaving())
-          && (notStarted(get(evRef()).data) || organizer());
         allow create: if role('admin'); // استرجاع من نسخة احتياطية
-        allow delete: if organizer() && !existsAfter(evRef());
-      }
-      // سجل الردود: يُضاف إليه فقط. لا تعديل، ولا حذف إلا مع حذف الموعد كله
-      match /log/{id} {
-        allow read: if organizer();
-        allow create: if hasUser() && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
-          && request.resource.data.note is string && request.resource.data.note.size() <= 200
-          && ((request.resource.data.num == myNum() && request.resource.data.keys().hasOnly(['num','status','note','at','by'])
-               && getAfter(myReply()).data.l == id)
-              || (organizer() && request.resource.data.get('lead', false) == true
-                  && request.resource.data.keys().hasOnly(['num','status','note','at','by','lead'])));
-        allow create: if role('admin'); // استرجاع من نسخة احتياطية
-        allow delete: if organizer() && !existsAfter(evRef());
-      }
-      // رسوم الموعد ومصاريفه
-      match /fees/{num} {
-        allow get: if hasUser() && (myNum() == num || moneyRole());
-        allow list, write: if moneyRole();
-      }
-      match /ledger/{lid} {
-        allow read, write: if moneyRole();
+        allow create, update: if hasUser() && myNum() == num
+          && request.resource.data.keys().hasOnly(['status','note','at'])
+          && request.resource.data.status in ['حاضر','متأخر','معتذر']
+          && request.resource.data.note is string && request.resource.data.note.size() <= 200;
+        allow delete: if (hasUser() && myNum() == num) || role('attendance');
       }
       // تقييم اللقاء: لمن حضره فقط، مرة واحدة
       match /ratings/{num} {
@@ -249,9 +168,8 @@ service cloud.firestore {
 
     // ---------- المالية ----------
     match /payments/{id} {
-      allow read: if role('finance') || role('senior')
-                  || (hasUser() && resource.data.num == myNum())
-                  || inMyRaht(resource.data.num);
+      allow read: if role('finance') || role('senior') || follower()
+                  || (hasUser() && resource.data.num == myNum());
       allow write: if role('finance');
     }
     match /fund/{id} {
@@ -294,7 +212,6 @@ service cloud.firestore {
         allow list: if role('training') || role('finance');
         allow create: if (hasUser() && myNum() == num
                           && request.resource.data.keys().hasOnly(['num','name','at','waitlist'])
-                          && txt('name', 100) && request.resource.data.waitlist is bool
                           && request.resource.data.num == num)
                       || role('training') || role('finance');
         allow update: if role('training') || role('finance');
@@ -326,11 +243,9 @@ service cloud.firestore {
 
     // ---------- الملاحظات ----------
     match /notes/{id} {
-      allow read: if staff()
-        || (hasUser() && resource.data.num == myNum() && resource.data.visibility == 'member')
-        || (hasUser() && resource.data.num != myNum() && inMyRaht(resource.data.num));
-      allow create: if role('admin') || (request.resource.data.by == request.auth.uid
-                                         && (staff() || inMyRaht(request.resource.data.num)));
+      allow read: if anyRole()
+        || (hasUser() && resource.data.num == myNum() && resource.data.visibility == 'member');
+      allow create: if role('admin') || (anyRole() && request.resource.data.by == request.auth.uid);
       allow update, delete: if role('admin') || (anyRole() && resource.data.by == request.auth.uid);
     }
 
