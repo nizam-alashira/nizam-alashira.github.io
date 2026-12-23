@@ -1,14 +1,25 @@
-// عامل الخدمة: يجلب أحدث نسخة من الشبكة دائماً (بدون ذاكرة المتصفح)،
-// ويستخدم النسخة المحفوظة فقط عند انقطاع الإنترنت.
-const CACHE = "nizam-shell";
-const SHELL = ["./", "index.html", "config.js", "i18n.js", "lib/qrcode.js", "logo.svg", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
-self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).catch(() => {})); });
-self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+// عامل الخدمة: يفتح التطبيق بلا إنترنت، ويبقي كل الملفات من نسخة واحدة
+// أداة البناء تضع رقم النسخة. كل نسخة لها مخزن كامل: يُحفظ كله أو لا يُحفظ، ثم يُحذف القديم
+const BUILD = "20261223014906";
+const FILES = ["app/app.js", "app/app.css"];
+const STATIC = ["./", "index.html", "lib/qrcode.js", "logo.svg", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
+const CACHE = "nizam-" + BUILD;
+self.addEventListener("install", e => {
+  self.skipWaiting();
+  const urls = [...STATIC, ...FILES.map(f => f + "?v=" + BUILD)];
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(urls.map(u => new Request(u, { cache: "reload" })))));
+});
+self.addEventListener("activate", e =>
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim()))
+);
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request, { cache: "no-store" }).then(r => {
-    if (r.ok && !u.pathname.endsWith("version.json")) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); }
-    return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  const v = u.searchParams.get("v"), open = () => caches.open(CACHE);
+  // ملف من هذه النسخة: لا يتغيّر أبداً، فيُفتح من المخزن مباشرة
+  if (v === BUILD) return e.respondWith(open().then(c => c.match(e.request)).then(r => r || fetch(e.request)));
+  // ملف من نسخة أخرى: من الشبكة فقط، حتى لا تختلط نسختان
+  if (v) return e.respondWith(fetch(e.request));
+  // الباقي: الأحدث من الشبكة، والمحفوظ عند انقطاع الإنترنت
+  e.respondWith(fetch(e.request, { cache: "no-store" }).catch(() => open().then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || Response.error())));
 });
