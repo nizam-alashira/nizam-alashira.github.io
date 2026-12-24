@@ -36,6 +36,7 @@ export const TITLES = {
   roles: "الأدوار",
   settings: "الإعدادات",
   audit: "سجل العمليات",
+  comps: "المسابقات",
 };
 export function buildTabs() {
   const t = [
@@ -86,6 +87,10 @@ function movePill() {
 const TAB_ORDER = ["home", "rec", "clan", "ann", "lead"];
 export function render() {
   closeUM();
+  S.inner = S.hold = S.asking = false;
+  if (!history.state?.n) history.replaceState({ n: Date.now() }, ""); // ترتيب الصفحات، لمعرفة الرجوع من التقدم
+  S.guard = S.unsaved = null;
+  S.backFn = null;
   document.querySelectorAll(".mdl").forEach(x => x.remove());
   let [tab, sub] = (location.hash.slice(1) || "home").split("/");
   if (!(tab === "rec" || (tab === "lead" && ["overview", "attendance", "meetings", "fees", "plan", "tasks"].includes(sub)))) S.year = 0; // باقي الصفحات على السنة الحالية
@@ -143,8 +148,9 @@ export const backBtn = () => "";
 // يُستدعى مرة واحدة من main.js بعد تحميل كل الملفات
 export function init() {
   addEventListener("hashchange", () => {
-    if (S.user && !$("#app").classList.contains("hidden")) render();
+    if (S.user && !$("#app").classList.contains("hidden") && !S.guard?.()) render(); // guard: صفحة فيها تعديلات غير محفوظة
   });
+  addEventListener("beforeunload", e => S.unsaved?.() && e.preventDefault());
   S.renderToken = 0;
   addEventListener("resize", () => movePill());
   addEventListener("scroll", () => $("#app").classList.toggle("scr", scrollY > 6), { passive: true });
@@ -152,6 +158,11 @@ export function init() {
   $("#b-back").onclick = () => {
     if (S.inner) {
       S.inner = false;
+      if (S.backFn) {
+        const f = S.backFn;
+        S.backFn = null;
+        return f();
+      }
       if (S.sub === "fees" && S.feeBack) {
         $("#h-title").textContent = TITLES.fees;
         return S.feeBack();
