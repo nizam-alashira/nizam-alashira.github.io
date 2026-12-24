@@ -4,7 +4,7 @@ import { MONTHS, ROLES } from "../core/constants.js";
 import { collection, db, doc, getDoc, getDocs, query, where } from "../core/firebase.js";
 import { ICONS, topo } from "../core/icons.js";
 import { go } from "../core/navigation.js";
-import { S, anyRole, has, initial, isStaff, monthKey, myName } from "../core/state.js";
+import { S, has, initial, isStaff, monthKey, myName } from "../core/state.js";
 import { $, esc } from "../core/utils.js";
 import { activatedCount, allMembers } from "../shared/data.js";
 import { pendingList } from "../shared/events.js";
@@ -14,19 +14,21 @@ import { LEAD } from "./registry.js";
 export async function viewLead(sub) {
   if (!sub) refreshMyRoles();
   if (sub) return LEAD[sub]();
+  // مدير المسابقات بلا دور آخر: قسمه فقط
+  const lead = isStaff() || (S.profile.roles || []).includes("follower");
   const groups = [
     [
       "المتابعة",
       [
         has("attendance") && ["attendance", "الحضور والغياب", "المسح والتسجيل والتأكيد"],
         (has("attendance") || has("training") || has("finance")) && ["meetings", "اللقاءات والأنشطة", "المواعيد والتسجيل والردود"],
-        anyRole() && ["overview", "المتابعة", !isStaff() && S.profile.followRaht ? "التزام رهطك والتنبيهات" : "التزام الأعضاء والتنبيهات"],
+        lead && ["overview", "المتابعة", !isStaff() && S.profile.followRaht ? "التزام رهطك والتنبيهات" : "التزام الأعضاء والتنبيهات"],
         isStaff() && ["report", "التقرير الشهري", "ملخّص الشهر بصورة جاهزة للمشاركة"],
-        anyRole() && ["notes", "الملاحظات", "ملاحظة على عضو"],
-        anyRole() && ["skills", "دليل المهارات", "من يملك كل مهارة"],
+        lead && ["notes", "الملاحظات", "ملاحظة على عضو"],
+        lead && ["skills", "دليل المهارات", "من يملك كل مهارة"],
       ],
     ],
-    ["الأعضاء", [has("secretary") && ["apps", "طلبات الانتساب", "مراجعة واعتماد"], ["members", "الأعضاء", "صفحة كل عضو: بياناته وحضوره ورسومه"]]],
+    ["الأعضاء", [has("secretary") && ["apps", "طلبات الانتساب", "مراجعة واعتماد"], lead && ["members", "الأعضاء", "صفحة كل عضو: بياناته وحضوره ورسومه"]]],
     [
       "المالية",
       [
@@ -45,6 +47,7 @@ export async function viewLead(sub) {
         has("media") && ["announce", "الإعلانات", "نشر إعلان جديد"],
         has("training") && ["plan", "الخطة", "خطة اللقاءات والأنشطة"],
         has("training") && ["tasks", "التكاليف", "محاور كل لقاء وتكاليفه ومن أتمّها"],
+        has("comps") && ["comps", "المسابقات", "الإنشاء والمعايير والمتابعة والترتيب"],
       ],
     ],
     ["الإدارة", [has("admin") && ["roles", "الأدوار", "توزيع الصلاحيات"], has("admin") && ["settings", "الإعدادات", "الرسوم والرهوط وأنواع الأشهر"]]],
@@ -84,7 +87,7 @@ export async function viewLead(sub) {
       }
     }
     const md = meet?.exists?.() ? meet.data() : null;
-    q.push([md?.date ? `<span dir="ltr">${md.date.slice(5).split("-").reverse().join("/")}</span>` : "—", `لقاء ${MONTHS[mm - 1]}`]);
+    if (lead) q.push([md?.date ? `<span dir="ltr">${md.date.slice(5).split("-").reverse().join("/")}</span>` : "—", `لقاء ${MONTHS[mm - 1]}`]);
   } catch (e) {}
   if (has("attendance"))
     pendingList()
