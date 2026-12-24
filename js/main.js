@@ -21,6 +21,7 @@ import "./lead/announce.js";
 import "./lead/tasks.js";
 import "./lead/plan.js";
 import "./lead/overview.js";
+import "./lead/competitions.js";
 import "./lead/notes.js";
 import "./lead/roles.js";
 import "./lead/settings.js";
