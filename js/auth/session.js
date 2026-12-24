@@ -39,7 +39,7 @@ function hideBoot() {
 }
 // بيانات العضو وصفته وأدواره وألوان الرهوط تتحدّث على شاشته لحظة تعديلها، من أي جهاز
 let LIVE = [];
-const typing = () => S.inner || !!document.querySelector(".mdl,.tour") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
+const typing = () => S.inner || S.hold || !!document.querySelector(".mdl,.tour") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
 function liveRender() {
   if ($("#app").classList.contains("hidden")) return;
   if (typing()) {
