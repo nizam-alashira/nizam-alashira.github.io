@@ -57,6 +57,11 @@ service cloud.firestore {
       allow write: if role('admin');
     }
 
+    // إظهار قسم المسابقات للأعضاء
+    match /settings/comps {
+      allow write: if role('comps') && request.resource.data.keys().hasOnly(['on']) && request.resource.data.on is bool;
+    }
+
     // عدّاد أرقام العضوية
     match /meta/{id} {
       allow read: if anyRole();
@@ -74,9 +79,9 @@ service cloud.firestore {
 
     // ---------- الأعضاء ----------
     match /members/{num} {
-      allow get: if hasUser() && (myNum() == num || staff()
+      allow get: if hasUser() && (myNum() == num || staff() || role('comps')
                     || (follower() && resource.data.raht == followRaht()));
-      allow list: if staff() || (follower() && resource.data.raht == followRaht());
+      allow list: if staff() || role('comps') || (follower() && resource.data.raht == followRaht());
       allow write: if role('secretary');
     }
 
@@ -322,6 +327,95 @@ service cloud.firestore {
     match /public/{id} {
       allow read: if hasUser();
       allow write: if anyRole();
+    }
+
+    // ---------- المسابقات ----------
+    // dn: رقم اليوم بتوقيت عمّان. o وcl: بداية التعبئة وإغلاقها بالدقائق. vis: منشورة وظاهرة
+    match /comps/{cid} {
+      function cRef() { return /databases/$(db)/documents/comps/$(cid); }
+      function C() { return get(cRef()).data; }
+      function sectionOn() {
+        let p = /databases/$(db)/documents/settings/comps;
+        return exists(p) && get(p).data.on == true;
+      }
+      function own(id) { return hasUser() && id.matches('^[a-z0-9]+_' + myNum() + '$'); }
+      // المشارك: مستمر أو مستجد، غير مستثنى، ومنضم إذا كانت اختيارية
+      function notOut() {
+        let f = /databases/$(db)/documents/comps/$(cid)/flags/$(myNum());
+        return myMember().get('status', '') in ['مستمر', 'مستجد'] && !(exists(f) && get(f).data.k == 'out');
+      }
+      function joined() { return C().join != 'opt' || exists(/databases/$(db)/documents/comps/$(cid)/joins/$(myNum())); }
+      // اليوم نفسه وضمن الوقت فقط، بساعة الخادم. الإغلاق قبل البداية يعني اليوم التالي
+      function inTime(dn) {
+        let c = C();
+        let t = request.time.toMillis() - (dn * 86400000 - 10800000);
+        return dn is int && dn >= c.fd && dn <= c.td && t >= c.o * 60000
+          && t < (c.cl <= c.o ? c.cl + 1440 : c.cl) * 60000;
+      }
+      function dying() { return C().st == 'del'; }
+      // تعديل المدير لا يُقبل بلا سطر جديد في السجل، ولا يكون على نفسه
+      function byLead(id) {
+        let d = request.resource.data;
+        let l = /databases/$(db)/documents/comps/$(cid)/log/$(d.l);
+        return role('comps') && d.num != myNum() && id == string(d.dn) + '_' + d.num && d.by == request.auth.uid
+          && d.at == request.time && d.l is string && !exists(l) && getAfter(l).data.num == d.num;
+      }
+      allow read: if role('comps') || (hasUser() && resource.data.vis == true && sectionOn());
+      allow write: if role('comps');
+
+      match /fills/{id} {
+        allow get: if role('comps') || own(id);
+        allow list: if role('comps');
+        allow create, update: if own(id) && request.resource.data.keys().hasOnly(['num','dn','a','at'])
+          && request.resource.data.num == myNum() && id == string(request.resource.data.dn) + '_' + myNum()
+          && request.resource.data.a is string && request.resource.data.a.size() <= 12000
+          && request.resource.data.at == request.time
+          && C().vis == true && C().get('done', false) != true && sectionOn()
+          && inTime(request.resource.data.dn) && notOut() && joined();
+        allow create, update: if request.resource.data.keys().hasOnly(['num','dn','a','at','by','l'])
+          && request.resource.data.a is string && request.resource.data.a.size() <= 12000 && byLead(id);
+        allow create: if role('admin') && !own(id); // استرجاع من نسخة احتياطية
+        allow delete: if role('comps') && dying();
+      }
+      // تقييم الإجابات النصية
+      match /rates/{id} {
+        allow get: if role('comps') || own(id);
+        allow list: if role('comps');
+        allow create, update: if request.resource.data.keys().hasOnly(['num','dn','r','at','by','l'])
+          && request.resource.data.r is string && request.resource.data.r.size() <= 4000 && byLead(id);
+        allow create: if role('admin') && !own(id); // استرجاع من نسخة احتياطية
+        allow delete: if role('comps') && dying();
+      }
+      // الاستثناء: يعرف العضو أنه مستثنى، أما السبب فللإدارة (priv/why)
+      match /flags/{num} {
+        allow get: if role('comps') || (hasUser() && myNum() == num);
+        allow list, write: if role('comps');
+      }
+      match /joins/{num} {
+        allow get: if role('comps') || (hasUser() && myNum() == num);
+        allow list, write: if role('comps');
+        allow create: if hasUser() && myNum() == num && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time && C().vis == true && C().join == 'opt'
+          && C().get('done', false) != true && sectionOn() && notOut();
+      }
+      // ما يُنشر للأعضاء، ولا يُقرأ قبل وقت الإعلان
+      match /rank/{id} {
+        allow get: if role('comps')
+          || (hasUser() && resource.data.pub <= request.time.toMillis() && C().vis == true && sectionOn());
+        allow list, write: if role('comps');
+      }
+      match /mine/{id} {
+        allow get: if role('comps') || (own(id) && resource.data.pub <= request.time.toMillis());
+        allow list, write: if role('comps');
+      }
+      match /pts/{id} { allow read, write: if role('comps'); }
+      match /priv/{id} { allow read, write: if role('comps'); }
+      match /log/{id} {
+        allow read: if role('comps');
+        allow create: if role('comps') && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+        allow create: if role('admin'); // استرجاع من نسخة احتياطية
+        allow delete: if role('comps') && dying();
+      }
     }
 
     // ---------- الملاحظات ----------

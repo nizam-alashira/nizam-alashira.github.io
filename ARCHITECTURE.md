@@ -110,3 +110,10 @@ JavaScript بلا إطار عمل، وFirebase للدخول والبيانات. 
 | `tasks.js` | التكاليف |
 
 </div>
+
+## المسابقات
+- `js/shared/comp-core.js`: الوقت والنقاط والترتيب (حساب فقط). السكربت اليومي يحوي نسخة مطابقة منه، فأي تعديل هنا يُنقل إليه.
+- `js/shared/competitions.js`: القراءة والحفظ والنشر. `js/shared/comp-form.js`: نموذج التعبئة.
+- `js/member/competitions.js`: شاشات العضو. `js/lead/competitions.js`: الإدارة.
+- البيانات: `settings/comps {on}`، و`comps/{id}` وتحتها `fills` و`rates` و`flags` و`joins` و`log`، و`pts` و`priv` (للإدارة)، و`rank` و`mine` (المنشور للأعضاء، يُقرأ بعد وقت `pub`).
+- تعديل المعايير «من اليوم وبعده» يضيف نسخة في `vers` تبدأ من يومها.
