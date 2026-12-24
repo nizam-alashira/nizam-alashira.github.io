@@ -34,6 +34,7 @@ const BK_SECS = [
   ["activities", "الأنشطة (قديم)", ["activities", "activities/regs", "activities/ledger"]],
   ["plan", "الخطة والتكاليف", ["plan", "tasks", "tasks/status"]],
   ["custody", "العهدة", ["assets", "loans"]],
+  ["comps", "المسابقات", ["comps", "comps/fills", "comps/rates", "comps/flags", "comps/joins", "comps/pts", "comps/priv", "comps/log"]],
   ["notes", "الملاحظات", ["notes"]],
   ["ann", "الإعلانات", ["announcements"]],
 ];
@@ -204,6 +205,14 @@ function bkLabel(d, all) {
     "tasks/status": () => `حالة تكليف ${par.title || ""} – ${who(id)}`,
     assets: () => `أداة: ${x.name}`,
     loans: () => `عهدة ${x.assetName} عند ${x.name}`,
+    comps: () => `مسابقة: ${x.name}`,
+    "comps/fills": () => `إجابات ${par.name || ""} – ${who(x.num)}`,
+    "comps/rates": () => `تقييم ${par.name || ""} – ${who(x.num)}`,
+    "comps/flags": () => `استثناء ${par.name || ""} – ${who(id)}`,
+    "comps/joins": () => `انضمام ${par.name || ""} – ${who(id)}`,
+    "comps/pts": () => `نقاط يوم في ${par.name || ""}`,
+    "comps/priv": () => `بيانات ${par.name || ""}`,
+    "comps/log": () => `سجل ${par.name || ""}: ${x.t}`,
     notes: () => `ملاحظة على ${who(x.num)}: ${String(x.text || "").slice(0, 60)}`,
     announcements: () => `إعلان: ${x.title}`,
   };
