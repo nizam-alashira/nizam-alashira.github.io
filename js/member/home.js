@@ -13,6 +13,7 @@ import { cardLine1, cardLine2 } from "../shared/groups.js";
 import { TK_DONE, TK_NOT, tasksOfYear } from "../shared/tasks.js";
 import { renderMeetingCard } from "./event-cards.js";
 import { DAYT, dayHero, dayNeed, dayProg, dayState, dayWatch } from "./meeting-day.js";
+import { renderCompRows } from "./competitions.js";
 import { drawQR, memberCard } from "./membership-card.js";
 import { renderRateCard } from "./rating.js";
 
@@ -24,7 +25,7 @@ export async function viewHome() {
   const pl = D ? (D.mt.title ? { title: D.mt.title, axes: [] } : plan?.date === D.mt.date ? plan : null) : null;
   clearInterval(DAYT);
   $("#main").innerHTML = D
-    ? `${dayHero(D, pl)}${D.k === "in" && D.over ? '<div id="rt-card"></div><div id="dy-need"></div><div id="mt-card"></div>' : `<div id="mt-card"></div>${D.k === "in" ? '<div id="dy-need"></div>' : ""}${dayProg(pl)}<div id="rt-card"></div>`}<div id="fu-card"></div><div id="hm-two"></div>`
+    ? `${dayHero(D, pl)}${D.k === "in" && D.over ? '<div id="cp-card"></div><div id="rt-card"></div><div id="dy-need"></div><div id="mt-card"></div>' : `${D.k === "in" ? '<div id="cp-card"></div><div id="mt-card"></div><div id="dy-need"></div>' : '<div id="mt-card"></div><div id="cp-card"></div>'}${dayProg(pl)}<div id="rt-card"></div>`}<div id="fu-card"></div><div id="hm-two"></div>`
     : `
   <div class="hero">${topo()}
     <div class="idt"><img src="logo.svg" alt=""><div><b>عشيرة الجوالة</b><small>مجموعة الوفاق الكشفية</small></div><button class="gbtn" id="b-mcard" aria-label="بطاقة العضوية">${ICONS.card}<span>البطاقة</span></button></div>
@@ -32,7 +33,7 @@ export async function viewHome() {
       <button class="gbtn" data-copy="${esc(num)}" aria-label="نسخ رقم العضوية"><span dir="ltr">#${esc(num)}</span>${ICONS.copy}</button></div>
       <button class="qrt" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button></div>
   </div>
-  <div id="mt-card"></div><div id="fu-card"></div><div id="hm-two"></div><div id="rt-card"></div>
+  <div id="cp-card"></div><div id="mt-card"></div><div id="fu-card"></div><div id="hm-two"></div><div id="rt-card"></div>
 `;
   if ($("#qr")) drawQR($("#qr"), `NZ:${num}`);
   if (D) {
@@ -51,6 +52,7 @@ export async function viewHome() {
     drawQR(w.querySelector("#qr2"), `NZ:${num}`);
   };
   renderMeetingCard(plan, D);
+  renderCompRows();
   renderRateCard();
   renderHomeTwo();
   renderFollow();
