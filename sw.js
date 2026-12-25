@@ -1,6 +1,6 @@
 // عامل الخدمة: يفتح التطبيق بلا إنترنت، ويبقي كل الملفات من نسخة واحدة
 // أداة البناء تضع رقم النسخة. كل نسخة لها مخزن كامل: يُحفظ كله أو لا يُحفظ، ثم يُحذف القديم
-const BUILD = "20261225034059";
+const BUILD = "20261225044611";
 const FILES = ["app/app.js", "app/app.css"];
 const STATIC = ["./", "index.html", "lib/qrcode.js", "logo.svg", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 const CACHE = "nizam-" + BUILD;
