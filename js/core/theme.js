@@ -12,7 +12,7 @@ export function applyMode(m) {
   const dark = m === "dark" || (m !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", !document.getElementById("auth").classList.contains("hidden") ? "#A6172D" : dark ? "#0F0B0C" : "#F8F5F4");
+    ?.setAttribute("content", !document.getElementById("auth").classList.contains("hidden") || document.getElementById("boot")?.hidden === false ? "#A6172D" : dark ? "#0F0B0C" : "#F8F5F4");
 }
 export const getMode = () => {
   try {
