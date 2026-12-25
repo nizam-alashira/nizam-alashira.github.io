@@ -30,13 +30,16 @@ import { applyRankRoles } from "../shared/groups.js";
 import { updateHonor } from "../shared/honor.js";
 import { moveNids } from "../shared/national-id.js";
 import { computeRankings } from "../shared/rankings.js";
+import { welcome } from "./welcome.js";
 
-function hideBoot() {
-  const b = $("#boot");
-  if (!b || b.classList.contains("gone")) return;
-  b.classList.add("gone");
-  setTimeout(() => b.remove(), 300);
-}
+// نهاية شاشة التحميل (js/boot.js)، ثم لون شريط الهاتف حسب الصفحة الظاهرة
+const hideBoot = kind => window.__boot?.end(kind).then(() => applyMode(getMode()));
+// هل الحساب مفتوح على هذا الجهاز؟ لتختار شاشة التحميل حركتها قبل الاتصال
+const markIn = on => {
+  try {
+    on ? localStorage.setItem("nz_in", "1") : localStorage.removeItem("nz_in");
+  } catch (e) {}
+};
 // بيانات العضو وصفته وأدواره وألوان الرهوط تتحدّث على شاشته لحظة تعديلها، من أي جهاز
 let LIVE = [];
 const typing = () => S.inner || S.hold || !!document.querySelector(".mdl,.tour") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
@@ -174,7 +177,7 @@ export async function refreshMyRoles() {
 
 // يُستدعى مرة واحدة من main.js بعد تحميل كل الملفات
 export function init() {
-  setTimeout(() => hideBoot(), 15000); // أمان: لا تبقى شاشة التحميل للأبد لو انقطع الاتصال
+  setTimeout(() => hideBoot("none"), 15000); // أمان: لا تبقى شاشة التحميل للأبد لو انقطع الاتصال
   onAuthStateChanged(auth, async user => {
     if (!user) {
       LIVE.forEach(f => f());
@@ -182,15 +185,23 @@ export function init() {
       $("#app").classList.add("hidden");
       $("#auth").classList.remove("hidden");
       applyMode(getMode());
-      hideBoot();
+      markIn(false);
+      hideBoot("login");
       return;
     }
     if (S.activating) return; // أثناء التفعيل: ننتظر إنشاء ملف المستخدم ثم نعيد التحميل
     S.user = user;
-    const p = await getDoc(doc(db, "users", user.uid));
+    const opened = $("#auth").classList.contains("hidden") ? null : window.__boot?.start();
+    let p;
+    try {
+      p = await getDoc(doc(db, "users", user.uid));
+    } catch (e) {
+      // انقطع الاتصال بعد كلمة السر: نرجع لصفحة الدخول
+      if (opened) hideBoot("login");
+      throw e;
+    }
     if (!p.exists()) {
       await signOut(auth);
-      hideBoot();
       return;
     }
     S.profile = p.data();
@@ -209,13 +220,17 @@ export function init() {
       S.profile.name = S.member.name;
       syncMyName(user.uid, S.member.name);
     }
+    await opened;
     $("#auth").classList.add("hidden");
     $("#app").classList.remove("hidden");
     applyMode(getMode());
     $("#b-av").textContent = initial();
     buildTabs();
     render();
-    hideBoot();
+    markIn(true);
+    const hello = await welcome(S.profile.memberNumber, S.member).catch(() => null);
+    if (hello) applyMode(getMode());
+    else hideBoot("app");
     watchMe();
     // تأكيد حالة الحساب «مفعّل» (للحسابات القديمة قبل إضافة الحالة)
     numInfo(S.profile.memberNumber).then(i => {
@@ -223,9 +238,12 @@ export function init() {
         setDoc(doc(db, "numbers", S.profile.memberNumber), { state: "active", at: serverTimestamp() }, { merge: true }).catch(() => {});
     });
     setTimeout(popAnnouncements, 600);
-    setTimeout(offerTour, 1300);
+    // الجولة والتثبيت بعد إغلاق شاشة الترحيب
+    (hello?.done || Promise.resolve()).then(() => {
+      setTimeout(offerTour, 1300);
+      setTimeout(offerInstall, 2500);
+    });
     setTimeout(moveNids, 3500);
-    setTimeout(offerInstall, 2500);
     setTimeout(updateBadges, 1500);
     setTimeout(cleanOldImages, 4000);
     setTimeout(updateHonor, 6000);

@@ -12,6 +12,7 @@ import { $, activationKey, copyText, esc, normNid, pad4, statusKey, validNid } f
 import { numInfo } from "../shared/data.js";
 import { bindEdu, eduHTML, readEdu } from "../shared/education.js";
 import { getSkill, skillField } from "../shared/skills.js";
+import { markNew } from "./welcome.js";
 
 const VIEWS = ["v-login", "v-activate", "v-apply", "v-status", "v-forgot", "v-done"];
 // الخروج من أي نموذج بيمسح المكتوب فيه، عشان ما يبيّن للي بعده على نفس الجوال («السابق» بيخلّيه)
@@ -276,6 +277,7 @@ export function init() {
       try {
         await setDoc(doc(db, "numbers", num), { state: "active", at: serverTimestamp() }, { merge: true });
       } catch (e) {}
+      markNew(num, info?.gen > 0);
       location.reload();
     } catch (e) {
       $("#b-activate").disabled = false;
