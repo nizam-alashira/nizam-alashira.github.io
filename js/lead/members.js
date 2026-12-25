@@ -1,4 +1,5 @@
 // الأعضاء: القائمة والملف والنموذج
+import { splitView } from "../core/split.js";
 import { hold } from "../core/page.js";
 import { deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { INACTIVE, LATE_EARLY, MEMBER_STATUS, MONTHS, RANKS, RESERVED } from "../core/constants.js";
@@ -20,7 +21,7 @@ import {
 import { ICONS } from "../core/icons.js";
 import { backBtn, buildTabs, go } from "../core/navigation.js";
 import { MT, OFF, S, has, isStaff, viewYear } from "../core/state.js";
-import { $, activationKey, copyBtn, esc, fmtMoney, normNid, pad4, pct, toEnDigits, today, validNid, statusKey } from "../core/utils.js";
+import { $, activationKey, copyBtn, esc, fmtMoney, normNid, pad4, pct, toEnDigits, today, validNid, statusKey, wide } from "../core/utils.js";
 import { alertHTML, computeStats, lastSeen } from "../shared/commitment.js";
 import { allMembers, myPayments, myRecords, noteDocs, numInfo, syncMyName } from "../shared/data.js";
 import { bindEdu, eduHTML, eduOf, readEdu } from "../shared/education.js";
@@ -28,7 +29,7 @@ import { extraHTML, extraStats } from "../shared/extra-participation.js";
 import { joinDue, lateOf, lateYears, monthStrip, paidMonths } from "../shared/fees.js";
 import { FU, prevRecs } from "../shared/follow-up.js";
 import { fl, flOf, flSvg } from "../shared/foulard.js";
-import { LEADS, applyRankRoles, leadOf, rankTag } from "../shared/groups.js";
+import { LEADS, applyRankRoles, leadOf, rankName, rankTag } from "../shared/groups.js";
 import { updateHonor } from "../shared/honor.js";
 import { nidOf, noNid } from "../shared/national-id.js";
 import { getSkill, skillField } from "../shared/skills.js";
@@ -185,9 +186,19 @@ async function memberForm(edit, list = []) {
 }
 // صفحة العضو للقيادة: بياناته وحالته وحضوره ورسومه وملاحظاته بمكان واحد
 async function memberProfile(m, list = []) {
-  S.inner = true;
-  hold();
-  $("#h-title").textContent = m.name;
+  // اللابتوب: الملف بجانب القائمة. الهاتف: صفحة كاملة
+  const pane = $("#pane");
+  S.openProf = m.num;
+  if (pane) {
+    $("#mb-list")
+      .querySelectorAll("[data-prof]")
+      .forEach(b => b.classList.toggle("sel", b.dataset.prof === m.num));
+    pane.classList.add("busy");
+  } else {
+    S.inner = true;
+    hold();
+    $("#h-title").textContent = m.name;
+  }
   const tms = {};
   const [recs, pays, notes, info] = await Promise.all([
     myRecords(m.num, tms),
@@ -199,7 +210,12 @@ async function memberProfile(m, list = []) {
   ]);
   const nid = has("secretary") ? await nidOf(m) : "";
   const st = computeStats(recs, m, await prevRecs(m.num, recs)),
+    extra = extraHTML(await extraStats(m.num), "حضر"),
     types = MT();
+  // اختار عضواً آخر أو خرج قبل أن تصل البيانات
+  if (pane && (!pane.isConnected || S.openProf !== m.num)) return;
+  const box = pane || $("#main");
+  pane?.classList.remove("busy");
   const acc = !info
     ? '<span class="badge no">غير مفعّل</span>'
     : info.state === "active"
@@ -219,7 +235,7 @@ async function memberProfile(m, list = []) {
     jd = pm && joinDue(m) && !pm.join;
   const wa = waPhone(m.phone);
   const kv = (l, v) => (v ? `<div class="kv"><span>${l}</span><b data-notr>${esc(v)}</b></div>` : "");
-  $("#main").innerHTML =
+  box.innerHTML =
     `<div class="card"><div class="between" style="align-items:flex-start">${fl(m, 52)}<div style="flex:1;min-width:0"><h3 style="margin:0">${esc(m.name)}</h3><div style="margin:4px 0 2px">${rankTag(m, true).replace("margin-inline-start:6px", "")}</div><div class="muted"><span dir="ltr">#${esc(m.num)}</span>${copyBtn(m.num, "نسخ رقم العضوية")}${m.raht ? " · " + esc(m.raht) : ""}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${memb}${acc}</div></div>
       ${m.phone ? `<div class="row" style="margin-top:12px"><a class="btn ghost" href="tel:${esc(m.phone)}">اتصال</a>${wa ? `<a class="btn wasend" href="https://wa.me/${wa}" target="_blank" rel="noopener">${ICONS.wa}واتساب</a>` : ""}</div>` : ""}</div>
     <div class="card"><h3>الالتزام ${viewYear()}</h3>
@@ -236,7 +252,7 @@ async function memberProfile(m, list = []) {
       }).join("")}</div>
       <div class="mlg"><span><i style="background:var(--okb)"></i>حاضر</span><span><i style="background:var(--warnb)"></i>متأخر أو غادر</span><span><i style="background:var(--badb)"></i>غائب</span><span><i style="background:var(--line)"></i>بعذر</span></div>
       ${st.alerts.length ? st.alerts.map(a => alertHTML(a, "margin-top:10px")).join("") + (st.alerts.some(a => FU.includes(a.k)) ? `<p class="muted" style="margin:6px 0 0;font-size:13px">${lastSeen(st.last)}</p>` : "") : ""}</div>
-    ${extraHTML(await extraStats(m.num), "حضر")}
+    ${extra}
     ${
       pm
         ? `<div class="card"><div class="between"><h3 style="margin:0">الرسوم</h3>${late.length || jd ? `<span class="badge no">عليه ${fmtMoney(late.length * fee + (jd ? jf : 0))}</span>` : '<span class="badge ok">ملتزم</span>'}</div>
@@ -277,7 +293,7 @@ async function memberProfile(m, list = []) {
       toast("تعذّر الحفظ: " + e.message);
     }
   };
-  $("#main")
+  box
     .querySelectorAll("[data-pn]")
     .forEach(
       b =>
@@ -372,6 +388,7 @@ Object.assign(LEAD, {
    ${has("secretary") && list.length - nOn ? '<button class="btn block wasend" id="mb-rem" style="margin-top:10px">' + ICONS.wa + "تذكير غير المفعّلين</button>" : ""}
    ${has("secretary") ? '<button class="btn block soft" id="mb-add">+ إضافة عضو يدوياً</button>' : ""}</div>
   <div class="card list" id="mb-list"></div>`;
+    if (wide()) splitView("اختر عضواً ليظهر ملفه هنا");
     const ACC = {
       on: '<span class="badge ok">مفعّل</span>',
       off: '<span class="badge no">غير مفعّل</span>',
@@ -386,7 +403,9 @@ Object.assign(LEAD, {
           )
           .map(
             m =>
-              `<button class="it rowbtn" data-prof="${esc(m.num)}">${fl(m, 34)}<div class="grow"><b>${esc(m.name)}</b>${rankTag(m, true)}<div class="muted"><span dir="ltr">#${esc(m.num)}</span>${m.raht ? " · " + esc(m.raht) : ""} · ${esc(m.status || "")}</div><div style="margin-top:4px">${ACC[st[m.num]]}</div></div>${ICONS.chev}</button>`,
+              wide()
+                ? `<button class="it rowbtn trow ${S.openProf === m.num ? "sel" : ""}" data-prof="${esc(m.num)}">${fl(m, 26)}<b>${esc(m.name)}</b><span class="muted" dir="ltr">#${esc(m.num)}</span><span class="muted">${esc(m.raht || rankName(m) || "—")}</span><span class="muted">${esc(m.status || "")}</span>${ACC[st[m.num]]}</button>`
+                : `<button class="it rowbtn" data-prof="${esc(m.num)}">${fl(m, 34)}<div class="grow"><b>${esc(m.name)}</b>${rankTag(m, true)}<div class="muted"><span dir="ltr">#${esc(m.num)}</span>${m.raht ? " · " + esc(m.raht) : ""} · ${esc(m.status || "")}</div><div style="margin-top:4px">${ACC[st[m.num]]}</div></div>${ICONS.chev}</button>`,
           )
           .join("") || '<p class="empty">لا نتائج.</p>';
       $("#mb-list")

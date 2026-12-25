@@ -1,4 +1,5 @@
 // رسوم الأعضاء
+import { listBox, splitView } from "../core/split.js";
 import { serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { INACTIVE, MONTHS } from "../core/constants.js";
 import { ask, editSheet, toast } from "../core/dialogs.js";
@@ -6,7 +7,7 @@ import { db, doc, getDoc, writeBatch } from "../core/firebase.js";
 import { ICONS } from "../core/icons.js";
 import { backBtn } from "../core/navigation.js";
 import { S, activeYear, has, viewYear } from "../core/state.js";
-import { $, esc, fmtMoney, toEnDigits, today } from "../core/utils.js";
+import { $, esc, fmtMoney, toEnDigits, today, wide } from "../core/utils.js";
 import { allMembers, payDocs } from "../shared/data.js";
 import {
   PRE_YM,
@@ -19,6 +20,7 @@ import {
   lateOf,
   monthLegend,
   monthRange,
+  monthStrip,
   paidMonths,
   payYear,
   paymentYm,
@@ -55,10 +57,11 @@ Object.assign(LEAD, {
     const lateTxt = n => (n === 1 ? "متأخر شهر" : n === 2 ? "متأخر شهرين" : `متأخر ${n} أشهر`);
     const F = S.feeFilter || (S.feeFilter = { show: "late", raht: "", q: "" });
     // ---------- الصفحة: أرقام + بحث + فلتر + قائمة ----------
+    let openNum = ""; // اللابتوب: العضو المفتوح بجانب القائمة
     const draw = () => {
       const thisMonth = pays.filter(p => String(p.date || "").startsWith(now)).reduce((a, p) => a + (+p.amount || 0), 0);
       const lateRows = rows.filter(r => owes(r) > 0);
-      $("#main").innerHTML = `${backBtn()}<h2 class="sec">رسوم الأعضاء</h2>
+      (listBox() || $("#main")).innerHTML = `${backBtn()}<h2 class="sec">رسوم الأعضاء</h2>
     <div class="kpis k3" style="margin-bottom:14px">
       <div class="kpi"><div class="v">${fmtMoney(thisMonth)}</div><div class="l">المحصّل هذا الشهر</div></div>
       <div class="kpi"><div class="v">${fmtMoney(lateRows.reduce((a, r) => a + owes(r), 0))}</div><div class="l">المتأخر الكلي</div></div>
@@ -81,6 +84,7 @@ Object.assign(LEAD, {
     ${lateRows.length ? `<button class="btn block wasend" id="f-bulk" style="margin-bottom:14px">${ICONS.wa}مطالبة المتأخرين دفعة واحدة</button>` : ""}
     <div class="card list" id="f-list"></div>
     <p class="muted" style="font-size:13px;text-align:center">الاشتراك ${fmtMoney(fee)} شهرياً، ورسوم الانتساب للجدد ${fmtMoney(jf)}. تُجمع المتأخرات من كل السنوات.</p>`;
+      if (wide() && !listBox()) splitView("اختر عضواً لتسجيل دفعته أو لعرض رسومه");
       const list = () => {
         const q = toEnDigits(F.q).trim().toLowerCase();
         let l = rows.filter(
@@ -105,6 +109,8 @@ Object.assign(LEAD, {
                     : owes(r)
                       ? `<span class="badge no">${n ? lateTxt(n) : "انتساب"} · ${fmtMoney(owes(r))}</span>`
                       : '<span class="badge ok">ملتزم</span>';
+                if (wide())
+                  return `<button class="it rowbtn trow ${openNum === r.num ? "sel" : ""}" data-fm="${esc(r.num)}">${fl(r, 26)}<b>${esc(r.name)}</b><span class="muted" dir="ltr">#${esc(r.num)}</span>${monthStrip(r.pm, false, [String(activeYear())])}${st}</button>`;
                 return `<button class="it rowbtn" data-fm="${esc(r.num)}">${fl(r, 34)}<div class="grow"><b>${esc(r.name)}</b>${rankTag(r)}<div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht ? " · " + esc(r.raht) : ""}${jd && F.show !== "join" && n ? " · + انتساب" : ""}</div></div>${st}${ICONS.chev}</button>`;
               })
               .join("")
@@ -452,9 +458,13 @@ Object.assign(LEAD, {
     };
     // ---------- صفحة العضو: كل إشي عن رسومه بمكان واحد ----------
     const openMember = r => {
-      S.inner = true;
-      $("#h-title").textContent = r.name;
-      window.scrollTo(0, 0);
+      openNum = r.num;
+      const pane = $("#pane");
+      if (!pane) {
+        S.inner = true;
+        $("#h-title").textContent = r.name;
+        window.scrollTo(0, 0);
+      }
       const years = [...new Set([...feeMonthsAll().map(x => x.slice(0, 4))])]
         .filter(y => +y <= Math.max(payYear(), viewYear()))
         .sort()
@@ -462,6 +472,11 @@ Object.assign(LEAD, {
       let yr = S.feeYear && years.includes(S.feeYear) ? S.feeYear : String(activeYear());
       if (!years.includes(yr)) yr = years[0];
       const paint = () => {
+        if (pane) {
+          if (!pane.isConnected || openNum !== r.num) return pane.isConnected && draw(); // انتقل إلى عضو آخر أثناء الحفظ
+          draw(); // الأرقام والقائمة تتحدّث مع كل دفعة
+        }
+        const box = pane || $("#main");
         const late = lateOf(r.pm),
           jd = joinDue(r),
           mine = (byNum[r.num] || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -475,7 +490,7 @@ Object.assign(LEAD, {
             .filter(g => g.length > 1)
             .map(g => g.sort((a, b) => paymentYm(a).localeCompare(paymentYm(b)))),
           inG = new Set(G.flat().map(p => p.id));
-        $("#main").innerHTML =
+        box.innerHTML =
           `<div class="card"><div class="between"><div><h3 class="flr" style="margin:0">${fl(r, 34)}<span>${esc(r.name)}</span></h3><div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht ? " · " + esc(r.raht) : ""}</div></div>
         ${owes(r) ? `<span class="badge no">عليه ${fmtMoney(owes(r))}</span>` : '<span class="badge ok">ملتزم</span>'}</div>
         ${late.length ? `<p class="muted" style="margin:10px 0 0">متأخر: ${late.map(ymLabel).join("، ")}</p>` : ""}</div>
@@ -536,7 +551,7 @@ Object.assign(LEAD, {
             paint();
           });
         const d = () => $("#fm-d")?.value || today();
-        $("#main")
+        box
           .querySelectorAll("[data-ym]")
           .forEach(
             b =>
@@ -625,7 +640,7 @@ Object.assign(LEAD, {
             }
           });
         $("#fm-claim") && ($("#fm-claim").onclick = () => openClaim(r, $("#fm-cm").value));
-        $("#main")
+        box
           .querySelectorAll("[data-pg]")
           .forEach(
             b =>
@@ -651,7 +666,7 @@ Object.assign(LEAD, {
                 }
               }),
           );
-        $("#main")
+        box
           .querySelectorAll("[data-pe]")
           .forEach(
             b =>

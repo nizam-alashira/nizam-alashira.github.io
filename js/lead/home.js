@@ -5,19 +5,20 @@ import { collection, db, doc, getDoc, getDocs, query, where } from "../core/fire
 import { ICONS, topo } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { S, has, initial, isStaff, monthKey, myName } from "../core/state.js";
-import { $, esc } from "../core/utils.js";
+import { $, esc, wide } from "../core/utils.js";
 import { activatedCount, allMembers } from "../shared/data.js";
 import { pendingList } from "../shared/events.js";
 import { fl } from "../shared/foulard.js";
 import { backfillStatus } from "./applications.js";
+import { viewDash } from "./dashboard.js";
 import { LEAD } from "./registry.js";
 
-export async function viewLead(sub) {
-  if (!sub) refreshMyRoles();
-  if (sub) return LEAD[sub]();
-  // مدير المسابقات بلا دور آخر: قسمه فقط
-  const lead = isStaff() || (S.profile.roles || []).includes("follower");
-  const groups = [
+// مدير المسابقات بلا دور آخر: قسمه فقط
+export const isLead = () => isStaff() || (S.profile.roles || []).includes("follower");
+// صفحات القيادة حسب الصلاحيات: للقائمة هنا وللقائمة الجانبية
+export function leadGroups() {
+  const lead = isLead();
+  return [
     [
       "المتابعة",
       [
@@ -55,6 +56,13 @@ export async function viewLead(sub) {
   ]
     .map(([t, items]) => [t, items.filter(Boolean)])
     .filter(([, items]) => items.length);
+}
+export async function viewLead(sub) {
+  if (!sub) refreshMyRoles();
+  if (sub) return LEAD[sub]();
+  const lead = isLead(),
+    groups = leadGroups();
+  if (wide() && lead) return viewDash();
   const first = myName().split(" ")[0] || "";
   $("#main").innerHTML = `
   <div class="lhero">${topo(40, 20, 0.11)}<div class="acc-head"><span class="av" data-notr>${esc(initial())}</span><div style="min-width:0">
