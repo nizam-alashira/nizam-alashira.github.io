@@ -4,7 +4,7 @@ import { esc } from "../core/utils.js";
 import { flDraw, flInk, flOf, flTitle } from "../shared/foulard.js";
 import { cardLine1, cardLine2 } from "../shared/groups.js";
 
-export async function memberCard(num, m) {
+export async function cardImage(num, m) {
   const W = 1012,
     H = 638,
     c = document.createElement("canvas");
@@ -136,7 +136,29 @@ export async function memberCard(num, m) {
   x.textAlign = "right";
   x.fillStyle = flInk(fc[3]);
   x.fillText(t, X0 - 76, H - bh / 2 + 12);
-  const url = c.toDataURL("image/png");
+  return c.toDataURL("image/png");
+}
+export async function saveCard(url, num) {
+  const blob = await (await fetch(url)).blob();
+  const file = new File([blob], `membership-${num}.png`, { type: "image/png" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "بطاقة العضوية" });
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return;
+    }
+  }
+  const l = document.createElement("a");
+  l.href = url;
+  l.download = `membership-${num}.png`;
+  document.body.append(l);
+  l.click();
+  l.remove();
+}
+export async function memberCard(num, m) {
+  const url = await cardImage(num, m),
+    name = m.name || S.profile.name || "";
   const w = document.createElement("div");
   w.className = "mdl center";
   w.innerHTML = `<div class="box mcard" role="dialog" aria-modal="true" aria-label="بطاقة العضوية"><img src="${url}" alt="بطاقة عضوية ${esc(name)} رقم ${num}">
@@ -149,25 +171,7 @@ export async function memberCard(num, m) {
       return;
     }
     if (a === "x") return w.remove();
-    if (a === "save") {
-      const blob = await (await fetch(url)).blob();
-      const file = new File([blob], `membership-${num}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: "بطاقة العضوية" });
-          return;
-        } catch (err) {
-          if (err.name === "AbortError") return;
-        }
-      }
-      const l = document.createElement("a");
-      l.href = url;
-      l.download = `membership-${num}.png`;
-      document.body.append(l);
-      l.click();
-      l.remove();
-      return;
-    }
+    if (a === "save") return saveCard(url, num);
   };
   document.body.append(w);
 }
