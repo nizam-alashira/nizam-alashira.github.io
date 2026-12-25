@@ -1,4 +1,5 @@
 // الحضور والغياب: المسح والتسجيل والتأكيد
+import { hold } from "../core/page.js";
 import { serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { COUNTS, INACTIVE, LATE_EARLY, RSVP, STATUSES } from "../core/constants.js";
 import { ask, toast } from "../core/dialogs.js";
@@ -17,7 +18,7 @@ Object.assign(LEAD, {
   async attendance() {
     const y = viewYear(),
       can = has("attendance");
-    $("#main").innerHTML = `${yearPick()}<div id="al"><div class="sk"><i></i><i class="s"></i><i></i></div></div>`;
+    $("#main").innerHTML = `${yearPick()}<div id="al"></div>`;
     const [mts, mem] = await Promise.all([meetingsOf(y), allMembers()]),
       act = mem.filter(x => !INACTIVE.has(x.status)),
       box = $("#al");
@@ -57,9 +58,8 @@ Object.assign(LEAD, {
   // جلسة لقاء واحد: المسح والإحصاء وقائمة الأعضاء. الموعد للعرض فقط، ويُعدَّل من صفحة اللقاءات
   async attOpen(mt, members) {
     S.inner = true;
+    hold();
     $("#h-title").textContent = mtName(mt);
-    window.scrollTo(0, 0);
-    $("#main").innerHTML = '<div class="sk"><i></i><i class="s"></i><i></i></div>';
     const [r1, r2] = await Promise.all([recordsOf(mt.id), getDocs(collection(db, "attendance", mt.id, "rsvp")).catch(() => null)]),
       recs = r1,
       rsvp = {};

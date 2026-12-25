@@ -1,4 +1,5 @@
 // المسابقات: الإدارة. القائمة، الإنشاء، المعايير، عرض الترتيب، المشاركون، المتابعة، السجل
+import { hold } from "../core/page.js";
 import { serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { ask, toast } from "../core/dialogs.js";
 import { collection, db, doc, getDoc, getDocs, setDoc, writeBatch } from "../core/firebase.js";
@@ -59,7 +60,13 @@ function page(title, html, back, raw = false) {
   window.scrollTo(0, 0);
   return $("#main");
 }
-const wait = (t, back) => page(t, '<div class="sk"><i></i><i class="s"></i><i></i></div>', back);
+// البيانات في الطريق: الصفحة الحالية تبقى حتى تصل
+const wait = (t, back) => {
+  hold();
+  S.inner = true;
+  S.backFn = back;
+  $("#h-title").textContent = t;
+};
 const here = () => S.tab === "lead" && S.sub === "comps";
 const toggles = (root, fn) =>
   root.querySelectorAll("[data-tg]").forEach(

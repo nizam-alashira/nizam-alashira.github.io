@@ -1,4 +1,5 @@
 // اللقاءات والأنشطة: الإضافة وصفحة الموعد
+import { hold } from "../core/page.js";
 import { doc as _doc, getDoc as _getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { INACTIVE, MONTHS, RSVP } from "../core/constants.js";
 import { ask, editSheet, toast } from "../core/dialogs.js";
@@ -228,8 +229,7 @@ Object.assign(LEAD, {
   // صفحة الموعد: الأسماء، المالية، سجل الردود، والتقييمات
   async eventOpen(id) {
     S.inner = true;
-    window.scrollTo(0, 0);
-    $("#main").innerHTML = '<div class="sk"><i></i><i class="s"></i><i></i></div>';
+    hold();
     const canAtt = has("attendance"),
       canMoney = has("training") || has("finance"),
       sub = k =>

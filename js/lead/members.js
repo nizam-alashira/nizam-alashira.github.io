@@ -1,4 +1,5 @@
 // الأعضاء: القائمة والملف والنموذج
+import { hold } from "../core/page.js";
 import { deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { INACTIVE, LATE_EARLY, MEMBER_STATUS, MONTHS, RANKS, RESERVED } from "../core/constants.js";
 import { ask, editSheet, toast } from "../core/dialogs.js";
@@ -185,9 +186,8 @@ async function memberForm(edit, list = []) {
 // صفحة العضو للقيادة: بياناته وحالته وحضوره ورسومه وملاحظاته بمكان واحد
 async function memberProfile(m, list = []) {
   S.inner = true;
+  hold();
   $("#h-title").textContent = m.name;
-  window.scrollTo(0, 0);
-  $("#main").innerHTML = '<div class="sk"><i></i><i class="s"></i><i></i></div>';
   const tms = {};
   const [recs, pays, notes, info] = await Promise.all([
     myRecords(m.num, tms),

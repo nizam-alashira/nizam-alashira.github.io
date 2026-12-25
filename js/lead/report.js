@@ -1,4 +1,5 @@
 // التقرير الشهري
+import { NEEDLE } from "../core/navigation.js";
 import { COUNTS, INACTIVE, LATE_EARLY, STATUSES } from "../core/constants.js";
 import { toast } from "../core/dialogs.js";
 import { collection, db, doc, getDoc, getDocs, orderBy, query } from "../core/firebase.js";
@@ -345,7 +346,7 @@ Object.assign(LEAD, {
       const t = ++token,
         box = $("#rp"),
         ym = $("#rp-m").value;
-      box.innerHTML = '<div class="sk"><i></i><i class="s"></i><i></i></div>';
+      box.innerHTML = `<div class="cload" role="status" aria-label="جارٍ التجهيز">${NEEDLE}</div>`;
       const R = await reportData(ym);
       if (t !== token || !box.isConnected) return;
       const A = R.att,
