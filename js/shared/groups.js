@@ -38,7 +38,7 @@ export const LEADS = ["مجلس قيادة الجوالة", "قادة المجم
 export const leadOf = m => (m?.rank !== "قائد" ? "" : LEADS.includes(m.lead) ? m.lead : m.council === true ? LEADS[0] : LEADS[1]);
 const isCouncil = m => m?.rank === "رائد أكبر" || leadOf(m) === LEADS[0];
 export const groupKey = m => (m?.rank === "رائد أكبر" ? COUNCIL : m?.raht ? m.raht : leadOf(m) || NO_RAHT);
-const rankName = m => (m?.rank === "قائد" ? (leadOf(m) === LEADS[0] ? "قائد في مجلس الجوالة" : "قائد مجموعة") : m?.rank || "");
+export const rankName = m => (m?.rank === "قائد" ? (leadOf(m) === LEADS[0] ? "قائد في مجلس الجوالة" : "قائد مجموعة") : m?.rank || "");
 // قائمة تصفية موحّدة: الكل، ثم كل رهط باسمه، ثم مجلس قيادة الجوالة، ثم قادة المجموعة
 export const groupOpts = list =>
   `<option value="">كل الأعضاء</option>${[...(S.settings.rahts || []), COUNCIL, GROUP_LEADERS, ...(list.some(m => groupKey(m) === NO_RAHT) ? [NO_RAHT] : [])].map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}`;

@@ -108,6 +108,13 @@ export async function computeRankings(y, save) {
   }
   return out;
 }
+// أول ترتيب متوفر، للوحة العضو على اللابتوب
+export async function rankingShort() {
+  const d = await getDoc(doc(db, "public", "rankings"));
+  if (!d.exists() || d.data().year !== activeYear()) return "";
+  const [k, t] = RK_LISTS.find(([x]) => (d.data()[x] || []).length) || [];
+  return k ? `<p class="muted" style="margin:-6px 0 6px">${t}</p>${rkList(d.data()[k].slice(0, 5), isRahtGroup(groupKey(S.member)) ? S.member.raht : "")}` : "";
+}
 const rkList = (names, mine, vals) =>
   names.length
     ? `<ol class="rkl">${names.map((n, i) => `<li class="${n === mine ? "me" : ""}"><span class="rkn">${i === 0 ? ICONS.trophy : i + 1}</span>${flG(n, 28)}<span class="grow">${esc(n)}${n === mine ? ' <span class="muted">(رهطك)</span>' : ""}</span>${vals ? `<b>${pct(vals[i])}</b>` : ""}${vals && vals[i] != null ? `<i class="rkb"><i style="width:${Math.round(vals[i] * 100)}%;background:${rahtBar(n)}"></i></i>` : ""}</li>`).join("")}</ol>`
