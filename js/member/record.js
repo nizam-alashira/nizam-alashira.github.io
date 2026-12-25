@@ -13,6 +13,20 @@ import { prevRecs } from "../shared/follow-up.js";
 import { renderMyTasks } from "../shared/tasks.js";
 import { myNotes } from "./home.js";
 
+// حلقة الالتزام ومربعات الأشهر: في «سجلي»، وفي لوحة العضو على اللابتوب
+export const ringHTML = st => `<div>${(() => {
+    const C = 2 * Math.PI * 74,
+      v = st.rate || 0;
+    return `<div class="ring"><svg viewBox="0 0 190 190" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8102A"/><stop offset="1" stop-color="#FF5A5F"/></linearGradient></defs><circle cx="95" cy="95" r="74" fill="none" stroke="var(--track)" stroke-width="15"/>${v > 0 ? `<circle cx="95" cy="95" r="74" fill="none" stroke="url(#rg)" stroke-width="15" stroke-linecap="round" stroke-dasharray="${(C * v).toFixed(1)} 999"/>` : ""}</svg>
+      <div class="rv0">${st.rate == null ? "<b>—</b>" : `<b dir="ltr" data-cu="${Math.round(v * 100)}" data-suf="%">${pct(st.rate)}</b><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span>`}</div></div>`;
+  })()}
+    <p class="rsum">${st.rate == null ? "تظهر نسبتك بعد أول لقاء يُسجَّل فيه حضورك." : LANG === "en" ? `Attended <b>${st.ok}</b> of <b>${st.reg}</b> recorded meetings and activities` : `حضرت <b>${st.ok}</b> من أصل <b>${st.reg}</b> ${st.reg === 1 ? "لقاء ونشاط" : "لقاءات وأنشطة"} سُجّلت`}</p></div>`;
+export const monthsHTML = (recs, types) => `<div class="ms">${MONTHS.map((mn, i) => {
+      const s = recs[i + 1],
+        k = s === "حاضر" ? "ok" : s && s.startsWith("غائب") ? "no" : s ? "wa1" : OFF(types[i]) ? "off" : "",
+        cur = i === new Date().getMonth() && viewYear() === activeYear();
+      return `<div class="${k}" style="--i:${i}" title="${esc(`${mn}: ${s || types[i]}`)}"><i>${k === "ok" ? ICONS.check : k === "no" ? ICONS.x : k === "wa1" ? ICONS.clock : ""}</i><span class="${cur ? "cur" : ""}">${i + 1}</span></div>`;
+    }).join("")}</div>`;
 // تجهيز بيانات «سجلي» قبل فتحها
 export async function warmRecord() {
   const num = S.profile.memberNumber,
@@ -39,20 +53,9 @@ export async function viewRecord() {
   for (let y = activeYear(); y >= 2026; y--) pastYears.push(y);
   $("#main").innerHTML =
     `  ${pastYears.length > 1 ? `<div class="ypick"><label for="rec-y">السنة</label><select id="rec-y">${pastYears.map(y => `<option ${y === viewYear() ? "selected" : ""}>${y}</option>`).join("")}</select></div>` : ""}
-  <div>${(() => {
-    const C = 2 * Math.PI * 74,
-      v = st.rate || 0;
-    return `<div class="ring"><svg viewBox="0 0 190 190" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8102A"/><stop offset="1" stop-color="#FF5A5F"/></linearGradient></defs><circle cx="95" cy="95" r="74" fill="none" stroke="var(--track)" stroke-width="15"/>${v > 0 ? `<circle cx="95" cy="95" r="74" fill="none" stroke="url(#rg)" stroke-width="15" stroke-linecap="round" stroke-dasharray="${(C * v).toFixed(1)} 999"/>` : ""}</svg>
-      <div class="rv0">${st.rate == null ? "<b>—</b>" : `<b dir="ltr" data-cu="${Math.round(v * 100)}" data-suf="%">${pct(st.rate)}</b><span class="pill r-${st.rating.split(" ")[0]}">${st.rating}</span>`}</div></div>`;
-  })()}
-    <p class="rsum">${st.rate == null ? "تظهر نسبتك بعد أول لقاء يُسجَّل فيه حضورك." : LANG === "en" ? `Attended <b>${st.ok}</b> of <b>${st.reg}</b> recorded meetings and activities` : `حضرت <b>${st.ok}</b> من أصل <b>${st.reg}</b> ${st.reg === 1 ? "لقاء ونشاط" : "لقاءات وأنشطة"} سُجّلت`}</p></div>
+  ${ringHTML(st)}
   <div class="card"><div class="between" style="margin-bottom:12px"><h3 style="margin:0">أشهر السنة</h3>${st.conf ? `<span class="muted">المؤتمر: <b class="st-${esc(st.conf.split(" ")[0])}">${esc(st.conf)}</b></span>` : ""}</div>
-    <div class="ms">${MONTHS.map((mn, i) => {
-      const s = recs[i + 1],
-        k = s === "حاضر" ? "ok" : s && s.startsWith("غائب") ? "no" : s ? "wa1" : OFF(types[i]) ? "off" : "",
-        cur = i === new Date().getMonth() && viewYear() === activeYear();
-      return `<div class="${k}" style="--i:${i}" title="${esc(`${mn}: ${s || types[i]}`)}"><i>${k === "ok" ? ICONS.check : k === "no" ? ICONS.x : k === "wa1" ? ICONS.clock : ""}</i><span class="${cur ? "cur" : ""}">${i + 1}</span></div>`;
-    }).join("")}</div>
+    ${monthsHTML(recs, types)}
     <div class="mlg"><span><i style="background:var(--okb)"></i>حاضر</span><span><i style="background:var(--warnb)"></i>متأخر أو غادر مبكراً</span><span><i style="background:var(--badb)"></i>غائب</span></div>
     <details class="more"><summary>التفاصيل</summary>
     <div class="kpis" style="margin-bottom:12px">

@@ -1,4 +1,5 @@
 // تبويب الإعلانات والإعلان المنبثق
+import { sideBadge } from "../core/sidebar.js";
 import { ICONS } from "../core/icons.js";
 import { S } from "../core/state.js";
 import { $, esc } from "../core/utils.js";
@@ -9,6 +10,7 @@ function setAnnBadge(n) {
   if (!b) return;
   b.textContent = n > 9 ? "9+" : n;
   b.classList.toggle("hidden", !n);
+  sideBadge("ann", n);
 }
 export async function popAnnouncements() {
   let items;
