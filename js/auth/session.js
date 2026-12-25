@@ -23,13 +23,14 @@ import { applyMode, getMode } from "../core/theme.js";
 import { $, today } from "../core/utils.js";
 import { popAnnouncements } from "../member/announcements.js";
 import { offerInstall } from "../member/install.js";
+import { warmRecord } from "../member/record.js";
 import { offerTour } from "../member/tour.js";
 import { annState } from "../shared/announcements.js";
 import { numInfo, syncMyName } from "../shared/data.js";
 import { applyRankRoles } from "../shared/groups.js";
-import { updateHonor } from "../shared/honor.js";
+import { updateHonor, warmHonor } from "../shared/honor.js";
 import { moveNids } from "../shared/national-id.js";
-import { computeRankings } from "../shared/rankings.js";
+import { computeRankings, warmRankings } from "../shared/rankings.js";
 import { welcome } from "./welcome.js";
 
 // نهاية شاشة التحميل (js/boot.js)، ثم لون شريط الهاتف حسب الصفحة الظاهرة
@@ -51,9 +52,7 @@ function liveRender() {
   }
   S.stale = false;
   if (["home", "account", "clan"].includes(S.tab) || (S.tab === "lead" && !S.sub)) {
-    const y = scrollY;
-    render();
-    setTimeout(() => scrollTo(0, y), 60);
+    render({ quiet: true });
   }
 }
 function watchMe() {
@@ -226,11 +225,12 @@ export function init() {
     applyMode(getMode());
     $("#b-av").textContent = initial();
     buildTabs();
-    render();
+    const shown = render();
     markIn(true);
     const hello = await welcome(S.profile.memberNumber, S.member).catch(() => null);
     if (hello) applyMode(getMode());
-    else hideBoot("app");
+    // البوصلة تنتظر حتى تكتمل الصفحة الأولى
+    else shown.then(() => hideBoot("app"));
     watchMe();
     // تأكيد حالة الحساب «مفعّل» (للحسابات القديمة قبل إضافة الحالة)
     numInfo(S.profile.memberNumber).then(i => {
@@ -238,6 +238,8 @@ export function init() {
         setDoc(doc(db, "numbers", S.profile.memberNumber), { state: "active", at: serverTimestamp() }, { merge: true }).catch(() => {});
     });
     setTimeout(popAnnouncements, 600);
+    // باقي التبويبات تُجهَّز في الخلفية لتفتح فوراً
+    shown.then(() => setTimeout(() => Promise.allSettled([warmRecord(), warmRankings(), warmHonor()]), 1200));
     // الجولة والتثبيت بعد إغلاق شاشة الترحيب
     (hello?.done || Promise.resolve()).then(() => {
       setTimeout(offerTour, 1300);
