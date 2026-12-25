@@ -18,7 +18,8 @@ const edit = async (file, ...rules) => {
   }
   await writeFile(file, text);
 };
-await edit("index.html", [/(app\/app\.(?:js|css))\?v=\d+/g, `$1?v=${BUILD}`]);
+const boot = (await build({ ...common, sourcemap: false, entryPoints: ["js/boot.js"], write: false, format: "iife" })).outputFiles[0].text.trim();
+await edit("index.html", [/<script id="bootjs">[\s\S]*?<\/script>/, () => `<script id="bootjs">${boot}</script>`], [/(app\/app\.(?:js|css))\?v=\d+/g, `$1?v=${BUILD}`]);
 await edit("sw.js", [/const BUILD = "\d+"/, `const BUILD = "${BUILD}"`]);
 await writeFile("version.json", JSON.stringify({ build: BUILD }) + "\n");
 console.log(BUILD);
