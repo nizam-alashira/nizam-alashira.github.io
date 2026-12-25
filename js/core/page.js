@@ -13,7 +13,7 @@ const stop = () => {
   obs = null;
   clearTimeout(slowT);
   clearTimeout(safeT);
-  document.querySelectorAll("#tabs .ld").forEach(b => b.classList.remove("ld"));
+  document.querySelectorAll("#tabs .ld, #side .ld").forEach(b => b.classList.remove("ld"));
 };
 const filled = m => !!m.firstElementChild;
 
@@ -43,7 +43,7 @@ export function hold(auto = true, show = null) {
     main.after(fresh);
   } else main.replaceWith(fresh);
   // أكثر من نصف ثانية: أيقونة الزر تصير بوصلة حتى تصل الصفحة
-  slowT = setTimeout(() => $("#tabs button.on")?.classList.add("ld"), 500);
+  slowT = setTimeout(() => document.querySelectorAll("#tabs button.on, #side .si.on").forEach(b => b.classList.add("ld")), 500);
   safeT = setTimeout(() => reveal(), 12000);
   if (auto) {
     obs = new MutationObserver(() => filled(fresh) && reveal());

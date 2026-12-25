@@ -9,7 +9,8 @@ import { checkVer } from "./firebase.js";
 import { ICONS } from "./icons.js";
 import { S, anyRole, myName, viewYear } from "./state.js";
 import { hold, ready, reveal } from "./page.js";
-import { $, calm, countUp, esc, greet } from "./utils.js";
+import { buildSide, markSide } from "./sidebar.js";
+import { $, WIDE, calm, countUp, esc, greet } from "./utils.js";
 
 export const goBtn = (view, label, num) => `<button class="btn ghost" data-go="${view}" ${num ? `data-num="${esc(num)}"` : ""}>${label}</button>`;
 export const TITLES = {
@@ -62,6 +63,7 @@ export function buildTabs() {
     .forEach(b => (b.onclick = () => go(b.dataset.tab)));
   $("#tabs").querySelector(`[data-tab="${S.tab}"]`)?.classList.add("on");
   fitPill();
+  buildSide(t);
 }
 // التنقل عبر العنوان (#lead/fees) ليعمل زر الرجوع في الجوال
 export function go(tab, sub) {
@@ -126,6 +128,7 @@ export function render({ quiet = false } = {}) {
   S.tab = tab;
   S.sub = sub;
   movePill(tab);
+  markSide();
   const was = TAB_ORDER.indexOf(S.lastTab),
     at = TAB_ORDER.indexOf(tab),
     dx = was < 0 || at < 0 || was === at ? 0 : (at > was ? -1 : 1) * (document.dir === "ltr" ? -24 : 24);
@@ -143,6 +146,8 @@ export function render({ quiet = false } = {}) {
       setTimeout(() => main.classList.remove("enter"), 1900);
     }
   });
+  main.className = main.className.replace(/\bw-\S+/g, "").trim();
+  main.classList.add("w-" + (sub || tab).replace(/_.*/, "")); // ترتيب كل صفحة على اللابتوب (css/desktop.css)
   main.classList.toggle("inner", inner);
   main.classList.toggle("t-ann", tab === "ann");
   $("#b-back").classList.toggle("hidden", !inner);
@@ -176,6 +181,11 @@ export function init() {
   addEventListener("beforeunload", e => S.unsaved?.() && e.preventDefault());
   S.renderToken = 0;
   addEventListener("resize", fitPill);
+  // تكبير النافذة أو تدوير التابلت: ترتيب الصفحة يتغيّر، إلا إن كان يكتب
+  WIDE.addEventListener("change", () => {
+    S.touched = false;
+    if (S.user && !$("#app").classList.contains("hidden") && !busy()) render({ quiet: true });
+  });
   document.fonts?.ready.then(fitPill);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   $("#app").addEventListener("pointerdown", e => e.target.closest("#main") && (S.touched = true), { passive: true });

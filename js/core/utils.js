@@ -49,6 +49,9 @@ export async function copyText(t, msg = "تم النسخ") {
   toast(msg, true);
 }
 export const copyBtn = (t, label) => `<button class="cpbtn" data-copy="${esc(t)}" aria-label="${label || "نسخ"}">${ICONS.copy}</button>`;
+// شاشة لابتوب أو تابلت بالعرض: قائمة جانبية وتفاصيل بجانب القوائم
+export const WIDE = matchMedia("(min-width:1000px)");
+export const wide = () => WIDE.matches;
 export const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 // عدّ الأرقام الكبيرة، أول مرة تُفتح فيها الصفحة فقط
 export function countUp(root) {

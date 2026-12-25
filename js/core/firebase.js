@@ -90,6 +90,7 @@ export const dirty = r => {
   try {
     PAGE_CACHE.clear();
     DCACHE.clear();
+    S.savedAt = Date.now();
   } catch (e) {}
   bumpVer();
   return r;

@@ -1,4 +1,5 @@
 // أرقام التنبيه على التبويبات
+import { sideBadge } from "./sidebar.js";
 import { loanLate } from "../shared/custody.js";
 import { myPayments } from "../shared/data.js";
 import { feeDue, joinDue, lateOf, paidMonths } from "../shared/fees.js";
@@ -12,6 +13,7 @@ function setBadge(id, n) {
   if (!b) return;
   b.textContent = n > 9 ? "9+" : n;
   b.classList.toggle("hidden", !n);
+  sideBadge(id.replace("-bdg", ""), n);
 }
 // الأرقام على التبويبات: «سجلي» = أشياء لازم يتصرّف فيها
 export async function updateBadges() {
