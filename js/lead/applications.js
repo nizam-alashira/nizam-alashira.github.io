@@ -18,12 +18,35 @@ import {
 } from "../core/firebase.js";
 import { backBtn } from "../core/navigation.js";
 import { S } from "../core/state.js";
-import { $, activationKey, esc, fmtMoney, pad4, today } from "../core/utils.js";
+import { $, activationKey, esc, fmtMoney, pad4, statusKey, today } from "../core/utils.js";
 import { eduOf, eduText } from "../shared/education.js";
 import { LEADS } from "../shared/groups.js";
 import { noNid } from "../shared/national-id.js";
 import { LEAD } from "./registry.js";
 
+// سجل البحث في «متابعة طلبي»: لكل عضو، سواء قدّم طلباً أو أضافه أمين السر مباشرة
+export async function memberStatus(b, num, d) {
+  if (d.nationalId && d.dob) b.set(doc(db, "applicationStatus", await statusKey(d.nationalId, d.dob)), { status: "approved", number: num });
+}
+// الأعضاء المضافون قبل هذه الميزة: يُجهَّز سجلهم مرة واحدة عند فتح أمين السر أو مدير النظام صفحة القيادة
+export async function backfillStatus() {
+  if (localStorage.getItem("nz-sk1")) return;
+  const [m, p] = await Promise.all([getDocs(collection(db, "members")), getDocs(collection(db, "private"))]);
+  const nid = Object.fromEntries(p.docs.map(d => [d.id, d.data().nationalId]));
+  const need = [];
+  for (const d of m.docs) {
+    const x = { dob: d.data().dob, nationalId: nid[d.id] };
+    if (!x.dob || !x.nationalId) continue;
+    const s = await getDoc(doc(db, "applicationStatus", await statusKey(x.nationalId, x.dob)));
+    if (s.data()?.number !== d.id) need.push([d.id, x]);
+  }
+  for (let i = 0; i < need.length; i += 400) {
+    const b = writeBatch(db);
+    for (const [n, x] of need.slice(i, i + 400)) await memberStatus(b, n, x);
+    await b.commit();
+  }
+  localStorage.setItem("nz-sk1", "1");
+}
 // توليد الرقم التالي وإنشاء العضو ومفتاح تفعيله
 export async function createMember(data, fixedNum) {
   if (fixedNum) {
@@ -35,6 +58,7 @@ export async function createMember(data, fixedNum) {
     b.set(doc(db, "private", fixedNum), { nationalId: data.nationalId || "" });
     b.set(doc(db, "activations", key), { number: fixedNum, name: data.name });
     b.set(doc(db, "numbers", fixedNum), { state: "new", gen: 0, at: serverTimestamp() });
+    await memberStatus(b, fixedNum, data);
     await b.commit();
     return fixedNum;
   }
@@ -51,6 +75,7 @@ export async function createMember(data, fixedNum) {
   batch.set(doc(db, "private", num), { nationalId: data.nationalId || "" });
   batch.set(doc(db, "activations", key), { number: num, name: data.name });
   batch.set(doc(db, "numbers", num), { state: "new", gen: 0, at: serverTimestamp() });
+  await memberStatus(batch, num, data);
   await batch.commit();
   return num;
 }
@@ -110,6 +135,11 @@ Object.assign(LEAD, {
             b.disabled = true;
             const st = $(`[data-st="${esc(a.id)}"]`).value,
               old = st === "مستمر";
+            const dup = (await getDoc(doc(db, "applicationStatus", a.statusKey)).catch(() => null))?.data?.()?.number;
+            if (dup) {
+              b.disabled = false;
+              return toast(`هذا الشخص عضو مسجّل برقم #${dup}. ارفض الطلب المكرر`);
+            }
             const num = await createMember({
               name: a.name,
               phone: a.phone,
@@ -147,7 +177,8 @@ Object.assign(LEAD, {
             if (!(await ask("رفض طلب الانتساب؟", "رفض"))) return;
             const a = list.find(x => x.id === b.dataset.no);
             await updateDoc(doc(db, "applications", a.id), { status: "rejected" });
-            await setDoc(doc(db, "applicationStatus", a.statusKey), { status: "rejected" });
+            // رفض طلب مكرر لعضو مسجّل لا يغيّر حالته
+            if (!(await getDoc(doc(db, "applicationStatus", a.statusKey))).data()?.number) await setDoc(doc(db, "applicationStatus", a.statusKey), { status: "rejected" });
             audit("رفض انتساب", a.name);
             LEAD.apps();
           }),

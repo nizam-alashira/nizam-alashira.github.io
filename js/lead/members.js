@@ -19,7 +19,7 @@ import {
 import { ICONS } from "../core/icons.js";
 import { backBtn, buildTabs, go } from "../core/navigation.js";
 import { MT, OFF, S, has, isStaff, viewYear } from "../core/state.js";
-import { $, activationKey, copyBtn, esc, fmtMoney, normNid, pad4, pct, toEnDigits, today, validNid } from "../core/utils.js";
+import { $, activationKey, copyBtn, esc, fmtMoney, normNid, pad4, pct, toEnDigits, today, validNid, statusKey } from "../core/utils.js";
 import { alertHTML, computeStats, lastSeen } from "../shared/commitment.js";
 import { allMembers, myPayments, myRecords, noteDocs, numInfo, syncMyName } from "../shared/data.js";
 import { bindEdu, eduHTML, eduOf, readEdu } from "../shared/education.js";
@@ -32,7 +32,7 @@ import { updateHonor } from "../shared/honor.js";
 import { nidOf, noNid } from "../shared/national-id.js";
 import { getSkill, skillField } from "../shared/skills.js";
 import { activationMsg, waPhone } from "../shared/whatsapp.js";
-import { createMember } from "./applications.js";
+import { createMember, memberStatus } from "./applications.js";
 import { LEAD } from "./registry.js";
 
 // إضافة عضو أو تعديل بياناته (أمين السر)
@@ -148,6 +148,9 @@ async function memberForm(edit, list = []) {
         b.set(doc(db, "private", edit.num), { nationalId: data.nationalId });
         if (oldKey && oldKey !== newKey) b.delete(doc(db, "activations", oldKey));
         b.set(doc(db, "activations", newKey), { number: edit.num, name: data.name });
+        const oldSt = edit.nationalId && edit.dob ? await statusKey(edit.nationalId, edit.dob) : null;
+        if (oldSt && oldSt !== (await statusKey(data.nationalId, data.dob))) b.delete(doc(db, "applicationStatus", oldSt));
+        await memberStatus(b, edit.num, data);
         if (data.name !== edit.name) {
           try {
             const us = await getDocs(query(collection(db, "users"), where("memberNumber", "==", edit.num)));

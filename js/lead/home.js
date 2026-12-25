@@ -9,6 +9,7 @@ import { $, esc } from "../core/utils.js";
 import { activatedCount, allMembers } from "../shared/data.js";
 import { pendingList } from "../shared/events.js";
 import { fl } from "../shared/foulard.js";
+import { backfillStatus } from "./applications.js";
 import { LEAD } from "./registry.js";
 
 export async function viewLead(sub) {
@@ -64,6 +65,7 @@ export async function viewLead(sub) {
   $("#main")
     .querySelectorAll("[data-sub]")
     .forEach(b => (b.onclick = () => go("lead", b.dataset.sub)));
+  if (has("secretary")) backfillStatus().catch(() => {});
   // أرقام سريعة
   const q = [];
   const mm = new Date().getMonth() + 1;
