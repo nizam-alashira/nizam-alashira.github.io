@@ -1,0 +1,239 @@
+/* ---------- شاشة التحميل (js/boot.js) وشاشة الترحيب بعد التفعيل ---------- */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  color: #fff;
+  overflow: hidden;
+}
+#boot[hidden],
+.bbk[hidden] {
+  display: none;
+}
+.bbk {
+  position: fixed;
+  inset: 0;
+  z-index: 198;
+  overflow: hidden;
+  background: #8e0e22;
+}
+.bbg {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 1px;
+  transform-origin: 50% 0;
+  background: var(--hero);
+}
+.bbg svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bmk {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200px;
+  height: 200px;
+  transform-origin: 0 0;
+  filter: drop-shadow(0 22px 43px rgba(0, 0, 0, 0.35));
+}
+.bt,
+.bs {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  transform-origin: 50% 0;
+}
+.bt {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.bs {
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffd9de;
+}
+#boot .btn {
+  background: #fff;
+  color: #b8102a;
+}
+.cmp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cmp g,
+.cmp circle {
+  transform-box: view-box;
+  transform-origin: 256px 256px;
+}
+.cmp .ring {
+  transform: rotate(-90deg);
+}
+.cmp .chk {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+.b-hide .auth {
+  visibility: hidden;
+}
+/* لحظة مجيء صفحة الدخول: فوق الخلفية الحمراء وتحت البوصلة */
+.b-meet {
+  overflow: hidden;
+}
+.b-meet .auth {
+  z-index: 199;
+}
+.b-meet .auth > :not(.ah) {
+  position: relative;
+  z-index: 2;
+}
+.b-meet .auth > .ah {
+  z-index: 1;
+}
+.b-meet .auth > .bsh {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--bg);
+}
+.b-meet .ah img.logo,
+.b-meet .ah h1,
+.b-meet .ah .tag {
+  opacity: 0;
+}
+.b-open #app {
+  position: relative;
+  z-index: 201;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.wl {
+  position: fixed;
+  inset: 0;
+  z-index: 197;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: calc(10px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
+  color: #fff;
+  outline: 0;
+  background: radial-gradient(120% 70% at 50% 0, #d42a45, #8d0f26 55%, #3d0a14);
+}
+.wl .mid {
+  margin: auto;
+  text-align: center;
+  width: 100%;
+  max-width: 420px;
+}
+.wl .bd {
+  position: relative;
+  width: clamp(76px, 12vh, 96px);
+  aspect-ratio: 1;
+  margin: 0 auto clamp(24px, 5vh, 42px);
+}
+.wl .bd .cmp {
+  position: relative;
+}
+.wl .bd i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+}
+.wl h2 {
+  font-size: 26px;
+  line-height: 1.4;
+  margin: 0 0 2px;
+  color: #fff;
+}
+.wl p {
+  margin: 0;
+  color: #ffdfe3;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+.wl .nt {
+  font-size: 13.5px;
+  margin-top: 8px;
+}
+.wl .cd {
+  position: relative;
+  max-width: min(100%, 44vh);
+  margin: clamp(14px, 3vh, 28px) auto 0;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+.wl .cd img {
+  display: block;
+  width: 100%;
+}
+.wl .cd i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.45) 50%, transparent 60%);
+  transform: translateX(-110%);
+}
+.wl .sv {
+  border: 0;
+  border-radius: 14px;
+  min-height: 46px;
+  padding: 0 20px;
+  margin-top: 16px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+.wl .go {
+  border: 0;
+  border-radius: 18px;
+  min-height: 56px;
+  width: 100%;
+  max-width: 420px;
+  margin: 14px auto 0;
+  flex: none;
+  background: #fff;
+  color: #b8102a;
+  font: inherit;
+  font-weight: 700;
+  font-size: 17px;
+}
+.wl.done .face,
+.wl.done .ring {
+  opacity: 0;
+}
+.wl.done .chk {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+@media (max-height: 620px) {
+  .wl {
+    padding-bottom: 14px;
+  }
+  .wl h2 {
+    font-size: 21px;
+  }
+  .wl .cd {
+    max-width: 230px;
+  }
+  .wl .bd {
+    width: 68px;
+    margin-bottom: 20px;
+  }
+  .wl .nt {
+    line-height: 1.5;
+  }
+}

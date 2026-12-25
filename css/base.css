@@ -60,49 +60,6 @@ textarea {
 .hidden {
   display: none !important;
 }
-#boot {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: var(--bg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  transition: opacity 0.25s ease;
-}
-#boot img {
-  width: 96px;
-  height: 96px;
-  animation: bpulse 1.6s ease-in-out infinite;
-}
-#boot.gone {
-  opacity: 0;
-  pointer-events: none;
-}
-.bspin {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 3px solid var(--line);
-  border-top-color: var(--red2);
-  animation: bspin 0.8s linear infinite;
-}
-@keyframes bpulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.06);
-  }
-}
-@keyframes bspin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 /* ---------- الدخول ---------- */
 .auth {
   min-height: 100vh;
