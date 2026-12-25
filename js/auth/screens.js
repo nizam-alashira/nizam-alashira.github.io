@@ -129,6 +129,15 @@ async function actLookup() {
   }
   return { num, info, key, a };
 }
+// عضو مسجّل، قدّم طلباً أو أُضيف مباشرة: رقمه وحالة حسابه والخطوة التالية
+async function memberMsg(num) {
+  const st = (await numInfo(num))?.state,
+    on = st === "active",
+    nm = `<br>رقم عضويتك: <b dir="ltr">#${esc(num)}</b><br>`;
+  return on
+    ? `<div class="msg ok"><span class="badge ok">عضو، وحسابك مفعّل</span><br><span>أنت عضو مسجّل في العشيرة.</span>${nm}<span>ادخل برقم عضويتك وكلمة السر.</span>${goBtn("v-login", "تسجيل الدخول", num)}</div>`
+    : `<div class="msg info"><span class="badge wait">${st === "reset" ? "عضو، وحسابك مُعاد تعيينه" : "عضو، وحسابك غير مفعّل"}</span><br><span>أنت عضو مسجّل في العشيرة.</span>${nm}<span>${st === "reset" ? "فعّله من جديد بكلمة سر جديدة." : "فعّل حسابك ببياناتك واختر كلمة سر."}</span>${goBtn("v-activate", "تفعيل حسابي", num)}</div>`;
+}
 export const doSignOut = async () => {
   if (await ask("تسجيل الخروج من هذا الجهاز؟", "تسجيل الخروج")) {
     history.replaceState(null, "", location.pathname);
@@ -299,7 +308,7 @@ export function init() {
       }
       if (prev.exists() && prev.data().status === "approved") {
         $("#b-apply").disabled = false;
-        return msg("#m-apply", `طلبك مقبول مسبقاً ورقم عضويتك <b dir="ltr">#${esc(prev.data().number)}</b>.${goBtn("v-status", "متابعة طلبي")}`, true);
+        return ($("#m-apply").innerHTML = await memberMsg(prev.data().number));
       }
       await addDoc(collection(db, "applications"), {
         name: v("#p-name").slice(0, 79),
@@ -344,30 +353,14 @@ export function init() {
       if (!s.exists())
         return msg(
           "#m-status",
-          `لا يوجد طلب انتساب بهذه البيانات. تأكد أن الرقم الوطني وتاريخ الميلاد مطابقان لما كتبته في الطلب.${goBtn("v-apply", "تقديم طلب انتساب")}`,
+          `لا يوجد طلب ولا عضوية بهذه البيانات. تأكد من الرقم الوطني وتاريخ الميلاد.${goBtn("v-apply", "تقديم طلب انتساب")}`,
         );
       const d = s.data();
       if (d.status === "pending")
         return ($("#m-status").innerHTML =
           '<div class="msg info"><span class="badge wait">قيد المراجعة</span><br>طلبك وصل وهو <b>قيد المراجعة</b> عند أمين السر. سيظهر هنا فور اعتماده.</div>');
       if (d.status === "rejected") return msg("#m-status", "نعتذر، لم يُقبل الطلب حالياً. للتفاصيل تواصل مع أمين السر.");
-      const n = esc(d.number),
-        info = await numInfo(d.number);
-      if (info?.state === "active")
-        msg(
-          "#m-status",
-          `<span class="badge ok">مقبول ومفعّل</span><br>تم قبول انتسابك وحسابك <b>مفعّل</b>.<br>رقم عضويتك: <b dir="ltr">#${n}</b>. ادخل برقم عضويتك وكلمة السر.${goBtn("v-login", "تسجيل الدخول", d.number)}`,
-          true,
-        );
-      else if (info?.state === "reset")
-        msg(
-          "#m-status",
-          `تم قبول انتسابك، وحسابك <b dir="ltr">#${n}</b> مُعاد تعيينه. فعّله من جديد بكلمة سر جديدة.${goBtn("v-activate", "تفعيل حسابي", d.number)}`,
-          true,
-        );
-      else
-        $("#m-status").innerHTML =
-          `<div class="msg info"><span class="badge wait">مقبول، غير مفعّل</span><br>تم قبول انتسابك. رقم عضويتك: <b dir="ltr">#${n}</b><br>حسابك <b>غير مفعّل بعد</b>. فعّله الآن ببياناتك واختر كلمة سر.${goBtn("v-activate", "تفعيل حسابي", d.number)}</div>`;
+      $("#m-status").innerHTML = await memberMsg(d.number);
     } catch (e) {
       msg("#m-status", "تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.");
     } finally {
