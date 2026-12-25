@@ -55,7 +55,7 @@ export function init() {
     }
     if (S.user && hiddenAt && Date.now() - hiddenAt > 20000 && !busy() && !document.querySelector(".mdl") && !S.inner) {
       PAGE_CACHE.clear();
-      render();
+      render({ quiet: true });
     }
   });
   checkUpdate(true);

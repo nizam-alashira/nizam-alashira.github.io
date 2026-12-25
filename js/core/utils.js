@@ -49,7 +49,7 @@ export async function copyText(t, msg = "تم النسخ") {
   toast(msg, true);
 }
 export const copyBtn = (t, label) => `<button class="cpbtn" data-copy="${esc(t)}" aria-label="${label || "نسخ"}">${ICONS.copy}</button>`;
-const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+export const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 // عدّ الأرقام الكبيرة، أول مرة تُفتح فيها الصفحة فقط
 export function countUp(root) {
   if (calm()) return;

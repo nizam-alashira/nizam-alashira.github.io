@@ -29,7 +29,8 @@ export var PAGE_CACHE = new Map();
 export const DCACHE = new Map();
 let DVER = null,
   DCHECK = 0,
-  BUMPT = null;
+  BUMPT = null,
+  CHECKING = false;
 const tagK = (r, k) => {
   try {
     r.__k = k;
@@ -55,19 +56,25 @@ const cached = (k, fn) => {
 };
 export const getDoc = r => cached(r?.__k && "d:" + r.__k, () => _getDoc(r));
 export const getDocs = q => cached(q?.__k && "q:" + q.__k, () => _getDocs(q));
+// هل تغيّر شيء منذ آخر قراءة؟ تمسح الذاكرة وترجع true عند التغيير
 export async function checkVer(force) {
-  if (!S.user) return;
-  if (!force && Date.now() - DCHECK < 8000) return;
+  if (!S.user) return false;
+  if (!force && Date.now() - DCHECK < 8000) return CHECKING;
   DCHECK = Date.now();
-  try {
-    const v = (await _getDoc(_doc(db, "meta", "version"))).data()?.v || 0;
-    if (v !== DVER) {
-      DCACHE.clear();
+  return (CHECKING = (async () => {
+    try {
+      const v = (await _getDoc(_doc(db, "meta", "version"))).data()?.v || 0,
+        changed = v !== DVER;
+      if (changed) DCACHE.clear();
       DVER = v;
+      return changed;
+    } catch (e) {
+      DCACHE.clear();
+      return false;
+    } finally {
+      CHECKING = false; // قبل اكتمال الوعد: من يسأل بعده لا يرى التغيير نفسه مرتين
     }
-  } catch (e) {
-    DCACHE.clear();
-  }
+  })());
 }
 const bumpVer = () => {
   clearTimeout(BUMPT);

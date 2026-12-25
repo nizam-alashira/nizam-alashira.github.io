@@ -36,6 +36,7 @@ const EN = {
   "© 2026 نظام العشيرة": "© 2026 Nizam Al-Ashira",
   "ع": "A",
   "جارٍ التحميل…": "Loading…",
+  "جارٍ التجهيز": "Preparing",
   "رجوع": "Back",
   "رفض": "Reject",
   "تم التحديث": "Updated",

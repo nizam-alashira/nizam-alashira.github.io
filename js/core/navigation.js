@@ -8,7 +8,8 @@ import { viewRecord } from "../member/record.js";
 import { checkVer } from "./firebase.js";
 import { ICONS } from "./icons.js";
 import { S, anyRole, myName, viewYear } from "./state.js";
-import { $, countUp, esc, greet } from "./utils.js";
+import { hold, ready, reveal } from "./page.js";
+import { $, calm, countUp, esc, greet } from "./utils.js";
 
 export const goBtn = (view, label, num) => `<button class="btn ghost" data-go="${view}" ${num ? `data-num="${esc(num)}"` : ""}>${label}</button>`;
 export const TITLES = {
@@ -38,6 +39,9 @@ export const TITLES = {
   audit: "سجل العمليات",
   comps: "المسابقات",
 };
+// بوصلة صغيرة داخل الزر، تظهر إذا تأخرت الصفحة
+export const NEEDLE =
+  '<svg class="cpn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><g><path d="M12 4.6l2.3 7.4H9.7z"/><path d="M12 19.4l2.3-7.4H9.7z" opacity=".55"/></g></svg>';
 export function buildTabs() {
   const t = [
     ["home", "بطاقتي"],
@@ -50,12 +54,14 @@ export function buildTabs() {
     t
       .map(
         ([k, l]) =>
-          `<button data-tab="${k}" aria-label="${l}">${ICONS[k]}<b>${l}</b>${k === "ann" ? '<span class="tbdg hidden" id="ann-bdg" data-notr></span>' : k === "rec" ? '<span class="tbdg hidden" id="rec-bdg" data-notr></span>' : ""}</button>`,
+          `<button data-tab="${k}" aria-label="${l}"><span class="ti">${ICONS[k]}${NEEDLE}</span><b>${l}</b>${k === "ann" ? '<span class="tbdg hidden" id="ann-bdg" data-notr></span>' : k === "rec" ? '<span class="tbdg hidden" id="rec-bdg" data-notr></span>' : ""}</button>`,
       )
       .join("") + '<i class="pillbg" aria-hidden="true"></i>';
   $("#tabs")
     .querySelectorAll("button")
     .forEach(b => (b.onclick = () => go(b.dataset.tab)));
+  $("#tabs").querySelector(`[data-tab="${S.tab}"]`)?.classList.add("on");
+  fitPill();
 }
 // التنقل عبر العنوان (#lead/fees) ليعمل زر الرجوع في الجوال
 export function go(tab, sub) {
@@ -63,31 +69,50 @@ export function go(tab, sub) {
   if (location.hash === h) render();
   else location.hash = h;
 }
-// الحبّة الحمراء تنزلق إلى التبويب المفتوح (تُعاد الحسبة أثناء تمدّد الاسم)
-function movePill() {
-  const n = $("#tabs"),
-    p = n?.querySelector(".pillbg"),
-    b = n?.querySelector("button.on");
-  if (p) p.style.opacity = b ? "1" : "0";
-  if (!p || !b) return;
-  const step = () => {
-    p.style.left = b.offsetLeft + "px";
-    p.style.width = b.offsetWidth + "px";
-  };
-  p.style.transition = p.offsetWidth ? "" : "none";
-  step();
-  cancelAnimationFrame(S.pillRaf);
-  const t0 = performance.now();
-  const run = () => {
-    step();
-    if (performance.now() - t0 < 520) S.pillRaf = requestAnimationFrame(run);
-  };
-  S.pillRaf = requestAnimationFrame(run);
+// مكان الحبّة الحمراء تحت التبويب المفتوح
+function fitPill() {
+  const p = $("#tabs .pillbg"),
+    b = $("#tabs button.on");
+  if (!p) return;
+  p.style.opacity = b ? "1" : "0";
+  if (!b) return;
+  p.style.left = b.offsetLeft + "px";
+  p.style.width = b.offsetWidth + "px";
 }
+// التبويب الجديد: الأماكن النهائية تُحسب مرة واحدة، ثم ينزلق كل زر إليها باتجاه واحد
+function movePill(tab) {
+  const n = $("#tabs"),
+    p = n.querySelector(".pillbg"),
+    B = [...n.querySelectorAll("button")],
+    now = B.find(b => b.classList.contains("on"));
+  if (!p || (now?.dataset.tab || "") === (B.some(b => b.dataset.tab === tab) ? tab : "")) return fitPill();
+  const x = b => b.querySelector(".ti").getBoundingClientRect().left,
+    from = B.map(x),
+    r = p.getBoundingClientRect(),
+    base = n.getBoundingClientRect().left + n.clientLeft;
+  S.pill?.forEach(a => a.cancel());
+  S.pill = [];
+  B.forEach(b => {
+    b.classList.toggle("on", b.dataset.tab === tab);
+    b.classList.remove("ld");
+  });
+  fitPill();
+  if (calm()) return;
+  const o = { duration: 420, easing: "cubic-bezier(.22,.8,.26,1)" },
+    go = (e, k) => S.pill.push(e.animate(k, o));
+  B.forEach((b, i) => go(b, [{ transform: `translateX(${from[i] - x(b)}px)` }, { transform: "none" }]));
+  const on = n.querySelector("button.on");
+  if (!on) return;
+  if (now) go(p, [{ left: r.left - base + "px", width: r.width + "px" }, { left: p.style.left, width: p.style.width }]);
+  go(on.querySelector("b"), [{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }]);
+}
+// ما فتح القارئ أو كتبه لا يُستبدل بتحديث في الخلفية
+const busy = () => S.inner || S.hold || S.touched || !!document.querySelector(".mdl,.tour") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
 const TAB_ORDER = ["home", "rec", "clan", "ann", "lead"];
-export function render() {
+// quiet: تحديث الصفحة نفسها بلا حركة. تُرجع وعداً يكتمل عند ظهور الصفحة
+export function render({ quiet = false } = {}) {
   closeUM();
-  S.inner = S.hold = S.asking = false;
+  S.inner = S.hold = S.asking = S.touched = false;
   if (!history.state?.n) history.replaceState({ n: Date.now() }, ""); // ترتيب الصفحات، لمعرفة الرجوع من التقدم
   S.guard = S.unsaved = null;
   S.backFn = null;
@@ -100,48 +125,46 @@ export function render() {
   }
   S.tab = tab;
   S.sub = sub;
-  $("#tabs")
-    .querySelectorAll("button")
-    .forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  const inner = !!sub || tab === "account";
-  $("#main").classList.toggle("inner", inner);
+  movePill(tab);
+  const was = TAB_ORDER.indexOf(S.lastTab),
+    at = TAB_ORDER.indexOf(tab),
+    dx = was < 0 || at < 0 || was === at ? 0 : (at > was ? -1 : 1) * (document.dir === "ltr" ? -24 : 24);
+  S.lastTab = tab;
+  const key = location.hash || "#home",
+    first = !S.opened.has(key),
+    inner = !!sub || tab === "account";
+  S.opened.add(key);
+  // الصفحة الحالية تبقى ظاهرة حتى تجهز الجديدة
+  const main = hold(false, () => {
+    $("#app").classList.toggle("isin", inner);
+    if (first && !quiet) {
+      main.classList.add("enter");
+      countUp(main);
+      setTimeout(() => main.classList.remove("enter"), 1900);
+    }
+  });
+  main.classList.toggle("inner", inner);
+  main.classList.toggle("t-ann", tab === "ann");
   $("#b-back").classList.toggle("hidden", !inner);
   $("#h-logo").classList.toggle("hidden", inner);
-  $("#main").classList.toggle("t-ann", tab === "ann");
-  $("#app").classList.toggle("isin", inner);
   $("#h-title").textContent = tab === "home" ? myName().split(" ")[0] || "نظام العشيرة" : TITLES[sub || tab] || "نظام العشيرة";
   $("#h-title").toggleAttribute("data-notr", tab === "home");
   $("#h-sub").textContent = inner ? "" : tab === "home" ? greet() : tab === "rec" ? `سنة ${viewYear()}` : "عشيرة الجوالة";
-  movePill();
-  // عرض فوري: آخر نسخة من الصفحة تظهر على طول، والبيانات الجديدة بتتحدّث بالخلفية
-  const main = $("#main");
-  const was = TAB_ORDER.indexOf(S.lastTab),
-    at = TAB_ORDER.indexOf(tab);
-  main.style.setProperty("--dx", (was < 0 || was === at ? 0 : (at > was ? -1 : 1) * (document.dir === "ltr" ? -34 : 34)) + "px");
-  S.lastTab = tab;
-  const key = location.hash || "#home",
-    first = !S.opened.has(key);
-  S.opened.add(key);
-  clearTimeout(S.enterT);
-  main.classList.remove("enter");
-  void main.offsetWidth;
-  main.classList.add("enter");
-  main.innerHTML = '<div class="sk"><i></i><i></i><i class="s"></i><i></i></div>';
-  window.scrollTo(0, 0);
-  const token = ++S.renderToken;
-  checkVer()
-    .then(() => ({ home: viewHome, rec: viewRecord, clan: viewClan, ann: viewAnnouncements, lead: viewLead, account: viewAccount })[tab](sub))
-    .then(() => {
-      if (token !== S.renderToken) return;
-      main.classList.remove("stale");
-      if (first) countUp(main);
-      S.enterT = setTimeout(() => main.classList.remove("enter"), first ? 1900 : 700);
-    })
+  const token = ++S.renderToken,
+    view = { home: viewHome, rec: viewRecord, clan: viewClan, ann: viewAnnouncements, lead: viewLead, account: viewAccount }[tab];
+  // التبويبات تظهر فوراً بآخر نسخة، ثم تتحدّث بهدوء إذا تغيّر شيء. الصفحات الداخلية (التسجيل والتعبئة) تتأكد من الخادم أولاً
+  const check = checkVer(),
+    fast = !sub && S.synced;
+  if (fast) check.then(changed => changed && token === S.renderToken && !busy() && render({ quiet: true }));
+  const work = (fast ? Promise.resolve() : check.then(() => (S.synced = true))).then(() => token === S.renderToken && view(sub));
+  return (S.ready = ready(work, sub ? 5000 : 1500)
     .catch(e => {
-      if (token !== S.renderToken) return;
-      main.classList.remove("stale");
-      main.innerHTML = `<div class="card"><p class="msg err">تعذّر التحميل: ${esc(e.message)}</p></div>`;
-    });
+      if (token === S.renderToken) $("#main").innerHTML = `<div class="card"><p class="msg err">تعذّر التحميل: ${esc(e.message)}</p></div>`;
+    })
+    .then(() => {
+      if (token !== S.renderToken) return S.ready;
+      if ($("#main") === main) reveal({ dx, quiet }); // وإلا فُتحت صفحة داخلية وتظهر وحدها
+    }));
 }
 export const backBtn = () => "";
 
@@ -152,7 +175,10 @@ export function init() {
   });
   addEventListener("beforeunload", e => S.unsaved?.() && e.preventDefault());
   S.renderToken = 0;
-  addEventListener("resize", () => movePill());
+  addEventListener("resize", fitPill);
+  document.fonts?.ready.then(fitPill);
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  $("#app").addEventListener("pointerdown", e => e.target.closest("#main") && (S.touched = true), { passive: true });
   addEventListener("scroll", () => $("#app").classList.toggle("scr", scrollY > 6), { passive: true });
   S.opened = new Set();
   $("#b-back").onclick = () => {
