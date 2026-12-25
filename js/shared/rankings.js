@@ -112,6 +112,7 @@ const rkList = (names, mine, vals) =>
   names.length
     ? `<ol class="rkl">${names.map((n, i) => `<li class="${n === mine ? "me" : ""}"><span class="rkn">${i === 0 ? ICONS.trophy : i + 1}</span>${flG(n, 28)}<span class="grow">${esc(n)}${n === mine ? ' <span class="muted">(رهطك)</span>' : ""}</span>${vals ? `<b>${pct(vals[i])}</b>` : ""}${vals && vals[i] != null ? `<i class="rkb"><i style="width:${Math.round(vals[i] * 100)}%;background:${rahtBar(n)}"></i></i>` : ""}</li>`).join("")}</ol>`
     : '<p class="muted" style="margin:0;font-size:13px">لا توجد بيانات كافية بعد.</p>';
+export const warmRankings = () => Promise.all([getDoc(doc(db, "public", "rankings")), isStaff() && getDoc(doc(db, "council", "rankings"))]);
 export async function renderRankings() {
   const box = $("#rk-card");
   if (!box) return;

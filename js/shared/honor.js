@@ -39,6 +39,7 @@ export async function updateHonor() {
     await _setDoc(doc(db, "public", "honor"), { list: top, updated: today(), year: y });
   } catch (e) {}
 }
+export const warmHonor = () => getDoc(doc(db, "public", "honor"));
 export async function renderHonor() {
   const el = $("#honor");
   if (!el) return;
