@@ -1298,6 +1298,15 @@ const EN = {
     "Member fees are added here automatically when recorded on the Member fees page.",
   "الأشهر الباهتة مغطّاة بدفعة قديمة بمبلغ إجمالي.": "Faded months are covered by an older lump-sum payment.",
   "تأكيد": "Confirm",
+  "لا يوجد طلب ولا عضوية بهذه البيانات. تأكد من الرقم الوطني وتاريخ الميلاد.": "No application or membership matches these details. Check the national ID and date of birth.",
+  "أدخل رقمك الوطني وتاريخ ميلادك.": "Enter your national ID and date of birth.",
+  "عضو، وحسابك مفعّل": "Member, account active",
+  "عضو، وحسابك غير مفعّل": "Member, account not activated",
+  "عضو، وحسابك مُعاد تعيينه": "Member, account reset",
+  "أنت عضو مسجّل في العشيرة.": "You're a registered member of the crew.",
+  "ادخل برقم عضويتك وكلمة السر.": "Sign in with your membership number and password.",
+  "فعّل حسابك ببياناتك واختر كلمة سر.": "Activate your account with your details and choose a password.",
+  "فعّله من جديد بكلمة سر جديدة.": "Activate it again with a new password.",
   // المسابقات
   "يختار العضو تم أو لم يتم، مثل: التراويح": "The member picks done or not done, e.g. Tarawih",
   "يكتب العضو عدداً وتُحسب نقاط كل وحدة، مثل: عدد الصفحات": "The member enters a number and each unit earns points, e.g. pages read",
@@ -1612,6 +1621,7 @@ const durEN = x =>
     .replace(" ساعة", " h");
 const MK = { "لقاء": "meeting", "نشاط": "activity", "مؤتمر": "conference" };
 const PAT = [
+  [/^هذا الشخص عضو مسجّل برقم #(\d+)\. ارفض الطلب المكرر$/, m => `This person is already member #${m[1]}. Reject the duplicate application`],
   // المسابقات
   [/^اليوم (\d+) من (\d+)$/, m => `Day ${m[1]} of ${m[2]}`],
   [/^تبدأ (\d+\/\d+)$/, m => `Starts ${m[1]}`],
