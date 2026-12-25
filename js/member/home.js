@@ -18,10 +18,11 @@ import { drawQR, memberCard } from "./membership-card.js";
 import { renderRateCard } from "./rating.js";
 
 export async function viewHome() {
-  const num = S.profile.memberNumber,
+  const at = S.renderToken,
+    num = S.profile.memberNumber,
     m = S.member || {};
   const [plan, D] = await Promise.all([nextPlan(), dayState()]);
-  if (S.tab !== "home") return;
+  if (S.renderToken !== at) return;
   const pl = D ? (D.mt.title ? { title: D.mt.title, axes: [] } : plan?.date === D.mt.date ? plan : null) : null;
   clearInterval(DAYT);
   $("#main").innerHTML = D
@@ -51,11 +52,7 @@ export async function viewHome() {
     document.body.append(w);
     drawQR(w.querySelector("#qr2"), `NZ:${num}`);
   };
-  renderMeetingCard(plan, D);
-  renderCompRows();
-  renderRateCard();
-  renderHomeTwo();
-  renderFollow();
+  await Promise.allSettled([renderMeetingCard(plan, D), renderCompRows(), renderRateCard(), renderHomeTwo(), renderFollow()]);
 }
 // مربعان سريعان: التكاليف والرسوم
 async function renderHomeTwo() {

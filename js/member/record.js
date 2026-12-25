@@ -13,12 +13,21 @@ import { prevRecs } from "../shared/follow-up.js";
 import { renderMyTasks } from "../shared/tasks.js";
 import { myNotes } from "./home.js";
 
+// تجهيز بيانات «سجلي» قبل فتحها
+export async function warmRecord() {
+  const num = S.profile.memberNumber,
+    recs = await myRecords(num);
+  await Promise.all([myPayments(num), myNotes(num), extraStats(num), prevRecs(num, recs)]);
+}
 export async function viewRecord() {
+  const at = S.renderToken;
   const num = S.profile.memberNumber;
   const tms = {};
   const [recs, pays, notes] = await Promise.all([myRecords(num, tms), myPayments(num), myNotes(num)]);
   const m = S.member || {};
-  const st = computeStats(recs, m, await prevRecs(num, recs));
+  const st = computeStats(recs, m, await prevRecs(num, recs)),
+    extra = extraHTML(await extraStats(num), "حضرت");
+  if (S.renderToken !== at) return;
   const pm = paidMonths(pays);
   const fee = +S.settings.monthlyFee || 0;
   const due = feeDue(m);
@@ -58,7 +67,7 @@ export async function viewRecord() {
     return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${esc(s.split(" ")[0])}">${esc(s)}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${esc(tm.time || "")}${tm.leave ? " → " + esc(tm.leave) : ""}</td></tr>`;
   }).join("")}
   </table></div></details></div>
-  ${extraHTML(await extraStats(num), "حضرت")}
+  ${extra}
   <div class="card"><h3>نواقصي</h3>
     ${st.alerts.length ? st.alerts.map(a => alertHTML(a.k === "cut" ? { k: a.k, t: st.last ? `اشتقنا إليك. آخر حضور لك كان في شهر ${st.last.m}${st.last.y !== activeYear() ? " سنة " + st.last.y : ""}` : "اشتقنا إليك. ننتظرك في اللقاء القادم" } : a.k === "gap" ? { k: a.k, t: `غبت ${onceN(st.c["غائب"])} هذه السنة` } : a.k === "exc" ? { k: a.k, t: `اعتذرت ${timesRow(st.exc)}` } : a)).join("") : '<p class="muted">لا تنبيهات عليك. استمر</p>'}
     ${
@@ -95,6 +104,5 @@ export async function viewRecord() {
             .join("")}</table></div></details>`
         : '<p class="muted" style="margin-top:10px">لا دفعات مسجلة.</p>'
     }</div>`;
-  renderMyTasks();
-  renderMyCustody();
+  await Promise.allSettled([renderMyTasks(), renderMyCustody()]);
 }

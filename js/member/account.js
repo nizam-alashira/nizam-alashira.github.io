@@ -56,7 +56,9 @@ export function closeUM() {
 }
 export async function viewAccount() {
   const m = S.member || {};
-  const nid = String(await nidOf(m, S.profile.memberNumber));
+  const at = S.renderToken,
+    nid = String(await nidOf(m, S.profile.memberNumber));
+  if (S.renderToken !== at) return;
   const row = (k, v, ltr) => (v ? `<div class="kv"><span>${k}</span><b ${ltr ? 'dir="ltr"' : ""}>${esc(v)}</b></div>` : "");
   $("#main").innerHTML = `
   <div class="card"><div class="acc-head"><span class="av" data-notr>${esc(initial())}</span><div style="min-width:0"><p class="nm">${esc(myName() || "—")}</p>

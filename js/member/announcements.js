@@ -1,5 +1,6 @@
 // تبويب الإعلانات والإعلان المنبثق
 import { ICONS } from "../core/icons.js";
+import { S } from "../core/state.js";
 import { $, esc } from "../core/utils.js";
 import { annFrom, annImgs, annUntil, getSeen, markSeen, myAnnouncements } from "../shared/announcements.js";
 
@@ -20,7 +21,9 @@ export async function popAnnouncements() {
   setAnnBadge(items.filter(a => !seen.has(a.id)).length);
 }
 export async function viewAnnouncements() {
-  const items = await myAnnouncements();
+  const at = S.renderToken,
+    items = await myAnnouncements();
+  if (S.renderToken !== at) return;
   const seen = new Set(getSeen());
   const unread = () => items.filter(a => !seen.has(a.id)).length;
   const body = a =>
