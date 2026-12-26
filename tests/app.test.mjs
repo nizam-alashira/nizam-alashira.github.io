@@ -162,6 +162,49 @@ it("الصلاحيات: رائد الرهط يرى رهطه فقط", { member: {
   a.deepEqual(await p.run(() => [...document.querySelectorAll("[data-prof]")].map(b => b.dataset.prof)), ["0003", "0008"]);
 });
 
+const heads = p => p.run(() => [...document.querySelectorAll("#main .card h3")].map(h => h.innerText));
+it("لوحة القيادة: حركات الصندوق لقائد المالية فقط، والالتزام الشهري صحيح", { roles: ["finance"], laptop: true }, async p => {
+  await p.go("lead");
+  await p.until(() => document.querySelector(".mch"), "الرسم الشهري");
+  a.ok((await heads(p)).includes("آخر حركات الصندوق"));
+  const [bars, want] = await p.run(() => {
+    const st = {};
+    for (const k in __DB) {
+      const x = k.match(/^attendance\/2027-(\d\d)\/records\/(\d+)$/);
+      if (x && !["منقطع", "منسحب"].includes(__DB["members/" + x[2]]?.status)) (st[+x[1]] = st[+x[1]] || []).push(__DB[k].status);
+    }
+    return [
+      Object.fromEntries([...document.querySelectorAll(".mch > div:not(.na)")].map(d => [d.querySelector("b").innerText, parseInt(d.querySelector("span").innerText)])),
+      Object.fromEntries(Object.entries(st).map(([m, l]) => [m, Math.round((l.filter(s => !s.startsWith("غائب")).length / l.length) * 100)])),
+    ];
+  });
+  a.deepEqual(bars, want);
+});
+it("لوحة القيادة: بلا دور مالي لا يظهر الصندوق", { roles: ["attendance"], laptop: true }, async p => {
+  await p.go("lead");
+  await p.until(() => document.querySelector(".mch"), "الرسم الشهري");
+  a.ok(!(await heads(p)).includes("آخر حركات الصندوق"));
+});
+it("القائمة الجانبية: مجموعة واحدة مفتوحة، ورقم التنبيه يبقى ظاهراً", { roles: ["admin"], laptop: true, prep: `D["applications/z1"] = { name: "زيد عمر الفارس", status: "pending", phone: "0790000055", dob: "2006-03-03" };` }, async p => {
+  const openG = () => p.run(() => [...document.querySelectorAll('#side .sgr[aria-expanded="true"]')].map(b => b.dataset.grp));
+  await p.go("lead");
+  a.deepEqual(await openG(), []);
+  await p.until(() => document.querySelector('#side [data-grp="الأعضاء"] em')?.offsetParent, "رقم التنبيه على المجموعة المغلقة");
+  await p.click('#side [data-grp="المالية"]');
+  a.deepEqual(await openG(), ["المالية"]);
+  await p.click('#side [data-grp="المحتوى"]');
+  a.deepEqual(await openG(), ["المحتوى"]);
+  await p.go("lead/members");
+  a.deepEqual(await openG(), ["الأعضاء"]);
+});
+it("اللابتوب: الأسماء والصفات الطويلة تظهر كاملة", { roles: ["admin"], laptop: true, member: { name: "عبد الرحمن محمد إبراهيم الخطيب التميمي", rank: "قائد", lead: "مجلس قيادة الجوالة" } }, async p => {
+  for (const [s, l] of [["members", "#mb-list"], ["fees", "#f-list"]]) {
+    await p.go("lead/" + s);
+    if (s === "fees") await p.page.select("#f-show", "all");
+    a.deepEqual(await p.run(l => [...document.querySelectorAll(l + " .nm b," + l + " .rl")].filter(e => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === "ellipsis").map(e => e.innerText), l), []);
+  }
+});
+
 // ---------- كل الصفحات: هاتف ولابتوب، وفاتح وداكن، وعربي وإنجليزي ----------
 const ALL = ["home", "rec", "clan", "ann", "account", "lead", ..."attendance meetings overview report notes skills apps members fees fund custody announce plan tasks comps roles settings".split(" ").map(x => "lead/" + x)];
 for (const [n, o] of [["هاتف", {}], ["لابتوب", { laptop: true }], ["هاتف داكن إنجليزي", { mode: "dark", lang: "en" }], ["لابتوب داكن إنجليزي", { laptop: true, mode: "dark", lang: "en" }]])
