@@ -1,0 +1,27 @@
+# الفحص التلقائي بعد كل رفع. إذا فشل يصل بريد من GitHub
+name: tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: النسخة المرفوعة مبنية من آخر كود
+        run: |
+          norm() { sed -E 's/[0-9]{14}/V/g' "$1" | sha256sum; }
+          a=$(norm app/app.js; norm app/app.css; norm index.html)
+          npm run build
+          b=$(norm app/app.js; norm app/app.css; norm index.html)
+          [ "$a" = "$b" ]
+      - run: npm test
