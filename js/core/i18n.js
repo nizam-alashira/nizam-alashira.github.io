@@ -44,6 +44,7 @@ const EN = {
   "كل شيء مكتمل. لا يوجد ما يحتاج متابعة الآن.": "All clear. Nothing needs follow-up right now.",
   "الموعد القادم": "Next event",
   "التزام الرهوط بالحضور": "Patrol attendance",
+  "آخر حركات الصندوق": "Latest fund entries",
   "طلب انتساب جديد": "1 new application",
   "بانتظار المراجعة": "Awaiting review",
   "بانتظار تأكيد الحضور": "Attendance not confirmed yet",

@@ -6,32 +6,35 @@ import { NEEDLE, go } from "./navigation.js";
 import { S, initial, myName } from "./state.js";
 import { $, esc } from "./utils.js";
 
-const KEY = "nz_side";
-let shut = null; // الأقسام المغلقة، محفوظة على الجهاز
-const closed = () => {
-  if (shut) return shut;
-  try {
-    shut = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
-  } catch (e) {
-    shut = new Set();
-  }
-  return shut;
-};
+// قائمة طويلة: مجموعة واحدة مفتوحة، والباقي مغلق ورقم تنبيهه ظاهر عليه. القائمة القصيرة تبقى مفتوحة كلها
+const LONG = 8;
+let long = false,
+  open = ""; // آخر مجموعة فُتحت
+const paint = () =>
+  document.querySelectorAll("#side .sgr").forEach(b => {
+    b.setAttribute("aria-expanded", !long || b.dataset.grp === open);
+    const n = [...b.nextElementSibling.querySelectorAll("em:not(.hidden)")].reduce((a, e) => a + parseInt(e.textContent), 0),
+      e = b.querySelector("em");
+    e.textContent = n > 99 ? "99+" : n;
+    e.classList.toggle("hidden", !n);
+  });
 const item = (view, label) =>
   `<button class="si" data-side="${view}"><span class="ti">${ICONS[view.split("/").pop()]}${NEEDLE}</span><b>${label}</b><em class="hidden" data-sbdg="${view}" data-notr></em></button>`;
 
 export function buildSide(tabs) {
-  const lead = tabs.some(([k]) => k === "lead");
+  const lead = tabs.some(([k]) => k === "lead"),
+    groups = lead ? leadGroups() : [];
+  long = groups.reduce((a, [, l]) => a + l.length, 0) > LONG;
   $("#side").innerHTML = `<div class="sbr"><img src="logo.svg" alt=""><div><b>نظام العشيرة</b><small>مجموعة الوفاق الكشفية</small></div></div>
     <div class="snav">${tabs
       .filter(([k]) => k !== "lead")
       .map(([k, l]) => item(k, l))
       .join("")}${
       lead
-        ? `<hr>${item("lead", "لوحة القيادة")}${leadGroups()
+        ? `<hr>${item("lead", "لوحة القيادة")}${groups
             .map(
               ([t, items]) =>
-                `<button class="sgr" data-grp="${t}" aria-expanded="${!closed().has(t)}"><span>${t}</span>${ICONS.chev}</button><div class="sgi">${items.map(([k, l]) => item("lead/" + k, l)).join("")}</div>`,
+                `<button class="sgr" data-grp="${t}"${long ? "" : " disabled"}><span>${t}</span><em class="hidden" data-notr></em>${ICONS.chev}</button><div class="sgi">${items.map(([k, l]) => item("lead/" + k, l)).join("")}</div>`,
             )
             .join("")}`
         : ""
@@ -41,18 +44,15 @@ export function buildSide(tabs) {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.side) return go(...b.dataset.side.split("/"));
-    const t = b.dataset.grp,
-      open = b.getAttribute("aria-expanded") !== "true";
-    b.setAttribute("aria-expanded", open);
-    open ? closed().delete(t) : closed().add(t);
-    try {
-      localStorage.setItem(KEY, JSON.stringify([...closed()]));
-    } catch (e) {}
+    open = open === b.dataset.grp ? "" : b.dataset.grp;
+    paint();
+    b.nextElementSibling.lastElementChild.scrollIntoView({ block: "nearest" });
   };
   markSide();
 }
 // الصفحة المفتوحة. قسمها يُفتح إن كان مغلقاً
 export function markSide() {
+  paint();
   const at = S.tab + (S.sub && S.tab === "lead" ? "/" + S.sub : "");
   $("#side")
     .querySelectorAll("[data-side]")
@@ -63,7 +63,8 @@ export function markSide() {
       on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
       if (!on) return;
       const g = b.closest(".sgi")?.previousElementSibling;
-      if (g) g.setAttribute("aria-expanded", "true");
+      if (g) open = g.dataset.grp;
+      paint();
       b.scrollIntoView({ block: "nearest" });
     });
 }
@@ -72,4 +73,5 @@ export function sideBadge(view, n) {
   if (!e) return;
   e.textContent = n > 99 ? "99+" : n;
   e.classList.toggle("hidden", !n);
+  paint();
 }
