@@ -539,11 +539,26 @@
   .trow > .badge {
     justify-self: end;
   }
-  #mb-list .trow {
-    grid-template-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) 62px 158px;
+  /* أعمدة القائمة بقدر أطول ما فيها، والباقي كله للاسم */
+  #mb-list,
+  #f-list {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) repeat(3, auto);
+    column-gap: 12px;
   }
+  #f-list {
+    grid-template-columns: 28px minmax(0, 1fr) repeat(2, auto);
+  }
+  #mb-list > *,
+  #f-list > * {
+    grid-column: 1 / -1;
+  }
+  #mb-list .trow,
   #f-list .trow {
-    grid-template-columns: 28px minmax(0, 1fr) 244px 164px;
+    grid-template-columns: subgrid;
+  }
+  #mb-list .trow .rl {
+    max-width: 150px;
   }
   /* القائمة أولاً، وجدول المجموعات بعدها */
   #main.w-fees:has(> .sl) {
@@ -620,15 +635,13 @@
       padding-inline: 12px;
       font-size: 14px;
     }
-    #f-list .trow {
+    #mb-list,
+    #f-list {
       grid-template-columns: 28px minmax(0, 1fr) auto;
     }
     #f-list .trow .myr,
     #f-list .trow > div {
       display: none;
-    }
-    #mb-list .trow {
-      grid-template-columns: 28px minmax(0, 1fr) auto;
     }
     #mb-list .trow > .muted {
       display: none;
@@ -639,6 +652,10 @@
   }
   #f-list .trow .mstrip {
     margin: 0;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 17px;
+    gap: 2px;
   }
   #main .trow.sel {
     background: var(--redb);
