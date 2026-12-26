@@ -197,10 +197,11 @@ it("القائمة الجانبية: مجموعة واحدة مفتوحة، ور
   await p.go("lead/members");
   a.deepEqual(await openG(), ["الأعضاء"]);
 });
-it("اللابتوب: الأسماء والصفات الطويلة تظهر كاملة", { roles: ["admin"], laptop: true, member: { name: "عبد الرحمن محمد إبراهيم الخطيب التميمي", rank: "قائد", lead: "مجلس قيادة الجوالة" } }, async p => {
+it("اللابتوب: الأسماء والصفات الطويلة تظهر كاملة", { roles: ["admin"], laptop: true, mode: "dark", member: { name: "عبد الرحمن محمد إبراهيم الخطيب التميمي", rank: "قائد", lead: "مجلس قيادة الجوالة" } }, async p => {
   for (const [s, l] of [["members", "#mb-list"], ["fees", "#f-list"]]) {
     await p.go("lead/" + s);
     if (s === "fees") await p.page.select("#f-show", "all");
+    a.ok(await p.run(l => [...document.querySelectorAll(l + " .trow > :first-child")].every(e => Math.abs(e.offsetWidth - e.offsetHeight) <= 1), l), "دائرة الفولار مضغوطة");
     a.deepEqual(await p.run(l => [...document.querySelectorAll(l + " .nm b," + l + " .rl")].filter(e => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === "ellipsis").map(e => e.innerText), l), []);
   }
 });
