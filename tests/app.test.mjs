@@ -1,0 +1,194 @@
+// التطبيق كاملاً في متصفح حقيقي: الدخول والتفعيل والرسوم والحضور والصلاحيات وفتح كل الصفحات
+import a from "node:assert/strict";
+import crypto from "node:crypto";
+import { after, before, test } from "node:test";
+import { open, start, stop, wait } from "./lib/app.mjs";
+
+before(start);
+after(stop);
+// كل فحص يفتح نسخة جديدة، وفي نهايته: لا أخطاء، ولا عملية ترفضها القواعد
+const it = (name, opt, f, { denied = true } = {}) =>
+  test(name, { timeout: 90000 }, async () => {
+    const p = await open(opt);
+    try {
+      await f(p);
+      a.deepEqual(p.errors, [], "أخطاء في الصفحة");
+      if (denied) a.deepEqual(await p.denied(), [], "عمليات ترفضها قواعد الحماية");
+    } finally {
+      await p.close();
+    }
+  });
+const seen = (p, s, re) => p.until((s, re) => new RegExp(re).test(document.querySelector(s)?.innerText || ""), `ظهور «${re}» في ${s}`, s, re);
+const fund = p =>
+  p.run(() =>
+    Object.keys(__DB)
+      .filter(k => /^fund\/[^/]+$/.test(k))
+      .reduce((n, k) => n + (__DB[k].type === "in" ? 1 : -1) * __DB[k].amount, 0),
+  );
+
+// ---------- الدخول ----------
+const ACC = `window.__ACC = { "m0003@wefaq-rovers.app": { uid: "u3", pass: "Test1234!" } }; D["users/u3"] = { memberNumber: "0003", name: "ليث سامر النعيمي", roles: [] };`;
+const loginPage = p => p.until(() => document.querySelector("#boot").hidden && document.querySelector("#l-num").offsetParent, "صفحة الدخول");
+const type = (p, s, v) => p.page.$eval(s, (e, v) => ((e.value = v), e.dispatchEvent(new Event("input", { bubbles: true })), e.dispatchEvent(new Event("change", { bubbles: true }))), v);
+it("الدخول: كلمة سر خاطئة ثم صحيحة ثم خروج", { num: "", prep: ACC }, async p => {
+  await loginPage(p);
+  await type(p, "#l-num", "0003");
+  await type(p, "#l-pass", "wrong");
+  await p.click("#b-login");
+  await seen(p, "#m-login", "كلمة السر غير صحيحة");
+  await type(p, "#l-pass", "Test1234!");
+  await p.click("#b-login");
+  await p.ready();
+  a.match(await p.text("#main"), /#0003/);
+});
+it("الدخول: رقم لم يُفعّل بعد", { num: "", prep: ACC }, async p => {
+  await loginPage(p);
+  await type(p, "#l-num", "0010");
+  await type(p, "#l-pass", "x");
+  await p.click("#b-login");
+  await seen(p, "#m-login", "غير مفعّل");
+});
+// المفتاح: الرقم، وآخر 9 أرقام من الهاتف، وتاريخ الميلاد، والرقم الوطني
+const key = crypto.createHash("sha256").update("0010|790000019|2004-05-10|2000000109").digest("hex");
+it("التفعيل: ينشئ الحساب، ثم شاشة الترحيب، ثم بطاقتي", { num: "", prep: `D["activations/${key}"] = { number: "0010", name: D["members/0010"].name };` }, async p => {
+  await loginPage(p);
+  await p.click('[data-go="v-activate"]');
+  await type(p, "#a-num", "0010");
+  await type(p, "#a-phone", "0790000019");
+  await type(p, "#a-dob", "2004-05-10");
+  await type(p, "#a-nid", "2000000109");
+  await p.page.$$eval("#v-activate [data-next]", b => b[0].click());
+  await p.until(() => document.querySelector("#a-pass").offsetParent, "خطوة كلمة السر");
+  await type(p, "#a-pass", "Test1234!");
+  await type(p, "#a-pass2", "Test1234!");
+  await p.click("#b-activate");
+  await seen(p, ".wl", "تم تفعيل حسابك");
+  await p.click(".wl .go");
+  await p.ready();
+  a.match(await p.text("#main"), /#0010/);
+  a.equal((await p.db("numbers/0010")).state, "active");
+});
+
+// ---------- الرسوم والصندوق ----------
+const pay = async (p, laptop) => {
+  await p.go("lead/fees");
+  await p.page.select("#f-show", "all");
+  await p.click('[data-fm="0004"]');
+  const before = await fund(p);
+  await type(p, "#fm-amt", "2");
+  await p.click("#fm-pay");
+  await p.confirm();
+  await p.until(() => __DB["payments/2027-06-0004"], "حفظ الدفعة");
+  // المتأخر: 5 و6 و7. دفع دينارين يغطي 5 و6 فقط
+  a.equal((await p.db("payments/2027-05-0004")).amount, 1);
+  a.equal(await p.db("payments/2027-07-0004"), null, "غطّى شهراً أكثر من المبلغ");
+  a.equal(await fund(p), before + 2, "الصندوق لم يزد بقيمة الدفعة");
+  if (laptop) a.ok(await p.run(() => !!document.querySelector("#pane #fm-amt") && !!document.querySelector("#f-list")), "القائمة بجانب التفاصيل");
+};
+it("الرسوم: دفعة تصل إلى الصندوق (هاتف)", { roles: ["finance"] }, p => pay(p));
+it("الرسوم: دفعة تصل إلى الصندوق (لابتوب)", { roles: ["finance"], laptop: true }, p => pay(p, true));
+it("الرسوم: إلغاء شهر يرجعه من الصندوق", { roles: ["finance"], prep: `D["payments/2027-05-0004"] = { num: "0004", ym: "2027-05", amount: 1, date: "2027-05-05" }; D["fund/fee-2027-05-0004"] = { type: "in", amount: 1, date: "2027-05-05", source: "fees", num: "0004", ym: "2027-05" };` }, async p => {
+  await p.go("lead/fees");
+  await p.page.select("#f-show", "all");
+  await p.click('[data-fm="0004"]');
+  const before = await fund(p);
+  await p.run(() => [...document.querySelectorAll("#main button")].find(b => /شهر 5/.test(b.innerText)).click());
+  await p.confirm();
+  await p.until(() => !__DB["payments/2027-05-0004"], "حذف الدفعة");
+  a.equal(await fund(p), before - 1);
+});
+it("الصندوق: حركة صادر", { roles: ["finance"] }, async p => {
+  await p.go("lead/fund");
+  const before = await fund(p);
+  await p.click("#fd-new");
+  await p.click('#fd-type [data-t="out"]');
+  await type(p, "#fd-a", "7.5");
+  await type(p, "#fd-i", "قرطاسية");
+  await p.click("#fd-save");
+  await p.until(n => Object.values(__DB).filter(x => x?.item === "قرطاسية").length === n, "حفظ الحركة", 1);
+  a.equal(await fund(p), before - 7.5);
+});
+
+// ---------- الحضور ----------
+it("الحضور: تسجيل يدوي ثم تأكيد اللقاء", { roles: ["attendance"] }, async p => {
+  await p.go("lead/attendance");
+  await p.click('[data-mt="2027-07"]');
+  await p.click('[data-ar="0001"]');
+  await p.click('.mdl [data-s="حاضر"]');
+  await p.click('.mdl [data-a="ok"]');
+  await p.until(() => __DB["attendance/2027-07/records/0001"], "حفظ الحضور");
+  a.equal((await p.db("attendance/2027-07/records/0001")).status, "حاضر");
+  await p.click("#at-close");
+  await p.confirm();
+  await p.until(() => __DB["attendance/2027-07"].closed, "تأكيد اللقاء");
+  a.equal((await p.db("attendance/2027-07/records/0001")).status, "حاضر", "التأكيد غيّر من سُجّل حضوره");
+  a.equal((await p.db("attendance/2027-07/records/0005")).status, "غائب بعذر", "المعتذر");
+  a.equal((await p.db("attendance/2027-07/records/0002")).status, "غائب");
+});
+it("العضو: الرد على اللقاء القادم", {}, async p => {
+  await p.ready();
+  await p.until(() => [...document.querySelectorAll("#main button")].some(b => b.innerText.trim() === "سأحضر"), "أزرار الرد");
+  await p.run(() => [...document.querySelectorAll("#main button")].find(b => b.innerText.trim() === "سأحضر").click());
+  await p.until(() => __DB["attendance/2027-08/rsvp/0003"], "حفظ الرد");
+  a.equal((await p.db("attendance/2027-08/rsvp/0003")).status, "حاضر");
+});
+
+// ---------- الصلاحيات: كل دور يرى صفحاته فقط ----------
+const PAGES = {
+  "": null,
+  attendance: "attendance meetings overview report notes skills members",
+  finance: "meetings overview report notes skills members fees fund",
+  secretary: "overview report notes skills apps members",
+  media: "overview report notes skills members announce",
+  comps: "comps",
+};
+for (const r in PAGES)
+  it(`الصلاحيات: ${r || "عضو بلا دور"}`, { roles: r ? [r] : [], laptop: true }, async p => {
+    await p.ready();
+    const l = await p.run(() => [...document.querySelectorAll('#side [data-side^="lead/"]')].map(b => b.dataset.side.slice(5)).join(" "));
+    a.equal(l, PAGES[r] || "");
+    a.equal(await p.run(() => !!document.querySelector('#tabs [data-tab="lead"]')), !!r);
+    for (const s of l.split(" ").filter(Boolean)) {
+      await p.go("lead/" + s);
+      a.doesNotMatch(await p.text("#main"), /تعذّر التحميل/, s);
+    }
+    if (!r) {
+      await p.go("lead/fees");
+      a.equal(await p.run(() => !!document.querySelector("#f-list")), false, "عضو عادي فتح صفحة الرسوم");
+    }
+  });
+it("الصلاحيات: رائد الرهط يرى رهطه فقط", { member: { rank: "رائد رهط" } }, async p => {
+  await p.go("lead/members");
+  a.deepEqual(await p.run(() => [...document.querySelectorAll("[data-prof]")].map(b => b.dataset.prof)), ["0003", "0008"]);
+});
+
+// ---------- كل الصفحات: هاتف ولابتوب، وفاتح وداكن، وعربي وإنجليزي ----------
+const ALL = ["home", "rec", "clan", "ann", "account", "lead", ..."attendance meetings overview report notes skills apps members fees fund custody announce plan tasks comps roles settings".split(" ").map(x => "lead/" + x)];
+for (const [n, o] of [["هاتف", {}], ["لابتوب", { laptop: true }], ["هاتف داكن إنجليزي", { mode: "dark", lang: "en" }], ["لابتوب داكن إنجليزي", { laptop: true, mode: "dark", lang: "en" }]])
+  it("كل الصفحات: " + n, { roles: ["admin"], ...o }, async p => {
+    await p.ready();
+    for (const h of ALL) {
+      await p.go(h);
+      const r = await p.run(() => ({ n: document.querySelector("#main").children.length, err: /تعذّر التحميل/.test(document.querySelector("#main").innerText), over: document.documentElement.scrollWidth - innerWidth, mains: document.querySelectorAll("#app > main").length }));
+      a.ok(r.n > 0 && !r.err && r.over <= 0 && r.mains === 1, `${h}: ${JSON.stringify(r)}`);
+    }
+  });
+it("التنقل السريع: آخر صفحة هي التي تظهر، والتحديث لا يتكرر", { roles: ["admin"] }, async p => {
+  await p.ready();
+  await p.run(() => ["lead", "rec", "ann", "clan", "rec"].forEach(t => document.querySelector(`#tabs [data-tab="${t}"]`).click()));
+  await wait(1200);
+  await p.ready();
+  a.equal(await p.text("#h-title"), "سجلي");
+  // تغيير من جهاز آخر: تحديث واحد فقط (كان يتكرر بلا نهاية)
+  const n = await p.run(async () => {
+    let n = 0;
+    new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(e => e.tagName === "MAIN" && n++))).observe(document.querySelector("#app"), { childList: true });
+    const D = Date.now;
+    Date.now = () => D() + 20000;
+    __DB["meta/version"] = { v: 999 };
+    location.hash = "clan";
+    await new Promise(r => setTimeout(r, 1500));
+    return n;
+  });
+  a.ok(n >= 1 && n <= 2, `عدد التحديثات ${n}`);
+});
