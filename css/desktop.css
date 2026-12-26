@@ -30,7 +30,8 @@
     font-size: 26px;
   }
   #app > main {
-    max-width: 1240px;
+    max-width: 1600px;
+    margin-inline: 0;
     padding: 8px 32px 48px;
   }
   #app > main.pwait {
@@ -142,7 +143,8 @@
   .si.ld .cpn {
     opacity: 1;
   }
-  .si em {
+  .si em,
+  .sgr em {
     margin-inline-start: auto;
     font-style: normal;
     font-size: 12px;
@@ -173,15 +175,19 @@
   .side .sgr {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    min-height: 36px;
-    padding: 4px 12px 0;
+    gap: 8px;
+    min-height: 40px;
+    padding: 2px 12px 0;
     border-radius: 10px;
     color: var(--mut);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
   }
+  .sgr[aria-expanded="true"] em {
+    display: none;
+  }
   .sgr svg {
+    margin-inline-start: auto;
     width: 15px;
     height: 15px;
     rotate: -90deg;
@@ -192,6 +198,18 @@
   }
   .side .sgr[aria-expanded="false"] svg {
     rotate: 0deg;
+  }
+  .side .sgr:disabled {
+    cursor: default;
+  }
+  .sgr:disabled svg {
+    display: none;
+  }
+  .sgr em:not(.hidden) + svg {
+    margin: 0;
+  }
+  .sgr[aria-expanded="true"] em + svg {
+    margin-inline-start: auto;
   }
   .sgr[aria-expanded="false"] + .sgi {
     display: none;
@@ -294,7 +312,7 @@
   }
   .kpis.dk4 {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 18px;
     margin-bottom: 18px;
   }
@@ -334,6 +352,79 @@
     color: var(--red);
     font-weight: 600;
     font-size: 13.5px;
+  }
+  .hcol .ci.g {
+    background: var(--okb);
+    color: var(--ok);
+  }
+  .mvs > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+  }
+  .mvs > div + div {
+    border-top: 1px solid var(--line);
+  }
+  .mvs .ci {
+    width: 36px;
+    height: 36px;
+  }
+  .mvs .grow {
+    min-width: 0;
+  }
+  .mvs b {
+    display: block;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .mvs small {
+    font-size: 13px;
+  }
+  .mvs .am {
+    font-weight: 600;
+    color: var(--bad);
+  }
+  .mvs .am.in {
+    color: var(--ok);
+  }
+  .mch {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
+    height: 178px;
+  }
+  .mch > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    min-height: 0;
+  }
+  .mch i {
+    flex: none;
+    width: 100%;
+    max-width: 30px;
+    height: max(4px, calc((100% - 48px) * var(--v)));
+    border-radius: 6px 6px 0 0;
+    background: var(--red2);
+  }
+  .mch .na i {
+    background: var(--line);
+  }
+  .mch .cf i {
+    opacity: 0.55;
+  }
+  .mch span,
+  .mch b {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--mut);
+  }
+  .mch u {
+    text-decoration: none;
   }
   .nxt {
     display: flex;
@@ -427,19 +518,32 @@
     min-width: 0;
     margin: 0;
   }
-  .trow > b,
-  .trow > .muted {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .trow .nm b,
+  .trow .nm small {
+    display: block;
+    line-height: 1.4;
+  }
+  /* الاسم والصفة كاملان دائماً: الطويل ينزل إلى سطر ثانٍ */
+  .trow .nm b,
+  .trow .rl {
+    white-space: normal;
+  }
+  .trow .nm small {
+    color: var(--mut);
+    font-size: 12.5px;
+    text-align: start;
+  }
+  [dir="rtl"] .trow .nm small {
+    text-align: right;
   }
   .trow > .badge {
     justify-self: end;
   }
   #mb-list .trow {
-    grid-template-columns: 28px minmax(0, 1.5fr) 62px minmax(0, 1.1fr) 62px 158px;
+    grid-template-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) 62px 158px;
   }
   #f-list .trow {
-    grid-template-columns: 28px minmax(110px, 1fr) 52px 244px 164px;
+    grid-template-columns: 28px minmax(0, 1fr) 244px 164px;
   }
   /* القائمة أولاً، وجدول المجموعات بعدها */
   #main.w-fees:has(> .sl) {
@@ -447,29 +551,86 @@
   }
   .w-fees > .sl {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+  .w-fees > .sl > * {
+    flex: 0 0 100%;
+    min-width: 0;
   }
   .w-fees > .sl > #f-grp {
-    order: 5;
+    order: 7;
     margin-top: 14px;
   }
   .w-fees > .sl > .btn {
-    align-self: flex-start;
+    flex: 0 0 auto;
+    margin-block: 0 14px !important;
+  }
+  .w-fees > .sl > :is(#f-list, p) {
+    order: 6;
+  }
+  .w-fees > .sl > #f-legacy {
+    order: 4;
+  }
+  /* البحث والتصفية بسطر واحد */
+  .w-fees > .sl > .card:has(#f-q) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr);
+    gap: 0 12px;
+    align-items: end;
+    padding-block: 14px 16px;
+  }
+  .w-fees .card:has(> #f-q) > .row {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0 !important;
+    gap: 12px;
+  }
+  .w-fees .card:has(> #f-q) label {
+    margin-top: 0;
+  }
+  .w-members .card:has(> #mb-q) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 10px;
+  }
+  .w-members #mb-q {
+    flex: 1 1 200px;
+    width: auto;
+  }
+  .w-members .card:has(> #mb-q) > .btn {
+    margin: 0 !important;
+    padding-inline: 14px;
+  }
+  .w-members #mb-f {
+    order: 5;
+    flex: 0 0 100%;
+    margin: 0 !important;
   }
   @media (max-width: 1330px) {
-    #f-list .trow {
-      grid-template-columns: 28px minmax(110px, 1fr) 56px 172px;
+    .w-fees > .sl > .card:has(#f-q) {
+      display: block;
     }
-    #f-list .trow .myr {
+    .mch u {
       display: none;
     }
+    .w-fees .card:has(> #f-q) > .row {
+      margin-top: 12px !important;
+    }
+    .w-fees > .sl > .btn {
+      padding-inline: 12px;
+      font-size: 14px;
+    }
+    #f-list .trow {
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+    }
+    #f-list .trow .myr,
     #f-list .trow > div {
       display: none;
     }
     #mb-list .trow {
-      grid-template-columns: 28px minmax(110px, 1fr) 56px 158px;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
     }
-    #mb-list .trow > .muted + .muted {
+    #mb-list .trow > .muted {
       display: none;
     }
   }
@@ -504,6 +665,22 @@
   #rp > :is(.lhero, .hero):first-child {
     column-span: all;
   }
+  /* المتابعة: الأرقام بسطر، والبطاقات على عمودين */
+  @media (min-width: 1200px) {
+    #main.w-overview {
+      columns: 2;
+      column-gap: 18px;
+    }
+    #main.w-overview > * {
+      break-inside: avoid;
+    }
+    #main.w-overview > :is(h2, .ypick, .row, .kpis, #ov-honor) {
+      column-span: all;
+    }
+    #main.w-overview > .kpis {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
   /* صفحات الإضافة: النموذج على اليمين، والموجود بجانبه */
   #main:is(.w-plan, .w-notes, .w-announce):has(> .card ~ *) {
     display: grid;
@@ -523,7 +700,7 @@
     grid-row: span 60;
   }
   /* باقي الصفحات: عرض مريح للقراءة، محاذٍ للعنوان */
-  #main:is(.w-ann, .w-custody, .w-settings, .w-roles, .w-backup, .w-comps, .w-skills, .w-apps, .w-tasks, .w-attendance, .w-meetings, .w-overview, .w-fund, .inner.w-clan) {
+  #main:is(.w-ann, .w-custody, .w-settings, .w-roles, .w-backup, .w-comps, .w-skills, .w-apps, .w-tasks, .w-attendance, .w-meetings, .w-fund, .inner.w-clan) {
     max-width: 924px;
     margin-inline: 0;
   }
