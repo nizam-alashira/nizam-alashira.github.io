@@ -518,6 +518,9 @@
     min-width: 0;
     margin: 0;
   }
+  .trow > :first-child {
+    min-width: max-content;
+  }
   .trow .nm b,
   .trow .nm small {
     display: block;
@@ -543,11 +546,11 @@
   #mb-list,
   #f-list {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) repeat(3, auto);
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
     column-gap: 12px;
   }
   #f-list {
-    grid-template-columns: 28px minmax(0, 1fr) repeat(2, auto);
+    grid-template-columns: auto minmax(0, 1fr) repeat(2, auto);
   }
   #mb-list > *,
   #f-list > * {
@@ -637,7 +640,7 @@
     }
     #mb-list,
     #f-list {
-      grid-template-columns: 28px minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr) auto;
     }
     #f-list .trow .myr,
     #f-list .trow > div {
