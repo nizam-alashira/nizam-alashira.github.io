@@ -5,17 +5,19 @@ import { $, esc, pct } from "../core/utils.js";
 import { flG, rahtBar } from "./foulard.js";
 import { groupByRaht, isRahtGroup } from "./groups.js";
 
-export function chartsHTML(active, recsByMonth) {
-  const types = MT();
-  const nums = new Set(active.map(m => m.num));
-  // نفس قاعدة نسبة كل عضو: أشهر التوقف برا، والمؤتمر بيتابَع لحاله وما بيدخل بالنسب
-  const per = recsByMonth.map((mr, i) => {
+// نسبة الحضور لكل شهر. نفس قاعدة نسبة كل عضو: أشهر التوقف برا، والمؤتمر بيتابَع لحاله وما بيدخل بالنسب
+export const monthRates = (nums, recsByMonth, types) =>
+  recsByMonth.map((mr, i) => {
     if (OFF(types[i])) return { v: null, n: 0, stop: true };
     const l = Object.entries(mr)
       .filter(([n]) => nums.has(n))
       .map(([, r]) => r.status);
     return { v: l.length ? l.filter(s => COUNTS.has(s)).length / l.length : null, n: l.length, conf: types[i] === "مؤتمر" };
   });
+export function chartsHTML(active, recsByMonth) {
+  const types = MT();
+  const nums = new Set(active.map(m => m.num));
+  const per = monthRates(nums, recsByMonth, types);
   const confI = types.indexOf("مؤتمر"),
     cst = {};
   STATUSES.forEach(k => (cst[k] = 0));
