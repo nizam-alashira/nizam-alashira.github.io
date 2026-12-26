@@ -29,7 +29,7 @@ import { extraHTML, extraStats } from "../shared/extra-participation.js";
 import { joinDue, lateOf, lateYears, monthStrip, paidMonths } from "../shared/fees.js";
 import { FU, prevRecs } from "../shared/follow-up.js";
 import { fl, flOf, flSvg } from "../shared/foulard.js";
-import { LEADS, applyRankRoles, leadOf, rankName, rankTag } from "../shared/groups.js";
+import { LEADS, applyRankRoles, cardLine1, leadOf, rankTag } from "../shared/groups.js";
 import { updateHonor } from "../shared/honor.js";
 import { nidOf, noNid } from "../shared/national-id.js";
 import { getSkill, skillField } from "../shared/skills.js";
@@ -404,7 +404,7 @@ Object.assign(LEAD, {
           .map(
             m =>
               wide()
-                ? `<button class="it rowbtn trow ${S.openProf === m.num ? "sel" : ""}" data-prof="${esc(m.num)}">${fl(m, 26)}<b>${esc(m.name)}</b><span class="muted" dir="ltr">#${esc(m.num)}</span><span class="muted">${esc(m.raht || rankName(m) || "—")}</span><span class="muted">${esc(m.status || "")}</span>${ACC[st[m.num]]}</button>`
+                ? `<button class="it rowbtn trow ${S.openProf === m.num ? "sel" : ""}" data-prof="${esc(m.num)}">${fl(m, 26)}<span class="nm"><b>${esc(m.name)}</b><small dir="ltr">#${esc(m.num)}</small></span><span class="muted rl">${esc(m.rank || m.raht ? cardLine1(m) : "—")}</span><span class="muted">${esc(m.status || "")}</span>${ACC[st[m.num]]}</button>`
                 : `<button class="it rowbtn" data-prof="${esc(m.num)}">${fl(m, 34)}<div class="grow"><b>${esc(m.name)}</b>${rankTag(m, true)}<div class="muted"><span dir="ltr">#${esc(m.num)}</span>${m.raht ? " · " + esc(m.raht) : ""} · ${esc(m.status || "")}</div><div style="margin-top:4px">${ACC[st[m.num]]}</div></div>${ICONS.chev}</button>`,
           )
           .join("") || '<p class="empty">لا نتائج.</p>';

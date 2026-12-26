@@ -110,7 +110,7 @@ Object.assign(LEAD, {
                       ? `<span class="badge no">${n ? lateTxt(n) : "انتساب"} · ${fmtMoney(owes(r))}</span>`
                       : '<span class="badge ok">ملتزم</span>';
                 if (wide())
-                  return `<button class="it rowbtn trow ${openNum === r.num ? "sel" : ""}" data-fm="${esc(r.num)}">${fl(r, 26)}<b>${esc(r.name)}</b><span class="muted" dir="ltr">#${esc(r.num)}</span>${monthStrip(r.pm, false, [String(activeYear())])}${st}</button>`;
+                  return `<button class="it rowbtn trow ${openNum === r.num ? "sel" : ""}" data-fm="${esc(r.num)}">${fl(r, 26)}<span class="nm"><b>${esc(r.name)}</b><small dir="ltr">#${esc(r.num)}</small></span>${monthStrip(r.pm, false, [String(activeYear())])}${st}</button>`;
                 return `<button class="it rowbtn" data-fm="${esc(r.num)}">${fl(r, 34)}<div class="grow"><b>${esc(r.name)}</b>${rankTag(r)}<div class="muted"><span dir="ltr">#${esc(r.num)}</span>${r.raht ? " · " + esc(r.raht) : ""}${jd && F.show !== "join" && n ? " · + انتساب" : ""}</div></div>${st}${ICONS.chev}</button>`;
               })
               .join("")

@@ -1,11 +1,12 @@
 // لوحة القيادة على اللابتوب: الأرقام، وما يحتاج متابعة، واللقاء القادم، والتزام الرهوط، ورسوم الشهر
 import { INACTIVE } from "../core/constants.js";
-import { collection, db, doc, getDoc, getDocs, query, where } from "../core/firebase.js";
+import { collection, db, doc, getDoc, getDocs, limit, orderBy, query, where } from "../core/firebase.js";
 import { ICONS } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { sideBadge } from "../core/sidebar.js";
-import { S, activeYear, has, isStaff } from "../core/state.js";
+import { S, activeYear, has, isStaff, typesFor } from "../core/state.js";
 import { $, dayTile, esc, fmtDay, fmtMoney, pct } from "../core/utils.js";
+import { monthRates } from "../shared/charts.js";
 import { activatedCount, allMembers, payDocs } from "../shared/data.js";
 import { meetingNear, mtName, pendingList } from "../shared/events.js";
 import { feeDue, joinDue, lateOf, paidMonths, ymLabel, ymNow } from "../shared/fees.js";
@@ -20,10 +21,10 @@ async function heavy(members, money) {
   const id = S.user.uid + (S.profile.followRaht || "");
   try {
     const c = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (c?.id === id && Date.now() - c.t < TTL && !(S.savedAt > c.t && Date.now() - c.t > 60e3)) return c;
+    if (c?.id === id && c.mon && Date.now() - c.t < TTL && !(S.savedAt > c.t && Date.now() - c.t > 60e3)) return c;
   } catch (e) {}
   const act = members.filter(m => !INACTIVE.has(m.status)),
-    out = { id, t: Date.now(), fee: null, fu: null };
+    out = { id, t: Date.now(), fee: null, fu: null, mon: null };
   await Promise.allSettled([
     (async () => {
       if (!money) return;
@@ -46,7 +47,11 @@ async function heavy(members, money) {
       f.got = pays.filter(p => nums.has(p.num) && String(p.date || "").startsWith(now)).reduce((a, p) => a + (+p.amount || 0), 0);
       out.fee = f;
     })(),
-    (async () => (out.fu = fuList((await rowsOf(act, activeYear(), new Date().getMonth() + 1)).rows).length))(),
+    (async () => {
+      const { rows, byMonth } = await rowsOf(act, activeYear(), new Date().getMonth() + 1);
+      out.fu = fuList(rows).length;
+      out.mon = monthRates(new Set(act.map(m => m.num)), byMonth, typesFor(activeYear())).map(x => [x.v, !!x.conf]);
+    })(),
   ]);
   try {
     if (out.fu != null && (out.fee || !money)) localStorage.setItem(KEY, JSON.stringify(out));
@@ -56,19 +61,37 @@ async function heavy(members, money) {
 const card = (title, view, link, html) =>
   `<div class="card"><div class="between hct"><h3>${title}</h3><button class="lnk" data-to="${view}">${link}</button></div>${html}</div>`;
 
+// آخر حركات الصندوق. رسوم العضو في اليوم نفسه بسطر واحد
+async function lastMoves() {
+  const out = [],
+    by = {};
+  (await getDocs(query(collection(db, "fund"), orderBy("date", "desc"), limit(30)))).docs.forEach(d => {
+    const r = d.data(),
+      k = r.source === "fees" && r.num + "|" + r.date;
+    if (k && by[k]) {
+      by[k].amount += +r.amount || 0;
+      by[k].item = `رسوم – ${r.name || "#" + r.num}`;
+      return;
+    }
+    out.push({ ...r, amount: +r.amount || 0 });
+    if (k) by[k] = out[out.length - 1];
+  });
+  return out.slice(0, 4);
+}
 export async function viewDash() {
   const at = S.renderToken,
     money = has("finance") || has("senior") || !!S.profile.followRaht,
     members = await allMembers(),
     none = () => null;
   if (has("secretary")) backfillStatus().catch(() => {});
-  const [on, apps, pend, H, mt, rk] = await Promise.all([
+  const [on, apps, pend, H, mt, rk, moves] = await Promise.all([
     activatedCount(members).catch(none),
     has("secretary") ? getDocs(query(collection(db, "applications"), where("status", "==", "pending"))).then(s => s.docs.length, none) : null,
     has("attendance") ? pendingList().catch(none) : null,
     heavy(members, money).catch(() => ({})),
     meetingNear(1).catch(none),
     isStaff() ? getDoc(doc(db, "council", "rankings")).catch(none) : null,
+    has("finance") ? lastMoves().catch(none) : null,
   ]);
   const act = members.filter(m => !INACTIVE.has(m.status)),
     rs =
@@ -109,6 +132,16 @@ export async function viewDash() {
           )
         : ""
     }
+    ${
+      moves?.length
+        ? card(
+            "آخر حركات الصندوق",
+            "lead/fund",
+            "الصندوق",
+            `<div class="mvs">${moves.map(r => `<div><span class="ci ${r.type === "in" ? "g" : ""}">${r.type === "in" ? ICONS.down : ICONS.up}</span><span class="grow"><b data-notr>${esc(r.item || "—")}</b><small class="muted" dir="ltr">${esc(r.date || "")}</small></span><b class="am ${r.type === "in" ? "in" : ""}" dir="ltr">${r.type === "in" ? "+" : "−"}${+r.amount.toFixed(2)}</b></div>`).join("")}</div>`,
+          )
+        : ""
+    }
   </div>
   <div class="hcol">
     ${ranks.length ? card("التزام الرهوط بالحضور", "lead/overview", "المتابعة", `<div class="dbars">${ranks.map(x => `<div>${flG(x.k, 24)}<b data-notr>${esc(x.k)}</b><span class="bar"><i style="width:${Math.round(x.v * 100)}%;background:${rahtBar(x.k)}"></i></span><b dir="ltr">${pct(x.v)}</b></div>`).join("")}</div>`) : ""}
@@ -119,6 +152,19 @@ export async function viewDash() {
             "lead/fees",
             "الرسوم",
             `<div class="between"><b class="bigt">${f.paid} من ${f.all}</b><span class="muted">دفعوا رسوم الشهر</span></div><span class="bar" style="display:block;margin-top:10px"><i style="width:${Math.round((f.paid / f.all) * 100)}%;background:var(--ok)"></i></span>`,
+          )
+        : ""
+    }
+    ${
+      H.mon?.some(([v]) => v != null)
+        ? card(
+            "نسبة الالتزام شهرياً",
+            "lead/overview",
+            "المتابعة",
+            `<div class="mch" role="img" aria-label="نسبة الالتزام لكل شهر">${Array.from({ length: 12 }, (_, i) => {
+              const [v, conf] = H.mon[i] || [null];
+              return `<div class="${v == null ? "na" : conf ? "cf" : ""}"><span dir="ltr">${v == null ? "" : Math.round(v * 100) + "<u>%</u>"}</span><i style="--v:${v || 0}"></i><b>${i + 1}</b></div>`;
+            }).join("")}</div>`,
           )
         : ""
     }
