@@ -35,12 +35,6 @@ import { welcome } from "./welcome.js";
 
 // نهاية شاشة التحميل (js/boot.js)، ثم لون شريط الهاتف حسب الصفحة الظاهرة
 const hideBoot = kind => window.__boot?.end(kind).then(() => applyMode(getMode()));
-// هل الحساب مفتوح على هذا الجهاز؟ لتختار شاشة التحميل حركتها قبل الاتصال
-const markIn = on => {
-  try {
-    on ? localStorage.setItem("nz_in", "1") : localStorage.removeItem("nz_in");
-  } catch (e) {}
-};
 // بيانات العضو وصفته وأدواره وألوان الرهوط تتحدّث على شاشته لحظة تعديلها، من أي جهاز
 let LIVE = [];
 const typing = () => S.inner || S.hold || !!document.querySelector(".mdl,.tour") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
@@ -184,7 +178,6 @@ export function init() {
       $("#app").classList.add("hidden");
       $("#auth").classList.remove("hidden");
       applyMode(getMode());
-      markIn(false);
       hideBoot("login");
       return;
     }
@@ -226,7 +219,6 @@ export function init() {
     $("#b-av").textContent = initial();
     buildTabs();
     const shown = render();
-    markIn(true);
     const hello = await welcome(S.profile.memberNumber, S.member).catch(() => null);
     if (hello) applyMode(getMode());
     // البوصلة تنتظر حتى تكتمل الصفحة الأولى
