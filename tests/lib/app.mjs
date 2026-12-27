@@ -49,12 +49,17 @@ export async function stop() {
 }
 
 // num: رقم العضو الداخل ("" = بلا دخول). member/prep: تعديل على البيانات الوهمية
-export async function open({ num = "0003", roles = [], member = {}, hash = "home", laptop = false, prep = "", lang = "ar", mode = "light", first = false } = {}) {
+export async function open({ num = "0003", roles = [], member = {}, hash = "home", laptop = false, prep = "", lang = "ar", mode = "light", first = false, ios = false } = {}) {
   const ctx = await browser.createBrowserContext(),
     page = await ctx.newPage(),
     errors = [];
   await page.setViewport(laptop ? { width: 1366, height: 768 } : { width: 390, height: 844 });
   page.on("pageerror", e => errors.push(e.message));
+  // آيفون من الأيقونة: الصفحة خلف الساعة
+  if (ios) {
+    await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
+    await (await page.createCDPSession()).send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34 } });
+  }
   await page.setRequestInterception(true);
   page.on("request", r => (r.url().startsWith(base) || r.url().startsWith("data:") ? r.continue() : r.abort())); // لا اتصال بالخارج أبداً
   await page.evaluateOnNewDocument(
