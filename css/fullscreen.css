@@ -1,0 +1,88 @@
+/* الخلفية تكمل خلف الساعة والبطارية
+   .ios: آيفون من الأيقونة. الصفحة نفسها تُرسم خلف الساعة، والساعة بيضاء دائماً
+   غيره: النظام يلوّن المكان بلون واحد (js/core/theme.js)، فيبدأ أعلى الصفحة باللون نفسه بلا خط فاصل */
+:root {
+  --top: #b21930;
+}
+.clk {
+  display: none;
+}
+@media (max-width: 999px) {
+  html:not(.ios) {
+    & .bbk::after,
+    & .ah::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 120px;
+      background: linear-gradient(var(--top), transparent);
+    }
+    & .ah .topo {
+      -webkit-mask: linear-gradient(transparent, #000 80px);
+      mask: linear-gradient(transparent, #000 80px);
+    }
+    & .bbg svg {
+      -webkit-mask: linear-gradient(transparent, #000 11%);
+      mask: linear-gradient(transparent, #000 11%);
+    }
+    & .wl {
+      background:
+        linear-gradient(var(--top), transparent 120px) no-repeat,
+        radial-gradient(120% 70% at 50% 0, #d42a45, #8d0f26 55%, #3d0a14);
+    }
+    & #app::before {
+      -webkit-mask: linear-gradient(transparent, #000 130px);
+      mask: linear-gradient(transparent, #000 130px);
+    }
+    & .scr header.top {
+      background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 66%, transparent));
+    }
+  }
+}
+.ios {
+  /* كامل الشاشة دائماً، حتى لو حسب النظام الارتفاع من تحت الساعة */
+  & .bbk,
+  & #boot,
+  & .wl {
+    min-height: 100lvh;
+  }
+  /* الوضع الفاتح: ظل زجاجي ناعم خلف الساعة فقط، ينتهي قبل العنوان */
+  & #app > .clk {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 25;
+    height: calc(env(safe-area-inset-top) * 1.4);
+    pointer-events: none;
+    background: linear-gradient(
+      light-dark(rgba(54, 26, 33, 0.6), transparent) 0%,
+      light-dark(rgba(54, 26, 33, 0.585), transparent) 18%,
+      light-dark(rgba(54, 26, 33, 0.56), transparent) 34%,
+      light-dark(rgba(54, 26, 33, 0.52), transparent) 46%,
+      light-dark(rgba(54, 26, 33, 0.39), transparent) 58%,
+      light-dark(rgba(54, 26, 33, 0.22), transparent) 70%,
+      light-dark(rgba(54, 26, 33, 0.1), transparent) 81%,
+      light-dark(rgba(54, 26, 33, 0.035), transparent) 91%,
+      transparent
+    );
+  }
+  /* المحتوى المارّ من تحت الساعة يصبح ضبابياً */
+  & #app.scr > .clk::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    -webkit-mask: linear-gradient(#000 40%, transparent 90%);
+    mask: linear-gradient(#000 40%, transparent 90%);
+  }
+  & .scr header.top {
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+  }
+  & .side {
+    padding-top: calc(20px + env(safe-area-inset-top));
+  }
+  & .spn {
+    top: calc(84px + env(safe-area-inset-top));
+  }
+}
