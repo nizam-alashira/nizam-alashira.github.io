@@ -206,8 +206,38 @@ it("اللابتوب: الأسماء والصفات الطويلة تظهر كا
   }
 });
 
-// ---------- كل الصفحات: هاتف ولابتوب، وفاتح وداكن، وعربي وإنجليزي ----------
+// ---------- المكان خلف الساعة ----------
 const ALL = ["home", "rec", "clan", "ann", "account", "lead", ..."attendance meetings overview report notes skills apps members fees fund custody announce plan tasks comps roles settings".split(" ").map(x => "lead/" + x)];
+const bar = (p, c) => p.until(c => document.querySelector('meta[name="theme-color"]').content === c, "لون أعلى الشاشة " + c, c);
+const card = p => p.run(() => [...document.querySelectorAll("#main button")].find(b => b.innerText.includes("البطاقة")).click());
+for (const [mode, base, dim] of [["light", "#f8f5f4", "#8e8888"], ["dark", "#0f0b0c", "#100a0b"]])
+  it("أندرويد: لون أعلى الشاشة مثل الصفحة، ويغمق مع النافذة: " + mode, { mode }, async p => {
+    await p.ready();
+    await bar(p, base);
+    await card(p);
+    await bar(p, dim);
+    await p.run(() => [...document.querySelectorAll(".mdl button")].find(b => b.innerText.includes("إغلاق")).click());
+    await bar(p, base);
+  });
+it("أندرويد: صفحة الدخول بالأحمر نفسه", { num: "" }, async p => {
+  await loginPage(p);
+  await bar(p, "#b21930");
+});
+it("آيفون: لا زر ولا عنوان تحت الساعة في أي صفحة", { ios: true, roles: ["admin"] }, async p => {
+  await p.ready();
+  const under = () => p.run(() => [...document.querySelectorAll("button,a,input,select,h1,h2,h3")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < 54 && e.contains(document.elementFromPoint(r.x + r.width / 2, Math.max(1, r.y + r.height / 2))); }).map(e => e.innerText || e.id));
+  a.equal(await p.run(() => document.querySelector(".clk").offsetHeight > 59), true, "الظل خلف الساعة");
+  for (const h of ALL) {
+    await p.go(h);
+    a.deepEqual(await under(), [], h);
+  }
+  await p.go("home");
+  await card(p);
+  await p.until(() => document.querySelector(".mdl"), "النافذة");
+  a.deepEqual(await under(), []);
+});
+
+// ---------- كل الصفحات: هاتف ولابتوب، وفاتح وداكن، وعربي وإنجليزي ----------
 for (const [n, o] of [["هاتف", {}], ["لابتوب", { laptop: true }], ["هاتف داكن إنجليزي", { mode: "dark", lang: "en" }], ["لابتوب داكن إنجليزي", { laptop: true, mode: "dark", lang: "en" }]])
   it("كل الصفحات: " + n, { roles: ["admin"], ...o }, async p => {
     await p.ready();
