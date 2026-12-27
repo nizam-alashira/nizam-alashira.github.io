@@ -226,7 +226,9 @@ it("أندرويد: صفحة الدخول بالأحمر نفسه", { num: "" },
 it("آيفون: لا زر ولا عنوان تحت الساعة في أي صفحة", { ios: true, roles: ["admin"] }, async p => {
   await p.ready();
   const under = () => p.run(() => [...document.querySelectorAll("button,a,input,select,h1,h2,h3")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < 54 && e.contains(document.elementFromPoint(r.x + r.width / 2, Math.max(1, r.y + r.height / 2))); }).map(e => e.innerText || e.id));
-  a.equal(await p.run(() => document.querySelector(".clk").offsetHeight > 59), true, "الظل خلف الساعة");
+  // آيفون حديث: الساعة تأخذ لونها وحدها فلا ظل. القديم: ساعته بيضاء فيظهر الظل
+  a.equal(await p.run(() => document.querySelector(".clk").offsetHeight), 0);
+  a.ok(await p.run(() => (document.documentElement.classList.add("clkw"), document.querySelector(".clk").offsetHeight > 59)), "الظل خلف الساعة البيضاء");
   for (const h of ALL) {
     await p.go(h);
     a.deepEqual(await under(), [], h);
