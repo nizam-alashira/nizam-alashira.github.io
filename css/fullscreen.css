@@ -7,6 +7,15 @@
 .clk {
   display: none;
 }
+/* ما يظهر تحت الشاشات الحمراء وحولها يبقى أحمر: أسفل الشاشة وشريط أندرويد السفلي */
+html.b-red,
+html.b-red body {
+  background: #5c0c1a;
+}
+html:has(> body > .wl),
+html:has(> body > .wl) body {
+  background: #3d0a14;
+}
 @media (max-width: 999px) {
   html:not(.ios) {
     & .bbk::after,
@@ -45,9 +54,12 @@
   & #boot,
   & .wl {
     min-height: 100lvh;
+    @media (orientation: portrait) {
+      min-height: max(100lvh, var(--sh, 0px));
+    }
   }
-  /* الوضع الفاتح: ظل زجاجي ناعم خلف الساعة فقط، ينتهي قبل العنوان */
-  & #app > .clk {
+  /* الأجهزة القديمة ساعتها بيضاء دائماً: ظل ناعم خلفها في الوضع الفاتح، ينتهي قبل العنوان */
+  &.clkw #app > .clk {
     display: block;
     position: fixed;
     inset: 0 0 auto;
@@ -67,7 +79,7 @@
     );
   }
   /* المحتوى المارّ من تحت الساعة يصبح ضبابياً */
-  & #app.scr > .clk::before {
+  &.clkw #app.scr > .clk::before {
     content: "";
     position: absolute;
     inset: 0;
