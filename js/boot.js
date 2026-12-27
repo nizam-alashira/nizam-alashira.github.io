@@ -24,7 +24,14 @@
   let ticks = "";
   for (let d = 0; d < 360; d += 15)
     if (d % 90) ticks += `<path class="tk" d="M${pt(d * R, 200)}L${pt(d * R, d % 45 ? 190 : 182)}" stroke-width="${d % 45 ? 3 : 4}"/>`;
-  const mark = `<svg class="cmp" viewBox="0 0 512 512" aria-hidden="true"><circle class="disc" cx="256" cy="256" r="246" fill="#fff"/><circle class="ring" cx="256" cy="256" r="226" fill="none" stroke="#EC1D25" stroke-width="16" pathLength="100"/><g class="face"><circle class="rin" cx="256" cy="256" r="200" fill="none" stroke="#58595B" stroke-opacity=".25" stroke-width="3"/><g stroke="#58595B" stroke-opacity=".6" stroke-linecap="round">${ticks}</g><g class="diag">${[45, 135, 225, 315].map(d => arm(d, 118, 45, 30, "#C9CACC", "#A7A8AA")).join("")}</g><g class="ew">${[90, 270].map(d => arm(d, 168, 45, 40, "#6D6E70", "#58595B")).join("")}</g><g class="ndl">${arm(0, 196, 45, 40, "#EC1D25", "#B8141B")}${arm(180, 168, 45, 40, "#6D6E70", "#58595B")}</g><g class="hub"><circle cx="256" cy="256" r="26" fill="#fff" stroke="#EC1D25" stroke-width="8"/><circle cx="256" cy="256" r="9" fill="#58595B"/></g></g><path class="chk" d="M158 264l66 66 132-142" fill="none" stroke="#1f9254" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></svg>`;
+  const svg = s => `<svg class="cmp" viewBox="0 0 512 512" aria-hidden="true">${s}</svg>`,
+    base = `<circle class="disc" cx="256" cy="256" r="246" fill="#fff"/><circle class="ring" cx="256" cy="256" r="226" fill="none" stroke="#EC1D25" stroke-width="16" pathLength="100"/><g class="face"><circle class="rin" cx="256" cy="256" r="200" fill="none" stroke="#58595B" stroke-opacity=".25" stroke-width="3"/><g stroke="#58595B" stroke-opacity=".6" stroke-linecap="round">${ticks}</g><g class="diag">${[45, 135, 225, 315].map(d => arm(d, 118, 45, 30, "#C9CACC", "#A7A8AA")).join("")}</g><g class="ew">${[90, 270].map(d => arm(d, 168, 45, 40, "#6D6E70", "#58595B")).join("")}</g>`,
+    needle = `<g class="ndl">${arm(0, 196, 45, 40, "#EC1D25", "#B8141B")}${arm(180, 168, 45, 40, "#6D6E70", "#58595B")}</g>`,
+    hub = `<g class="hub"><circle cx="256" cy="256" r="26" fill="#fff" stroke="#EC1D25" stroke-width="8"/><circle cx="256" cy="256" r="9" fill="#58595B"/></g>`;
+  // مرسومة كاملة لشاشة الترحيب
+  const mark = svg(`${base}${needle}${hub}</g><path class="chk" d="M158 264l66 66 132-142" fill="none" stroke="#1f9254" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>`);
+  // في شاشة التحميل الإبرة طبقة وحدها: تدور بسلاسة حتى والمتصفح مشغول بتحميل التطبيق
+  const layers = `<div class="cin"><i></i>${svg(base + "</g>")}<div class="nd">${svg(needle)}</div>${svg(hub)}</div>`;
   // نفس خطوط رأس صفحة الدخول (topo في icons.js)
   let lines = "";
   for (let k = 1; k <= 12; k++) {
@@ -42,10 +49,10 @@
   back.setAttribute("aria-hidden", "true");
   back.innerHTML = `<div class="bbg"><svg viewBox="0 0 350 232" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" stroke-opacity=".15" stroke-width="1.1" aria-hidden="true">${lines}</svg></div>`;
   el.before(back);
-  el.innerHTML = `<div class="bmk">${mark}</div><b class="bt">${en ? "Nizam Al-Ashira" : "نظام العشيرة"}</b><span class="bs">${en ? "Rover Crew · Al-Wefaq Scout Group" : "عشيرة الجوالة · مجموعة الوفاق الكشفية"}</span>`;
+  el.innerHTML = `<div class="bmk">${layers}</div><b class="bt">${en ? "Nizam Al-Ashira" : "نظام العشيرة"}</b><span class="bs">${en ? "Rover Crew · Al-Wefaq Scout Group" : "عشيرة الجوالة · مجموعة الوفاق الكشفية"}</span>`;
   const bg = back.firstChild,
     mk = $(".bmk"),
-    ndl = $(".ndl"),
+    ndl = $(".nd"),
     t1 = $(".bt"),
     t2 = $(".bs");
 
@@ -94,10 +101,7 @@
   // الإبرة تدور ما دام التحميل مستمراً، ثم تهدأ على الشمال
   const spinOn = () => {
     if (calm || spin) return;
-    spin = ndl.animate([rot(0), rot(45)], { duration: 300, easing: "ease-in", fill: "both" });
-    spin.onfinish = () => {
-      if (spin) spin = ndl.animate([rot(45), rot(405)], { duration: 1100, iterations: Infinity });
-    };
+    spin = ndl.animate([rot(0), rot(360)], { duration: 1300, iterations: Infinity });
   };
   const spinOff = () => {
     if (!spin) return;
@@ -111,10 +115,10 @@
 
   // ---------- البداية ----------
   const enter = async () => {
-    an($(".cmp"), [{ opacity: 0, transform: "scale(.82)" }, { opacity: 1, transform: "none" }], 440);
-    [t1, t2].forEach((t, i) => an(t, [{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], 380, { delay: 110 + i * 70 }));
+    an($(".cin"), [{ opacity: 0, transform: "scale(.88)" }, { opacity: 1, transform: "none" }], 640, { easing: "cubic-bezier(.22,.8,.3,1)" });
+    [t1, t2].forEach((t, i) => an(t, [{ opacity: 0 }, { opacity: 1 }], 420, { delay: 160 + i * 80, easing: "ease-out" }));
     spinOn();
-    await wait(460);
+    await wait(560);
   };
   lay();
   addEventListener("resize", () => !ended && lay());
