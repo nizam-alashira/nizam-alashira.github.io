@@ -126,8 +126,9 @@ export async function open({ num = "0003", roles = [], member = {}, hash = "home
     // عمليات رفضتها القواعد الحقيقية منذ آخر سؤال
     async denied() {
       const { ops, db } = await page.evaluate(() => JSON.parse(JSON.stringify({ ops: window.__OPS.splice(0), db: window.__DB })));
-      const user = await page.evaluate(() => JSON.parse(localStorage.getItem("t_user") || "null"));
-      return [...new Set(ops.map(o => [o, check(RULES, db, user?.uid, user?.email, o)]).filter(([, r]) => !r.ok).map(([o, r]) => `${o.op} ${o.path} (${r.why})`))];
+      // كل عملية بحساب وقتها، لا بالحساب المفتوح الآن
+      const who = o => JSON.parse(o.user || "null");
+      return [...new Set(ops.map(o => [o, check(RULES, db, who(o)?.uid, who(o)?.email, o)]).filter(([, r]) => !r.ok).map(([o, r]) => `${o.op} ${o.path} (${r.why})`))];
     },
     close: () => ctx.close(),
   };
