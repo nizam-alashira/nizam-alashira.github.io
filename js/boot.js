@@ -1,21 +1,9 @@
 // شاشة التحميل: بوصلة تبحث إبرتها عن الشمال حتى يجهز التطبيق
 // يعمل قبل كل الملفات: أداة البناء تضعه داخل index.html، فلا يستورد شيئاً
-// الحالات: أول زيارة (تُرسم البوصلة)، زيارة لاحقة، حساب مفتوح، بعد التفعيل
+// حركة واحدة لكل الحالات: تظهر البوصلة بنعومة، تدور الإبرة حتى تجهز البيانات، ثم تهدأ والصفحة تنفتح معها
 (() => {
   const el = document.getElementById("boot");
   if (!el) return;
-  const get = k => {
-      try {
-        return localStorage.getItem(k);
-      } catch (e) {
-        return "1";
-      }
-    },
-    set = (k, v) => {
-      try {
-        localStorage.setItem(k, v);
-      } catch (e) {}
-    };
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches,
     en = document.documentElement.lang === "en",
     html = document.documentElement,
@@ -111,53 +99,26 @@
       if (spin) spin = ndl.animate([rot(45), rot(405)], { duration: 1100, iterations: Infinity });
     };
   };
-  const spinOff = async () => {
+  const spinOff = () => {
     if (!spin) return;
     const m = new DOMMatrix(getComputedStyle(ndl).transform),
       a = (Math.atan2(m.b, m.a) / R + 360) % 360,
       to = a > 230 ? 720 : 360;
     ndl.getAnimations().forEach(x => x.cancel());
     spin = null;
-    an(ndl, [{ ...rot(a), easing: "cubic-bezier(.2,.6,.4,1)" }, { ...rot(to + 16), offset: 0.62, easing: "ease-in-out" }, { ...rot(to - 6), offset: 0.84, easing: "ease-in-out" }, rot(to)], 720, { easing: "linear" });
-    await wait(700);
+    an(ndl, [{ ...rot(a), easing: "cubic-bezier(.2,.6,.4,1)" }, { ...rot(to + 16), offset: 0.62, easing: "ease-in-out" }, { ...rot(to - 6), offset: 0.84, easing: "ease-in-out" }, rot(to)], 520, { easing: "linear" });
   };
 
   // ---------- البداية ----------
-  const draw = async () => {
-    an($(".disc"), [{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.05)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 520);
-    an($(".ring"), [{ strokeDasharray: "0 100" }, { strokeDasharray: "100 0" }], 1000, { delay: 220, easing: "cubic-bezier(.6,0,.3,1)" });
-    an($(".rin"), [{ opacity: 0 }, { opacity: 1 }], 400, { delay: 700 });
-    all(".tk").forEach((t, i) => an(t, [{ opacity: 0 }, { opacity: 1 }], 160, { delay: 380 + i * 34 }));
-    an($(".hub"), [{ transform: "scale(0)" }, { transform: "scale(1.25)", offset: 0.7 }, { transform: "none" }], 360, { delay: 620 });
-    ["ew", "diag"].forEach((q, i) =>
-      an($("." + q), [{ transform: "scale(0) rotate(-40deg)", opacity: 0 }, { transform: "scale(1.08) rotate(3deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 460, { delay: 2280 + i * 90 }),
-    );
-    an(ndl, [{ opacity: 0 }, { opacity: 1 }], 220, { delay: 700 });
-    const E = (d, offset, easing = "ease-in-out") => ({ ...rot(d), offset, easing });
-    an(ndl, [E(-160, 0, "cubic-bezier(.5,0,.6,1)"), E(300, 0.34, "cubic-bezier(.3,0,.4,1)"), E(418, 0.52), E(334, 0.67), E(374, 0.8), E(354, 0.91), E(360, 1)], 1850, { delay: 700, easing: "linear" });
-    [t1, t2].forEach((t, i) => an(t, [{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], 480, { delay: 2360 + i * 140 }));
-    await wait(3150);
+  const enter = async () => {
+    an($(".cmp"), [{ opacity: 0, transform: "scale(.82)" }, { opacity: 1, transform: "none" }], 440);
+    [t1, t2].forEach((t, i) => an(t, [{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], 380, { delay: 110 + i * 70 }));
+    spinOn();
+    await wait(460);
   };
-  const nudge = async () => {
-    an(ndl, [rot(-34), { ...rot(18), offset: 0.4 }, { ...rot(-8), offset: 0.7 }, rot(0)], 760, { easing: "ease-in-out" });
-    await wait(260);
-  };
-  const first = !get("nz_intro"),
-    inside = get("nz_in") === "1";
   lay();
   addEventListener("resize", () => !ended && lay());
-  const intro = (async () => {
-    if (calm) return;
-    if (first) await draw();
-    else if (!inside) await nudge();
-    else spinOn();
-    set("nz_intro", "1");
-    // لم يجهز التطبيق بعد: الإبرة تدور حتى يجهز
-    if (!spin && !ended) {
-      await wait(first ? 0 : 520);
-      if (!ended) spinOn();
-    }
-  })();
+  const intro = calm ? null : enter();
   // لمسة على الشاشة تتخطى الحركة
   el.addEventListener("click", () => {
     skip = true;
@@ -210,14 +171,14 @@
   };
   const END = {
     async login() {
-      if (!(await meet(720))) await END.none();
+      if (!(await meet(620))) await END.none();
     },
     // صفحة العضو تنفتح من مركز البوصلة
     async app() {
       const o = place(),
         c = `${o.x + o.w / 2}px ${o.y + o.w / 2}px`;
       html.classList.add("b-open");
-      an(document.getElementById("app"), [{ clipPath: `circle(0px at ${c})` }, { clipPath: `circle(${Math.hypot(o.W, o.H)}px at ${c})` }], 620, { easing: "cubic-bezier(.6,0,.2,1)" });
+      an(document.getElementById("app"), [{ clipPath: `circle(0px at ${c})` }, { clipPath: `circle(${Math.hypot(o.W, o.H)}px at ${c})` }], 500, { delay: 120, easing: "cubic-bezier(.5,0,.2,1)" });
       await wait(610);
     },
     // البوصلة تنتقل إلى مكانها في شاشة الترحيب
@@ -242,7 +203,7 @@
       if (kind === "login") html.classList.add("b-hide");
       if (!calm) {
         await intro;
-        await spinOff();
+        spinOff();
         await END[kind](to);
       }
       clean();
@@ -254,7 +215,7 @@
       el.hidden = back.hidden = false;
       html.classList.add("b-red");
       if (!calm) {
-        await meet(520, true);
+        await meet(440, true);
         html.classList.add("b-hide");
         html.classList.remove("b-meet");
         spinOn();
