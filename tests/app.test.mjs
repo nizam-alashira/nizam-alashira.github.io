@@ -206,6 +206,16 @@ it("اللابتوب: الأسماء والصفات الطويلة تظهر كا
   }
 });
 
+// ---------- شاشة الافتتاح ----------
+it("الافتتاح: البوصلة تظهر بالتدريج، والصفحة تنفتح دون انتظار طويل", { prep: `const A = Element.prototype.animate; window.__an = []; Element.prototype.animate = function (k, o) { __an.push([this.getAttribute("class"), k[0].opacity]); return A.call(this, k, o); };
+  let B; Object.defineProperty(window, "__boot", { configurable: true, get: () => B, set: v => { const e = v.end; v.end = async (...a) => { const t = performance.now(); await e(...a); window.__took = performance.now() - t; }; B = v; } });` }, async p => {
+  await p.ready();
+  await p.until(() => window.__took, "نهاية الافتتاح");
+  a.deepEqual(await p.run(() => __an.find(x => x[0] === "cmp")), ["cmp", 0]);
+  const took = await p.run(() => __took);
+  a.ok(took < 1600, `من جاهزية البيانات إلى ظهور الصفحة ${Math.round(took)}`);
+});
+
 // ---------- المكان خلف الساعة ----------
 const ALL = ["home", "rec", "clan", "ann", "account", "lead", ..."attendance meetings overview report notes skills apps members fees fund custody announce plan tasks comps roles settings".split(" ").map(x => "lead/" + x)];
 const bar = (p, c) => p.until(c => document.querySelector('meta[name="theme-color"]').content === c, "لون أعلى الشاشة " + c, c);
