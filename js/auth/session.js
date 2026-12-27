@@ -5,6 +5,9 @@ import { updateBadges } from "../core/badges.js";
 import { DEFAULT_SETTINGS } from "../core/constants.js";
 import {
   DCACHE,
+  warmClear,
+  warmEnd,
+  warmStart,
   PAGE_CACHE,
   audit,
   auth,
@@ -173,6 +176,7 @@ export function init() {
   setTimeout(() => hideBoot("none"), 15000); // أمان: لا تبقى شاشة التحميل للأبد لو انقطع الاتصال
   onAuthStateChanged(auth, async user => {
     if (!user) {
+      warmClear();
       LIVE.forEach(f => f());
       LIVE = [];
       $("#app").classList.add("hidden");
@@ -184,6 +188,7 @@ export function init() {
     if (S.activating) return; // أثناء التفعيل: ننتظر إنشاء ملف المستخدم ثم نعيد التحميل
     S.user = user;
     const opened = $("#auth").classList.contains("hidden") ? null : window.__boot?.start();
+    warmStart(user.uid, /^m(\d+)/.exec(user.email || "")?.[1], today());
     let p;
     try {
       p = await getDoc(doc(db, "users", user.uid));
@@ -218,7 +223,12 @@ export function init() {
     applyMode(getMode());
     $("#b-av").textContent = initial();
     buildTabs();
-    const shown = render();
+    const atHome = /^#?(home)?$/.test(location.hash),
+      shown = render();
+    const full = Promise.resolve(S.work).then(
+      () => warmEnd(user.uid, today(), atHome && S.tab === "home"),
+      () => warmEnd(),
+    );
     const hello = await welcome(S.profile.memberNumber, S.member).catch(() => null);
     if (hello) applyMode(getMode());
     // البوصلة تنتظر حتى تكتمل الصفحة الأولى
@@ -231,7 +241,7 @@ export function init() {
     });
     setTimeout(popAnnouncements, 600);
     // باقي التبويبات تُجهَّز في الخلفية لتفتح فوراً
-    shown.then(() => setTimeout(() => Promise.allSettled([warmRecord(), warmRankings(), warmHonor()]), 1200));
+    Promise.all([shown, full]).then(() => setTimeout(() => Promise.allSettled([warmRecord(), warmRankings(), warmHonor()]), 1200));
     // الجولة والتثبيت بعد إغلاق شاشة الترحيب
     (hello?.done || Promise.resolve()).then(() => {
       setTimeout(offerTour, 1300);
