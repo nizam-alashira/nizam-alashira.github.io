@@ -216,6 +216,35 @@ it("الافتتاح: البوصلة تظهر بالتدريج، والصفحة 
   a.ok(took < 1600, `من جاهزية البيانات إلى ظهور الصفحة ${Math.round(took)}`);
 });
 
+// ---------- سرعة الفتح ----------
+it("الفتح الثاني يطلب كل شيء معاً، والخروج يمسح القائمة", {}, async p => {
+  await p.ready();
+  await p.until(() => localStorage.getItem("nz_warm_u1"), "حفظ القائمة");
+  const saved = await p.run(() => localStorage.getItem("nz_warm_u1"));
+  a.match(saved, /@day/); // تاريخ اليوم يتبدّل كل يوم
+  a.doesNotMatch(saved, /2027-07-18|ليث|079/); // عناوين فقط، بلا أسماء ولا هواتف
+  const before = await p.text("#main");
+  await p.page.evaluateOnNewDocument(() => {
+    window.__L = [];
+    window.__lag = async k => {
+      __L.push([performance.now(), k]);
+      await new Promise(r => setTimeout(r, 250));
+    };
+  });
+  await p.page.reload();
+  await p.ready();
+  // الإعلانات والعهدة تُقرأ بعد ظهور الصفحة عمداً
+  const late = await p.run(() => __L.filter(([t, k]) => t - __L[0][0] > 150 && !["[loans]", "[announcements]"].includes(k)).map(x => x[1]));
+  a.deepEqual(late, [], "قراءات انتظرت غيرها");
+  await wait(300);
+  a.equal(await p.text("#main"), before, "الصفحة نفسها");
+  await p.go("account");
+  await p.run(() => [...document.querySelectorAll("#main button")].find(b => b.id === "acc-out").click());
+  await p.until(() => document.querySelector('.mdl [data-a="1"]') || !localStorage.getItem("nz_warm_u1"), "الخروج");
+  await p.run(() => document.querySelector('.mdl [data-a="1"]')?.click());
+  await p.until(() => !localStorage.getItem("nz_warm_u1"), "مسح القائمة");
+});
+
 // ---------- المكان خلف الساعة ----------
 const ALL = ["home", "rec", "clan", "ann", "account", "lead", ..."attendance meetings overview report notes skills apps members fees fund custody announce plan tasks comps roles settings".split(" ").map(x => "lead/" + x)];
 const bar = (p, c) => p.until(c => document.querySelector('meta[name="theme-color"]').content === c, "لون أعلى الشاشة " + c, c);
