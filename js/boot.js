@@ -171,7 +171,7 @@
     live.forEach(a => a.cancel());
     live = [];
     skip = false;
-    html.classList.remove("b-hide", "b-meet", "b-open");
+    html.classList.remove("b-hide", "b-meet", "b-open", "b-red");
   };
   // صفحة الدخول: الأحمر ينزل من فوق، والأبيض يصعد من تحت، والبوصلة إلى مكانها. حركة واحدة تنتهي معاً
   // back: العكس، بعد كلمة السر الصحيحة
@@ -252,6 +252,7 @@
       if (!el.hidden) return;
       ended = false;
       el.hidden = back.hidden = false;
+      html.classList.add("b-red");
       if (!calm) {
         await meet(520, true);
         html.classList.add("b-hide");
