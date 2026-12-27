@@ -77,10 +77,9 @@ export async function open({ num = "0003", roles = [], member = {}, hash = "home
       if (sessionStorage.getItem("t_on")) return;
       sessionStorage.setItem("t_on", "1");
       if (num) localStorage.setItem("t_user", JSON.stringify({ uid: "u1", email: `m${num}@wefaq-rovers.app` }));
-      if (num) localStorage.setItem("nz_in", "1");
       localStorage.setItem("nz_lang", lang);
       localStorage.setItem("nz_mode", mode);
-      if (!first) ["nz_intro", "nz_inst", "nz-sk1", "nz_tour_" + num].forEach(k => localStorage.setItem(k, "1"));
+      if (!first) ["nz_inst", "nz-sk1", "nz_tour_" + num].forEach(k => localStorage.setItem(k, "1"));
     },
     NOW, num, lang, mode, first,
   );
