@@ -162,6 +162,7 @@ export function render({ quiet = false } = {}) {
     fast = !sub && S.synced;
   if (fast) check.then(changed => changed && token === S.renderToken && !busy() && render({ quiet: true }));
   const work = (fast ? Promise.resolve() : check.then(() => (S.synced = true))).then(() => token === S.renderToken && view(sub));
+  S.work = work; // تنتهي حين تكتمل كل بيانات الصفحة، ولو ظهرت قبلها
   return (S.ready = ready(work, sub ? 5000 : 1500)
     .catch(e => {
       if (token === S.renderToken) $("#main").innerHTML = `<div class="card"><p class="msg err">تعذّر التحميل: ${esc(e.message)}</p></div>`;
