@@ -1,51 +1,47 @@
-<div dir="rtl" align="right">
+# Setting up Nizam Al-Ashira, step by step
 
-# إعداد نظام العشيرة خطوة بخطوة
+> Do every step with the crew's account, **alwefaqrovers@gmail.com** (the account that owns the crew's tracking spreadsheet). It takes about 30 minutes, once.
 
-> كل الخطوات بحساب العشيرة **alwefaqrovers@gmail.com** (نفس الحساب المالك لملف «نظام متابعة الجوالة»). المدة: حوالي 30 دقيقة، مرة واحدة فقط.
+## 1) Create the Firebase project
+1. Go to [console.firebase.google.com](https://console.firebase.google.com) → **Add project** → name it `nizam-alashira` (Google Analytics is not needed).
+2. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable**.
+3. **Build → Firestore Database → Create database** → choose a nearby location (such as `europe-west`) → **Production mode**.
+4. **Firestore → Rules**: delete what is there, paste the contents of `firestore.rules` → **Publish**.
+5. **Project settings (⚙️) → Your apps → Web (`</>`)** → app name `nizam` → copy the `firebaseConfig` values into `config.js`.
+6. **Authentication → Settings → Authorized domains → Add domain**: add the GitHub Pages domain (such as `USERNAME.github.io`).
 
-## 1) إنشاء مشروع Firebase
-1. ادخل [console.firebase.google.com](https://console.firebase.google.com) ← **Add project** ← الاسم: `nizam-alashira` (Google Analytics غير ضروري).
-2. **Build ← Authentication ← Get started ← Sign-in method ← Email/Password ← Enable**.
-3. **Build ← Firestore Database ← Create database** ← اختر موقعاً قريباً (مثل `europe-west`) ← **Production mode**.
-4. **Firestore ← Rules**: احذف الموجود والصق محتوى ملف `firestore.rules` ← **Publish**.
-5. **Project settings (⚙️) ← Your apps ← Web (`</>`)** ← اسم التطبيق `nizam` ← انسخ قيم `firebaseConfig` إلى ملف `config.js`.
-6. **Authentication ← Settings ← Authorized domains ← Add domain**: أضف نطاق GitHub Pages (مثل `USERNAME.github.io`).
+> The free plan (Spark) is more than enough for the size of the crew.
 
-> الخطة المجانية (Spark) تكفي تماماً لحجم العشيرة.
+## 2) Publish the site on GitHub Pages
+1. After filling in `config.js`, run `npm install` then `npm run build`, and upload the repository files (without `node_modules`).
+2. The repository must be **Public** for GitHub Pages to be free: **Settings → General → Danger Zone → Change visibility**.
+3. **Settings → Pages → Source: Deploy from a branch → main / root → Save**.
+4. After a minute the site is live at `https://USERNAME.github.io/nizam-alashira/`
 
-## 2) رفع الموقع على GitHub Pages
-1. بعد تعبئة `config.js` شغّل `npm install` ثم `npm run build`، وارفع ملفات المستودع (بدون `node_modules`).
-2. المستودع يجب أن يكون **Public** لتعمل GitHub Pages مجاناً: **Settings ← General ← Danger Zone ← Change visibility**.
-3. **Settings ← Pages ← Source: Deploy from a branch ← main / root ← Save**.
-4. بعد دقيقة يصبح الموقع على: `https://USERNAME.github.io/nizam-alashira/`
+> The values in `config.js` are not secret; the real protection is in the Firestore rules.
 
-> قيم `config.js` ليست سرية؛ الحماية الفعلية في قواعد Firestore.
+## 3) Connect the sheet and import members
+1. Open the spreadsheet **«نظام متابعة الجوالة - 2027»** (Rover tracking system) → **Extensions → Apps Script**.
+2. Replace the existing code with the contents of `sheet-sync/Code.gs`, and change the `PROJECT_ID` line to the Firebase project ID (from Project settings).
+3. In ⚙️ **Project Settings** turn on **Show "appsscript.json"**, and paste the contents of `sheet-sync/appsscript.json` into it.
+4. Select the function **`importMembers`** → **Run** → accept the permissions.
+   - It imports every member from the «الأعضاء» (Members) tab and converts `وع-0030` to `0030`.
+   - It creates an activation key for each member who has a phone and a date of birth, and lists the names of those missing either one.
+5. Select **`setupTrigger`** → **Run**: this starts the automatic sync, every 15 minutes, to the «مرآة – …» (Mirror) tabs: Members, Attendance, Fees, Payments and Fund.
 
-## 3) ربط الشيت ونقل الأعضاء
-1. افتح ملف **«نظام متابعة الجوالة - 2027»** ← **Extensions ← Apps Script**.
-2. الصق محتوى `sheet-sync/Code.gs` مكان الموجود، وغيّر السطر `PROJECT_ID` إلى معرّف مشروع Firebase (من Project settings).
-3. من ⚙️ **Project Settings** فعّل **Show "appsscript.json"**، والصق فيه محتوى `sheet-sync/appsscript.json`.
-4. اختر الدالة **`importMembers`** ← **Run** ← وافق على الصلاحيات.
-   - تنقل كل الأعضاء من تبويب «الأعضاء»، وتحوّل `وع-0030` إلى `0030`.
-   - تنشئ مفتاح تفعيل لكل عضو له هاتف وتاريخ ميلاد، وتعرض أسماء من ينقصه أحدهما.
-5. اختر **`setupTrigger`** ← **Run**: تبدأ المزامنة التلقائية كل 15 دقيقة إلى تبويبات «مرآة – الأعضاء / الحضور / الرسوم / الدفعات / الصندوق».
+> The original tabs in the file are never touched. From now on, make changes only on the site.
 
-> التبويبات الأصلية في الملف لا تُمسّ. التعديل بعد اليوم يكون من الموقع فقط.
+## 4) The first system admin
+1. The crew leader activates their account on the site ("First time here? Activate your account").
+2. In the Firebase Console → **Firestore → users** → open their account document → field `roles` (array) → add the value `admin`.
+3. They then assign the other roles from inside the site: **Leadership → Roles**.
 
-## 4) أول مدير للنظام
-1. قائد العشيرة يفعّل حسابه من الموقع («أول مرة؟ فعّل حسابك»).
-2. في Firebase Console ← **Firestore ← users** ← افتح مستند حسابه ← الحقل `roles` (array) ← أضف القيمة `admin`.
-3. بعدها يوزّع بقية الأدوار من داخل الموقع: **القيادة ← الأدوار**.
+## 5) Before the first meeting
+- **Leadership → Settings:** year, monthly fees, patrol names, type of each month, start time.
+- **Leadership → Plan:** add the meetings from the crew's 2027-2028 plan.
+- Send members the site link with the message: "Activate your account with your membership number, phone number and date of birth."
 
-## 5) قبل أول لقاء
-- **القيادة ← الإعدادات:** السنة، الرسوم الشهرية، أسماء الرهوط، نوع كل شهر، وقت البداية.
-- **القيادة ← الخطة:** أضف اللقاءات من «خطة عشيرة الجوالة 2027-2028».
-- أرسل للأعضاء رابط الموقع مع رسالة: «فعّل حسابك برقم عضويتك ورقم هاتفك وتاريخ ميلادك».
-
-## أسئلة متوقعة
-- **نسي عضو كلمة السر؟** Firebase Console ← Authentication ← المستخدم `m0030@wefaq-rovers.app` ← حذف الحساب؛ ثم يفعّل العضو حسابه من جديد (بياناته وسجله لا تتأثر).
-- **عضو بياناته في السجل خاطئة فلا يستطيع التفعيل؟** يصحّحها أمين السر في الشيت ثم يعيد تشغيل `importMembers`، أو يحذف العضو ويضيفه من الموقع.
-- **الصندوق للأعضاء؟** من الإعدادات: «الأعضاء يرون رصيد صندوق العشيرة».
-
-</div>
+## Common questions
+- **A member forgot their password?** Firebase Console → Authentication → user `m0030@wefaq-rovers.app` → delete the account. The member then activates again (their details and record are not affected).
+- **A member's details are wrong in the records, so they can't activate?** The Secretary corrects them in the sheet and runs `importMembers` again, or deletes the member and adds them from the site.
+- **Can members see the fund?** In Settings: "Members can see the fund balance".

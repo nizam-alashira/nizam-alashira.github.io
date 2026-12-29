@@ -1,156 +1,152 @@
-<div dir="rtl" align="right">
+# Code structure
 
-# بنية الكود
+JavaScript with no framework, and Firebase for sign-in and data. The source is in `js/` and `css/`, and the build tool bundles it into `app/` so it opens quickly on phones.
 
-JavaScript بلا إطار عمل، وFirebase للدخول والبيانات. الكود الأصلي في `js/` و`css/`، وأداة البناء تجمعه في `app/` ليفتح بسرعة على الهاتف.
+## Changing and deploying
+1. Once: `npm install`
+2. Edit in `js/` or `css/`. Don't edit `app/`; it is overwritten.
+3. `npm run build`: bundles the files and stamps a new build number in `index.html`, `sw.js` and `version.json`.
+4. Try it locally: `python3 -m http.server`, then open `localhost:8000`. Careful: it connects to the real data.
+5. Upload everything that changed together, including `app/`.
+6. If `firestore.rules` changed, publish it from the Firebase Console before uploading the site.
 
-## التعديل والرفع
-1. مرة واحدة: `npm install`
-2. عدّل في `js/` أو `css/`. لا تعدّل `app/` لأنه يُكتب من جديد.
-3. `npm run build`: يجمع الملفات ويعطي النسخة رقماً جديداً في `index.html` و`sw.js` و`version.json`.
-4. جرّب محلياً: `python3 -m http.server` ثم افتح `localhost:8000`. انتبه: يتصل بالبيانات الحقيقية.
-5. ارفع كل ما تغيّر معاً، ومنه `app/`.
-6. إذا تغيّر `firestore.rules`، انشره من Firebase Console قبل رفع الموقع.
+## How it works
+- `js/main.js` is the entry point: it calls `init()` for each file that needs starting, in a fixed order.
+- `S` in `core/state.js` is the session state: user, member, settings and year.
+- Pages are drawn by `render()` in `core/navigation.js` according to the page address (`#home`, `#lead/fees`).
+- Each leadership page registers itself in `LEAD` (`lead/registry.js`). To add a page: a new file in `lead/`, then import it in `main.js`, then a line in the menu in `lead/home.js`.
+- All reads and writes go through `core/firebase.js`: it caches reads in memory and clears them after every change.
+- All user text passes through `esc()` before it is placed in the page.
+- Text in the code is in Arabic, with its translation in `core/i18n.js`. Any new text needs a line there.
+- The real permissions are in `firestore.rules`. Hiding a button in the interface is not protection.
 
-## كيف يعمل
-- `js/main.js` نقطة البداية: يستدعي `init()` لكل ملف يحتاج تشغيلاً، بترتيب ثابت.
-- `S` في `core/state.js` هو حالة الجلسة: المستخدم والعضو والإعدادات والسنة.
-- الصفحات تُرسم من `render()` في `core/navigation.js` حسب عنوان الصفحة (`#home`، `#lead/fees`).
-- كل صفحة قيادة تسجّل نفسها في `LEAD` (`lead/registry.js`). لإضافة صفحة: ملف جديد في `lead/`، ثم استيراده في `main.js`، ثم سطر في قائمة `lead/home.js`.
-- القراءة والكتابة عبر `core/firebase.js` فقط: يحفظ القراءات في الذاكرة ويمسحها بعد كل تعديل.
-- كل نص من المستخدم يمر على `esc()` قبل وضعه في الصفحة.
-- النصوص بالعربية في الكود، وترجمتها في `core/i18n.js`. أي نص جديد يحتاج سطراً هناك.
-- الصلاحيات الحقيقية في `firestore.rules`. إخفاء زر في الواجهة ليس حماية.
+## Files
 
-## الملفات
+`js/boot.js`: the loading screen (the compass). It runs before all other files, so the build tool places it inside `index.html`. Edit the file itself, not the page.
 
-`js/boot.js`: شاشة التحميل (البوصلة). تعمل قبل كل الملفات، فأداة البناء تضعها داخل `index.html`. التعديل في الملف نفسه وليس في الصفحة.
-
-### `js/core/` — الأساس: يستخدمه الجميع
-| الملف | الوظيفة |
+### `js/core/`: the foundation, used by everything
+| File | Purpose |
 |---|---|
-| `badges.js` | أرقام التنبيه على التبويبات |
-| `constants.js` | القيم الثابتة: الحالات، الصفات، الأدوار، الإعدادات الافتراضية |
-| `dialogs.js` | النوافذ والتنبيهات: ask وtoast وmsg وeditSheet |
-| `firebase.js` | الاتصال بقاعدة البيانات، وذاكرة القراءات (تُمسح مع كل تعديل)، وسجل العمليات |
-| `icons.js` | الأيقونات وخطوط الخرائط |
-| `navigation.js` | التبويبات والتنقل بين الصفحات (render وgo) |
-| `sidebar.js` | القائمة الجانبية على اللابتوب (1000 بكسل وأكثر). الهاتف يستعمل الشريط السفلي |
-| `split.js` | القائمة وتفاصيلها جنباً إلى جنب على اللابتوب (`#pane`) |
-| `page.js` | الانتقال بين الصفحات: `hold()` تُبقي الصفحة الحالية حتى تصل بيانات الجديدة. صفحة تجلب بياناتها تستدعيها بدل هيكل تحميل |
-| `password.js` | كلمة السر: الشروط وزر الإظهار |
-| `state.js` | حالة الجلسة (S): المستخدم والعضو والإعدادات والسنة والصلاحيات |
-| `theme.js` | المظهر: تلقائي وفاتح وداكن |
-| `updates.js` | التحديث التلقائي عند نزول نسخة جديدة |
-| `utils.js` | أدوات عامة بلا علاقة بقسم معيّن: نصوص، تواريخ، أرقام، نسخ ومشاركة |
-| `i18n.js` | الترجمة إلى الإنجليزية |
+| `badges.js` | Notification counts on the tabs |
+| `constants.js` | Fixed values: statuses, member types, roles, default settings |
+| `dialogs.js` | Dialogs and notices: ask, toast, msg and editSheet |
+| `firebase.js` | Database connection, read cache (cleared on every change), and the audit log |
+| `icons.js` | Icons and map lines |
+| `navigation.js` | Tabs and moving between pages (render and go) |
+| `sidebar.js` | Side menu on laptops (1000 px and up). Phones use the bottom bar |
+| `split.js` | List and details side by side on laptops (`#pane`) |
+| `page.js` | Page transitions: `hold()` keeps the current page until the new one's data arrives. A page that fetches data calls it instead of a loading skeleton |
+| `password.js` | Password: requirements and the show button |
+| `state.js` | Session state (S): user, member, settings, year and permissions |
+| `theme.js` | Appearance: automatic, light and dark |
+| `updates.js` | Automatic update when a new version is released |
+| `utils.js` | General helpers not tied to a section: text, dates, numbers, copy and share |
+| `i18n.js` | English translation |
 
-### `js/shared/` — حسابات وأجزاء يشترك فيها أكثر من قسم
-| الملف | الوظيفة |
+### `js/shared/`: calculations and parts used by more than one section
+| File | Purpose |
 |---|---|
-| `announcements.js` | الإعلانات: الظهور والقراءة |
-| `backup-store.js` | النسخ الاحتياطي: القراءة والحفظ والاسترجاع |
-| `calendar.js` | زر أضف إلى التقويم |
-| `charts.js` | الرسوم البيانية |
-| `commitment.js` | حساب الالتزام: الحضور والغياب والتنبيهات |
-| `custody.js` | العهدة: حسابات مشتركة وعهدة العضو |
-| `data.js` | قراءة البيانات المشتركة: الأعضاء والدفعات والحضور |
-| `education.js` | حقول الدراسة والعمل |
-| `events.js` | المواعيد: الردود والتسجيل والمقاعد والاحتياط وسجل الردود |
-| `extra-participation.js` | نسبة المشاركة الإضافية، منفصلة عن الالتزام |
-| `fees.js` | حساب الرسوم: المطلوب والمدفوع والمتأخر |
-| `follow-up.js` | متابعة الغياب ورسائل الاطمئنان |
-| `foulard.js` | الفولار: الألوان والرسم |
-| `groups.js` | الرهوط ومجلس القيادة وقادة المجموعة، وتجميع الأعضاء |
-| `honor.js` | لوحة الشرف |
-| `national-id.js` | الرقم الوطني: محفوظ في مكان خاص |
-| `rankings.js` | ترتيب الرهوط |
-| `skills.js` | حقول المهارات |
-| `tasks.js` | محاور الخطة والتكاليف |
-| `whatsapp.js` | رسائل واتساب الجاهزة |
+| `announcements.js` | Announcements: visibility and read status |
+| `backup-store.js` | Backups: read, save and restore |
+| `calendar.js` | "Add to calendar" button |
+| `charts.js` | Charts |
+| `commitment.js` | Commitment calculation: attendance, absence and warnings |
+| `custody.js` | Custody: shared calculations and items held by a member |
+| `data.js` | Reading shared data: members, payments and attendance |
+| `education.js` | Study and work fields |
+| `events.js` | Events: replies, registration, seats, waiting list and reply log |
+| `extra-participation.js` | Extra participation rate, separate from commitment |
+| `fees.js` | Fee calculation: due, paid and overdue |
+| `follow-up.js` | Absence follow-up and check-in messages |
+| `foulard.js` | Scout scarf (foulard): colors and drawing |
+| `groups.js` | Patrols, leadership council and group leaders, and grouping members |
+| `honor.js` | Honor board |
+| `national-id.js` | National ID: stored in a private place |
+| `rankings.js` | Patrol ranking |
+| `skills.js` | Skill fields |
+| `tasks.js` | Plan topics and assignments |
+| `whatsapp.js` | Ready-made WhatsApp messages |
 
-### `js/auth/` — الدخول والتفعيل والجلسة
-| الملف | الوظيفة |
+### `js/auth/`: sign-in, activation and session
+| File | Purpose |
 |---|---|
-| `screens.js` | شاشات الدخول والتفعيل والانتساب ومتابعة الطلب |
-| `welcome.js` | شاشة الترحيب بعد تفعيل الحساب، مرة واحدة |
-| `session.js` | بدء الجلسة والخروج، والتحديث الحي لبيانات العضو |
+| `screens.js` | Sign-in, activation, application and application-status screens |
+| `welcome.js` | Welcome screen after account activation, shown once |
+| `session.js` | Starting and ending the session, and live updates of member data |
 
-### `js/member/` — صفحات العضو
-| الملف | الوظيفة |
+### `js/member/`: member pages
+| File | Purpose |
 |---|---|
-| `account.js` | قائمة الحساب وصفحة حسابي |
-| `announcements.js` | تبويب الإعلانات والإعلان المنبثق |
-| `clan.js` | تبويب العشيرة |
-| `event-cards.js` | بطاقات المواعيد القادمة: الرد والتسجيل |
-| `home.js` | تبويب بطاقتي |
-| `install.js` | تثبيت التطبيق على الشاشة الرئيسية |
-| `meeting-day.js` | شاشة يوم اللقاء |
-| `membership-card.js` | بطاقة العضوية كصورة، ورمز QR |
-| `rating.js` | تقييم آخر لقاء حضره العضو |
-| `record.js` | تبويب سجلي |
-| `tour.js` | جولة أول دخول |
+| `account.js` | Account menu and the My account page |
+| `announcements.js` | Announcements tab and the pop-up announcement |
+| `clan.js` | Crew tab |
+| `event-cards.js` | Upcoming event cards: reply and register |
+| `home.js` | My card tab |
+| `install.js` | Installing the app on the home screen |
+| `meeting-day.js` | Meeting-day screen |
+| `membership-card.js` | Membership card as an image, and the QR code |
+| `rating.js` | Rating the last meeting the member attended |
+| `record.js` | My record tab |
+| `tour.js` | First sign-in tour |
 
-### `js/lead/` — صفحات القيادة
-| الملف | الوظيفة |
+### `js/lead/`: leadership pages
+| File | Purpose |
 |---|---|
-| `announce.js` | نشر إعلان |
-| `applications.js` | طلبات الانتساب وإنشاء العضو |
-| `attendance.js` | الحضور والغياب: المسح والتسجيل والتأكيد |
-| `audit.js` | سجل العمليات |
-| `backup.js` | صفحة النسخ الاحتياطي |
-| `custody.js` | صفحة العهدة |
-| `events.js` | اللقاءات والأنشطة: الإضافة وصفحة الموعد |
-| `fees.js` | رسوم الأعضاء |
-| `fund.js` | صندوق العشيرة |
-| `home.js` | تبويب القيادة: القائمة وفتح الصفحات |
-| `members.js` | الأعضاء: القائمة والملف والنموذج |
-| `notes.js` | الملاحظات |
-| `overview.js` | المتابعة |
-| `plan.js` | خطة العشيرة |
-| `registry.js` | سجل صفحات القيادة |
-| `report.js` | التقرير الشهري |
-| `roles.js` | الأدوار |
-| `settings.js` | الإعدادات |
-| `skills.js` | دليل المهارات |
-| `tasks.js` | التكاليف |
+| `announce.js` | Publishing an announcement |
+| `applications.js` | Membership applications and creating the member |
+| `attendance.js` | Attendance: scanning, recording and confirming |
+| `audit.js` | Audit log |
+| `backup.js` | Backup page |
+| `custody.js` | Custody page |
+| `events.js` | Meetings and activities: adding them, and the event page |
+| `fees.js` | Member fees |
+| `fund.js` | Crew fund |
+| `home.js` | Leadership tab: the menu and opening pages |
+| `members.js` | Members: list, profile and form |
+| `notes.js` | Notes |
+| `overview.js` | Follow-up |
+| `plan.js` | Crew plan |
+| `registry.js` | Registry of leadership pages |
+| `report.js` | Monthly report |
+| `roles.js` | Roles |
+| `settings.js` | Settings |
+| `skills.js` | Skills directory |
+| `tasks.js` | Assignments |
 
-</div>
+## Competitions
+- `js/shared/comp-core.js`: timing, points and ranking (calculation only). The daily script contains an identical copy, so any change here must be carried over to it.
+- `js/shared/competitions.js`: reading, saving and publishing. `js/shared/comp-form.js`: the entry form.
+- `js/member/competitions.js`: member screens. `js/lead/competitions.js`: management.
+- Data: `settings/comps {on}`, and `comps/{id}` with `fills`, `rates`, `flags`, `joins` and `log` under it, plus `pts` and `priv` (management only), and `rank` and `mine` (published to members, readable after the `pub` time).
+- Changing the criteria "from today onward" adds a version in `vers` that starts on its own day.
 
-## المسابقات
-- `js/shared/comp-core.js`: الوقت والنقاط والترتيب (حساب فقط). السكربت اليومي يحوي نسخة مطابقة منه، فأي تعديل هنا يُنقل إليه.
-- `js/shared/competitions.js`: القراءة والحفظ والنشر. `js/shared/comp-form.js`: نموذج التعبئة.
-- `js/member/competitions.js`: شاشات العضو. `js/lead/competitions.js`: الإدارة.
-- البيانات: `settings/comps {on}`، و`comps/{id}` وتحتها `fills` و`rates` و`flags` و`joins` و`log`، و`pts` و`priv` (للإدارة)، و`rank` و`mine` (المنشور للأعضاء، يُقرأ بعد وقت `pub`).
-- تعديل المعايير «من اليوم وبعده» يضيف نسخة في `vers` تبدأ من يومها.
+## Phone and laptop
 
-## الهاتف واللابتوب
+One site with two experiences. All laptop-only styling is in `css/desktop.css` inside `@media (min-width: 1000px)`, and the code asks `wide()` from `core/utils.js`. The laptop leadership dashboard is in `lead/dashboard.js`, and the member dashboard is `deskHome` in `member/home.js`.
 
-موقع واحد بتجربتين. كل تنسيق خاص باللابتوب في `css/desktop.css` داخل `@media (min-width: 1000px)`، وفي الكود يُسأل `wide()` من `core/utils.js`. لوحة القيادة على اللابتوب في `lead/dashboard.js`، ولوحة العضو في `deskHome` داخل `member/home.js`.
+## Automated tests
 
-## الفحص التلقائي
+`npm test` builds the project and then tests it, and must pass before every upload. After the upload GitHub runs it again by itself (`.github/workflows/tests.yml`) and sends an email if it fails.
 
-`npm test` يبني المشروع ثم يفحصه، ويجب أن ينجح قبل كل رفع. وبعد الرفع يعيده GitHub وحده (`.github/workflows/tests.yml`) ويرسل بريداً إذا فشل.
-
-| الملف | ماذا يفحص |
+| File | What it checks |
 |---|---|
-| `tests/app.test.mjs` | التطبيق في متصفح حقيقي: الدخول، والتفعيل، والرسوم مع الصندوق، والحضور، وصفحات كل دور، وفتح كل الصفحات على الهاتف واللابتوب |
-| `tests/rules-*.test.mjs` | قواعد `firestore.rules`: من يُسمح له ومن يُرفض |
-| `tests/comp-core.test.mjs` | حساب المسابقات |
+| `tests/app.test.mjs` | The app in a real browser: sign-in, activation, fees with the fund, attendance, each role's pages, and opening every page on phone and laptop |
+| `tests/rules-*.test.mjs` | The `firestore.rules` rules: who is allowed and who is refused |
+| `tests/comp-core.test.mjs` | Competition calculations |
 
-البيانات وهمية (`tests/seed.js`)، والاتصال بالخارج ممنوع أثناء الفحص، فلا يصل شيء إلى قاعدة البيانات الحقيقية. عند إضافة ميزة تمسّ المال أو الصلاحيات أضف فحصاً لها.
+The data is fake (`tests/seed.js`), and outside connections are blocked during the tests, so nothing reaches the real database. When adding a feature that touches money or permissions, add a test for it.
 
-## الخلفية خلف الساعة والبطارية
+## Background behind the clock and battery
 
-- **آيفون من الأيقونة** (`html.ios`): الصفحة نفسها تُرسم خلف الساعة (`apple-mobile-web-app-status-bar-style`). آيفون 26 فما فوق يختار لون الساعة وحده. في الأقدم الساعة بيضاء دائماً، فيظهر ظل ناعم خلفها في الوضع الفاتح (`html.clkw`). الآيفون قد يحسب الارتفاع ناقصاً بقدر شريط الساعة عند أول فتح، فيرتفع الشريط السفلي ويبقى فراغ تحته. لذلك `html.ios` أطول من الشاشة بهذا القدر منذ أول رسم (داخل index.html نفسه، فلا تنقله إلى ملف CSS). كل ما يُثبَّت أعلى الشاشة يحتاج `env(safe-area-inset-top)`.
-- **أندرويد والمتصفح**: النظام يلوّن المكان بلون واحد. `paintTop` في `js/core/theme.js` يضبطه حسب الصفحة أو النافذة الظاهرة، و`css/fullscreen.css` يجعل أعلى الصفحة يبدأ باللون نفسه. القيم الثلاث في `paintTop` يجب أن تطابق `--top` و`--bg`.
-- `splash/`: صورة الافتتاح على الآيفون قبل أن يُحمّل الموقع، واحدة لكل مقاس شاشة.
-- النسخة التي قبلها محفوظة في الفرع `before-fullscreen`.
+- **iPhone, opened from the icon** (`html.ios`): the page itself is drawn behind the clock (`apple-mobile-web-app-status-bar-style`). iOS 26 and later picks the clock color by itself. On older versions the clock is always white, so a soft shadow appears behind it in light mode (`html.clkw`). On first open the iPhone may report a height that is short by the size of the clock bar, which lifts the bottom bar and leaves a gap under it. So `html.ios` is taller than the screen by that amount from the first paint (inside index.html itself, so don't move it to a CSS file). Anything fixed to the top of the screen needs `env(safe-area-inset-top)`.
+- **Android and browsers**: the system paints the area in one color. `paintTop` in `js/core/theme.js` sets it for the visible page or dialog, and `css/fullscreen.css` makes the top of the page start with the same color. The three values in `paintTop` must match `--top` and `--bg`.
+- `splash/`: the iPhone launch image shown before the site loads, one per screen size.
+- The version before this one is kept in the `before-fullscreen` branch.
 
-## شاشة الافتتاح
+## Opening screen
 
-`js/boot.js`: حركة واحدة لكل الحالات. تظهر البوصلة بالتدريج (0.4 ثانية)، وتدور إبرتها حتى تجهز البيانات، ثم تهدأ والصفحة تنفتح معها (0.6 ثانية). لمسة على الشاشة تتخطاها. كل ما يتحرك وقت التحميل طبقة مستقلة و`transform`/`opacity` فقط، بلا `filter` ولا تحريك عنصر داخل SVG، لأن المتصفح مشغول وقتها.
+`js/boot.js`: one motion for every case. The compass fades in (0.4 s), its needle turns until the data is ready, then it settles as the page opens with it (0.6 s). A tap on the screen skips it. Everything that moves during loading is a separate layer using only `transform`/`opacity`, with no `filter` and no animating of elements inside the SVG, because the browser is busy at that point.
 
-## سرعة الفتح
+## Opening speed
 
-`warmStart` و`warmEnd` في `js/core/firebase.js`: يُحفظ على الجهاز عنوان كل ما قرأته «بطاقتي» (بلا بيانات)، فيُطلب كله معاً في الفتح التالي بدل قراءة تنتظر التي قبلها. تاريخ اليوم يُحفظ `@day` ويتبدّل وحده، والقائمة تُمسح عند الخروج. القراءات تمر من ذاكرة `DCACHE` نفسها، فلا تتغيّر أي صفحة ولا يزيد عدد القراءات.
+`warmStart` and `warmEnd` in `js/core/firebase.js`: the device stores the address of everything "My card" read (no data), so on the next open it is all requested at once instead of each read waiting for the one before. Today's date is stored as `@day` and changes by itself, and the list is cleared on sign-out. Reads go through the same `DCACHE` memory, so no page changes and the number of reads does not increase.

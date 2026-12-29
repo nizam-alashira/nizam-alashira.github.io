@@ -1,64 +1,63 @@
 <p align="center">
-  <img src="logo.svg" width="110" alt="شعار نظام العشيرة">
+  <img src="logo.svg" width="110" alt="Nizam Al-Ashira logo">
 </p>
 
-<h1 align="center">نظام العشيرة</h1>
-<p align="center">موقع المتابعة والاطلاع لعشيرة الجوالة · مجموعة الوفاق الكشفية</p>
+<h1 align="center">Nizam Al-Ashira</h1>
+<p align="center">Tracking and information site for the Rover Crew · Al-Wefaq Scout Group</p>
+<p align="center"><a href="https://nizam-alashira.github.io"><b>nizam-alashira.github.io</b></a></p>
 
 ---
 
-<div dir="rtl" align="right">
+## About
 
-## عن الموقع
+One mobile-first site: **leaders record, members view, and management follows up**. It keeps the rules of the crew's original tracking spreadsheet (commitment, rating, warnings, fees) and mirrors all data back to the sheet automatically. The interface is in Arabic and English.
 
-موقع واحد على الجوال: **القادة يسجّلون، والأعضاء يطّلعون، والإدارة تتابع**. يحافظ على نفس قواعد ملف «نظام متابعة الجوالة» (الالتزام، التقييم، التنبيهات، الرسوم)، ويعكس كل البيانات تلقائياً على الشيت.
+### For members
+- **My card:** name, patrol, 4-digit membership number (#0030), and a QR code for attendance.
+- **Commitment and rating:** overall commitment, meeting attendance, activity participation, and a rating (Excellent, Committed, Needs follow-up, Warning, Final warning).
+- **What's missing:** warnings (repeated absence, lateness or early leaving, missing the conference) and outstanding fees.
+- **Monthly record** and payments, **next meeting and its assignment**, **announcements**, **leadership notes**, and the **honor board**.
 
-### للعضو
-- **بطاقتي:** الاسم، الرهط، رقم العضوية من 4 خانات (#0030)، ورمز QR للحضور.
-- **التزامي وتقييمي:** الالتزام العام، التزام اللقاءات، المشاركة في الأنشطة، والتقييم (متميز، ملتزم، يحتاج متابعة، تنبيه، إنذار).
-- **نواقصي:** التنبيهات (غياب أو تأخير أو مغادرة متكررة، الغياب عن المؤتمر) والرسوم المتبقية.
-- **سجلي الشهري** ودفعاتي، **اللقاء القادم وتكليفه**، **الإعلانات**، **ملاحظات القيادة**، و**لوحة الشرف**.
+### For leaders
+Roles are flexible: one person can hold several roles, and one role can be held by several people.
 
-### للقادة (أدوار مرنة: للشخص أكثر من دور، وللدور أكثر من شخص)
-| الدور | الصلاحيات |
+| Role | Permissions |
 |---|---|
-| مدير النظام | كل شيء، توزيع الأدوار، الإعدادات، سجل العمليات |
-| قائد الحضور والغياب | الحضور بمسح QR (حاضر أو متأخر تلقائياً حسب وقت البداية) أو يدوياً |
-| قائد المالية | رسوم الأعضاء، وصندوق العشيرة (وارد/صادر ورصيد) |
-| أمين السر | طلبات الانتساب وتوليد أرقام العضوية، بيانات الأعضاء وحالاتهم |
-| قائد الإعلام | الإعلانات للعشيرة أو لرهط، مع صور اختيارية (حتى 3 لكل إعلان) |
-| قائد التطوير والتدريب | الخطة واللقاءات والتكاليف |
-| الرائد الأكبر | متابعة كل الرهوط ورواد الرهوط |
-| رائد الرهط | متابعة أفراد رهطه وملاحظات (يُحدَّد رهطه عند منحه الدور) |
+| System admin | Everything, including assigning roles, settings and the audit log |
+| Attendance leader | Attendance by QR scan (present or late is set automatically from the start time) or by hand |
+| Finance leader | Member fees and the crew fund (income, expenses and balance) |
+| Secretary | Membership applications, issuing membership numbers, member details and status |
+| Media leader | Announcements to the crew or one patrol, with optional images (up to 3 each) |
+| Training leader | Plan, meetings and assignments |
+| Senior Leader | Oversees all patrols and patrol leaders |
+| Patrol leader | Follows up the members of their patrol and adds notes (the patrol is set when the role is granted) |
 
-### التسجيل
-- **عضو موجود في السجل:** «أول مرة؟ فعّل حسابك» برقم العضوية والهاتف وتاريخ الميلاد، ثم يختار كلمة سر.
-- **منتسب جديد:** «طلب انتساب» ← أمين السر يعتمد ← يُولَّد الرقم التالي ← المنتسب يرى رقمه من «متابعة طلبي» ثم يفعّل حسابه.
+### Joining
+- **Already in the records:** "First time here? Activate your account" with membership number, phone and date of birth, then choose a password.
+- **New applicant:** "Apply to join" → the Secretary approves → the next number is issued → the applicant sees it under "My application" and activates the account.
 
-### التقنية
-- JavaScript بلا إطار عمل، على **GitHub Pages**، تُضاف لشاشة الهاتف كتطبيق.
-- **Firebase:** تسجيل الدخول وقاعدة البيانات Firestore، مع قواعد حماية في `firestore.rules`.
-- **Google Sheet:** سكربت في `sheet-sync/` ينقل الأعضاء من الشيت مرة واحدة، ثم يحدّث تبويبات «مرآة – …» كل 15 دقيقة.
+### Technology
+- JavaScript with no framework, on **GitHub Pages**. Can be added to the home screen as an app.
+- **Firebase:** sign-in and the Firestore database, with security rules in `firestore.rules`.
+- **Google Sheet:** a script in `sheet-sync/` imports members from the sheet once, then updates the mirror tabs every 15 minutes.
 
-### الخصوصية
-كل عضو يرى بياناته فقط. الملاحظات الداخلية لا تظهر للأعضاء. كل تعديل يُسجّل باسم من قام به.
+### Privacy
+Members see only their own data. Internal notes are never shown to members. Every change is logged with the name of the person who made it.
 
-## الإعداد
-اتبع الخطوات في [SETUP.md](SETUP.md).
+## Setup
+Follow the steps in [SETUP.md](SETUP.md).
 
-## للمبرمجين
-كيف يُبنى الكود، وأين كل قسم، وكيف تعدّل وترفع: [ARCHITECTURE.md](ARCHITECTURE.md).
+## For developers
+How the code is built, where each part lives, and how to change and deploy it: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## الملفات
-| الملف | الوظيفة |
+## Files
+| File | Purpose |
 |---|---|
-| `js/` | الكود الأصلي مقسّماً حسب الأقسام |
-| `css/` | التصميم |
-| `app/` | الناتج المجمّع الذي يحمّله الموقع. لا يُعدَّل باليد |
-| `index.html` | هيكل الصفحة وشاشات الدخول |
-| `tools/build.mjs` | يجمع `js/` و`css/` في `app/` ويضع رقم النسخة |
-| `config.js` | إعدادات ربط Firebase (تُعبّأ مرة واحدة، ثم `npm run build`) |
-| `firestore.rules` | قواعد الحماية والصلاحيات |
-| `sw.js`, `manifest.webmanifest`, `logo.svg`, `icon-*.png` | العمل بلا إنترنت، والتثبيت كتطبيق |
-
-</div>
+| `js/` | Source code, split by section |
+| `css/` | Styles |
+| `app/` | Bundled output that the site loads. Do not edit by hand |
+| `index.html` | Page structure and sign-in screens |
+| `tools/build.mjs` | Bundles `js/` and `css/` into `app/` and stamps the build number |
+| `config.js` | Firebase connection settings (filled in once, then `npm run build`) |
+| `firestore.rules` | Security rules and permissions |
+| `sw.js`, `manifest.webmanifest`, `logo.svg`, `icon-*.png` | Offline support and installing as an app |
