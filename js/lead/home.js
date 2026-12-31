@@ -1,7 +1,7 @@
 // تبويب القيادة: القائمة وفتح الصفحات
 import { refreshMyRoles } from "../auth/session.js";
 import { MONTHS, ROLES } from "../core/constants.js";
-import { collection, db, doc, getDoc, getDocs, query, where } from "../core/firebase.js";
+import { db, doc, getDoc } from "../core/firebase.js";
 import { ICONS, topo } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { S, has, initial, isStaff, monthKey, myName } from "../core/state.js";
@@ -9,6 +9,7 @@ import { $, esc, wide } from "../core/utils.js";
 import { activatedCount, allMembers } from "../shared/data.js";
 import { pendingList } from "../shared/events.js";
 import { fl } from "../shared/foulard.js";
+import { appsTodo, trialOver } from "../shared/interviews.js";
 import { backfillStatus } from "./applications.js";
 import { viewDash } from "./dashboard.js";
 import { LEAD } from "./registry.js";
@@ -30,7 +31,7 @@ export function leadGroups() {
         lead && ["skills", "دليل المهارات", "من يملك كل مهارة"],
       ],
     ],
-    ["الأعضاء", [has("secretary") && ["apps", "طلبات الانتساب", "مراجعة واعتماد"], lead && ["members", "الأعضاء", "صفحة كل عضو: بياناته وحضوره ورسومه"]]],
+    ["الأعضاء", [has("secretary") && ["apps", "طلبات الانتساب", "المراجعة والمقابلات"], lead && ["members", "الأعضاء", "صفحة كل عضو: بياناته وحضوره ورسومه"]]],
     [
       "المالية",
       [
@@ -80,7 +81,7 @@ export async function viewLead(sub) {
   try {
     const [mem, apps, meet] = await Promise.all([
       isStaff() || S.profile.followRaht ? allMembers() : Promise.resolve(null),
-      has("secretary") ? getDocs(query(collection(db, "applications"), where("status", "==", "pending"))) : Promise.resolve(null),
+      has("secretary") ? appsTodo() : Promise.resolve(null),
       getDoc(doc(db, "attendance", monthKey(mm))).catch(() => null),
     ]);
     if (mem) {
@@ -88,8 +89,8 @@ export async function viewLead(sub) {
       q.push([await activatedCount(mem), "الحسابات المفعّلة"]);
     }
     if (apps) {
-      const n = apps.docs.length;
-      q.push([n, "طلبات جديدة"]);
+      const n = apps.all + (mem || []).filter(trialOver).length;
+      q.push([apps.news, "طلبات جديدة"]);
       const b = $('[data-bdg="apps"]');
       if (b && n) {
         b.textContent = n;

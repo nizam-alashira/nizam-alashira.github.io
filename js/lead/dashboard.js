@@ -1,6 +1,6 @@
 // لوحة القيادة على اللابتوب: الأرقام، وما يحتاج متابعة، واللقاء القادم، والتزام الرهوط، ورسوم الشهر
 import { INACTIVE } from "../core/constants.js";
-import { collection, db, doc, getDoc, getDocs, limit, orderBy, query, where } from "../core/firebase.js";
+import { collection, db, doc, getDoc, getDocs, limit, orderBy, query } from "../core/firebase.js";
 import { ICONS } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { sideBadge } from "../core/sidebar.js";
@@ -12,6 +12,7 @@ import { meetingNear, mtName, pendingList } from "../shared/events.js";
 import { feeDue, joinDue, lateOf, paidMonths, ymLabel, ymNow } from "../shared/fees.js";
 import { fuList, fuTitle, rowsOf } from "../shared/follow-up.js";
 import { flG, rahtBar } from "../shared/foulard.js";
+import { appsTodo } from "../shared/interviews.js";
 import { backfillStatus } from "./applications.js";
 
 // الرسوم والغياب يحتاجان قراءة سجلات كثيرة: تُحسب مرة كل ربع ساعة، وتبقى أرقامها فقط على الجهاز
@@ -86,7 +87,7 @@ export async function viewDash() {
   if (has("secretary")) backfillStatus().catch(() => {});
   const [on, apps, pend, H, mt, rk, moves] = await Promise.all([
     activatedCount(members).catch(none),
-    has("secretary") ? getDocs(query(collection(db, "applications"), where("status", "==", "pending"))).then(s => s.docs.length, none) : null,
+    has("secretary") ? appsTodo(members).catch(none) : null,
     has("attendance") ? pendingList().catch(none) : null,
     heavy(members, money).catch(() => ({})),
     meetingNear(1).catch(none),
@@ -99,12 +100,14 @@ export async function viewDash() {
         ? await getDocs(collection(db, "attendance", mt.id, "rsvp")).then(s => Object.fromEntries(s.docs.map(d => [d.id, d.data()])), none)
         : null;
   if (S.renderToken !== at) return;
-  sideBadge("lead/apps", apps || 0);
+  sideBadge("lead/apps", apps?.all || 0);
   sideBadge("lead/attendance", pend?.length || 0);
   const f = H.fee,
     kpi = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   const need = [
-    apps && ["apps", ICONS.apps, apps === 1 ? "طلب انتساب جديد" : `${apps} طلبات انتساب جديدة`, "بانتظار المراجعة", "مراجعة"],
+    apps?.news && ["apps", ICONS.apps, apps.news === 1 ? "طلب انتساب جديد" : `${apps.news} طلبات انتساب جديدة`, "بانتظار المراجعة", "مراجعة"],
+    apps?.ready && ["apps", ICONS.apps, apps.ready === 1 ? "قرار مقابلة جاهز" : `قرارات مقابلات جاهزة: ${apps.ready}`, "بانتظار إكمال الطلب", "فتح"],
+    apps?.trial && ["apps", ICONS.user, `انتهت الفترة التجريبية: ${apps.trial}`, "بانتظار التثبيت", "مراجعة"],
     ...(pend || []).slice(0, 2).map(m => ["attendance", ICONS.attendance, `<span data-notr>${esc(mtName(m))}</span>`, "بانتظار تأكيد الحضور", "فتح"]),
     f?.n && ["fees", ICONS.fees, f.n === 1 ? "عضو واحد متأخر بالرسوم" : f.n === 2 ? "عضوان متأخران بالرسوم" : `${f.n} ${f.n <= 10 ? "أعضاء متأخرون" : "عضواً متأخراً"} بالرسوم`, `المجموع ${fmtMoney(f.sum)}`, "مطالبة"],
     H.fu && ["overview", ICONS.overview, fuTitle(H.fu), "انقطاع أو غياب متكرر", "متابعة"],

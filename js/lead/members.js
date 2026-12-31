@@ -419,6 +419,12 @@ Object.assign(LEAD, {
               )),
         );
     };
+    // جاء من «انتهت الفترة التجريبية»: يُفتح ملف العضو مباشرة
+    if (S.profGo) {
+      const m = list.find(x => x.num === S.profGo);
+      S.profGo = "";
+      if (m) setTimeout(() => memberProfile(m, list));
+    }
     $("#mb-q").oninput = draw;
     $("#mb-f")
       .querySelectorAll("button")
