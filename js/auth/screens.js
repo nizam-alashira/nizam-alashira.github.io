@@ -8,7 +8,8 @@ import { topo } from "../core/icons.js";
 import { goBtn } from "../core/navigation.js";
 import { bindRules, pwOk } from "../core/password.js";
 import { S } from "../core/state.js";
-import { $, activationKey, copyText, esc, normNid, pad4, statusKey, validNid } from "../core/utils.js";
+import { $, activationKey, copyText, dayName, esc, normNid, pad4, statusKey, validNid } from "../core/utils.js";
+import { calBtn } from "../shared/calendar.js";
 import { numInfo } from "../shared/data.js";
 import { bindEdu, eduHTML, readEdu } from "../shared/education.js";
 import { getSkill, skillField } from "../shared/skills.js";
@@ -304,7 +305,7 @@ export function init() {
     try {
       const sk = await statusKey(v("#p-nid"), v("#p-dob"));
       const prev = await getDoc(doc(db, "applicationStatus", sk));
-      if (prev.exists() && prev.data().status === "pending") {
+      if (prev.exists() && ["pending", "interview", "waitlist"].includes(prev.data().status)) {
         $("#b-apply").disabled = false;
         return msg("#m-apply", "لديك طلب انتساب مُرسل وهو قيد المراجعة. تابعه من «متابعة طلبي».", true);
       }
@@ -361,6 +362,16 @@ export function init() {
       if (d.status === "pending")
         return ($("#m-status").innerHTML =
           '<div class="msg info"><span class="badge wait">قيد المراجعة</span><br>طلبك وصل وهو <b>قيد المراجعة</b> عند أمين السر. سيظهر هنا فور اعتماده.</div>');
+      if (d.status === "interview" || d.status === "waitlist") {
+        const w = d.status === "waitlist",
+          step = (k, t, s) => `<li class="${k}"><b>${t}</b><small>${s}</small></li>`,
+          L = n => `<span dir="ltr">${esc(n)}</span>`;
+        return ($("#m-status").innerHTML = `<div class="msg info trk"><span class="badge wait">${w ? "قائمة الانتظار" : "المقابلة"}</span><ul class="ivtl">${step("d", "وصل الطلب", "راجعه أمين السر")}${
+          w
+            ? step("d", "المقابلة", "تمّت") + step("n", "قائمة الانتظار", "سنتواصل معك حين يتوفر مكان")
+            : step("n", "المقابلة", `<span>${dayName(d.date)}</span> ${L(d.date.split("-").map(Number).reverse().join("/"))} · ${L(d.start)}<br><span data-notr>${esc(d.place)}</span>`) + step("", "القرار", "سيظهر هنا بعد المقابلة")
+        }</ul></div>${w ? "" : calBtn({ id: "interview", date: d.date, start: d.start, title: "مقابلة الانتساب", place: d.place })}`);
+      }
       if (d.status === "rejected") return msg("#m-status", "نعتذر، لم يُقبل الطلب حالياً. للتفاصيل تواصل مع أمين السر.");
       $("#m-status").innerHTML = await memberMsg(d.number);
     } catch (e) {
