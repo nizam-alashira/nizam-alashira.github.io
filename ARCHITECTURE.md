@@ -160,3 +160,4 @@ An application moves through `pending` → `interview` → `approved`, `waitlist
 - Declined applicants' evaluations are kept, and appear if the same person applies again (matched by `statusKey`).
 - A new member's trial period is 3 months (`TRIAL`); the applications page then asks the secretary to confirm them.
 - `js/shared/pdf.js` draws every PDF on the device: one header and footer, A4, automatic page breaks. New files only describe their content (`js/shared/interview-pdf.js` is an example).
+- `js/shared/reports-pdf.js`: fee statement, receipt, fund statement, member list, member file, attendance sheet and monthly report. They only read what the page already loaded and never write. A receipt number is built from the member number and month, so it stays the same each time.
