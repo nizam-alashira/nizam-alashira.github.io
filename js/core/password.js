@@ -2,7 +2,7 @@
 import { PWR } from "../auth/screens.js";
 import { $ } from "./utils.js";
 
-// زر إظهار/إخفاء كلمة السر
+// زر إظهار/إخفاء كلمة السر. الرسمة تصف الحالة الآن: مشطوبة = مخفية، مفتوحة = ظاهرة
 const EYE_ON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF =
@@ -17,13 +17,13 @@ export function addEyes(root = document) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "eye";
-    b.innerHTML = EYE_ON;
+    b.innerHTML = EYE_OFF;
     b.setAttribute("aria-label", "إظهار كلمة السر");
     b.setAttribute("aria-pressed", "false");
     b.onclick = () => {
       const show = inp.type === "password";
       inp.type = show ? "text" : "password";
-      b.innerHTML = show ? EYE_OFF : EYE_ON;
+      b.innerHTML = show ? EYE_ON : EYE_OFF;
       b.setAttribute("aria-pressed", String(show));
       b.setAttribute("aria-label", show ? "إخفاء كلمة السر" : "إظهار كلمة السر");
     };
