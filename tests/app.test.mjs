@@ -216,6 +216,21 @@ it("الافتتاح: البوصلة تظهر بالتدريج، والصفحة 
   a.ok(took < 1600, `من جاهزية البيانات إلى ظهور الصفحة ${Math.round(took)}`);
 });
 
+// ---------- عين كلمة السر ----------
+it("عين كلمة السر: مشطوبة وهي مخفية، ومفتوحة وهي ظاهرة", {}, async p => {
+  await p.ready();
+  await p.go("account");
+  const eyes = () => p.run(() => [...document.querySelectorAll(".pw")].map(w => [w.querySelector("input").type, w.querySelector("svg circle") ? "مفتوحة" : "مشطوبة"].join(" ")));
+  const tap = () => p.run(() => document.querySelectorAll(".pw .eye").forEach(b => b.click()));
+  const hidden = await eyes();
+  a.ok(hidden.length >= 3);
+  a.deepEqual([...new Set(hidden)], ["password مشطوبة"]);
+  await tap();
+  a.deepEqual([...new Set(await eyes())], ["text مفتوحة"]);
+  await tap();
+  a.deepEqual(await eyes(), hidden);
+});
+
 // ---------- سرعة الفتح ----------
 it("الفتح الثاني يطلب كل شيء معاً، والخروج يمسح القائمة", {}, async p => {
   await p.ready();
