@@ -10,13 +10,13 @@ export const serverTimestamp = () => new Timestamp(new Date());
 const snap = (id,d,path)=>({id, ref:{path,id}, exists:()=>d!==undefined, data:()=>d});
 const J=v=>JSON.parse(JSON.stringify(v??null,(k,x)=>x&&x.toDate?"@"+x.d.toISOString():x,0));
 const OPS=(window.__OPS=window.__OPS||[]); const log=(op,r,b,a,cons)=>{ try{ OPS.push({op,path:r.path,before:J(b),after:J(a),cons:cons||[],now:Date.now(),user:localStorage.getItem("t_user")}); }catch(e){} };
-const NOW=Symbol(); const app=(o,d,merge)=>{ const x=merge?{...(o||{})}:{}; for(const k in d){ const v=d[k]; if(v&&v.__inc!==undefined) x[k]=(+o?.[k]||0)+v.__inc; else if(v&&v.__del) delete x[k]; else if(v&&v.__un) x[k]=[...(o?.[k]||[]).filter(z=>!v.__un.includes(z)),...v.__un]; else if(v&&v.__rm) x[k]=(o?.[k]||[]).filter(z=>!v.__rm.includes(z)); else x[k]=v; } return x; };
+const NOW=Symbol(); const app=(o,d,merge)=>{ const x=merge?{...(o||{})}:{}; for(const k in d){ const v=d[k]; if(merge&&k.includes(".")){ const [p,q]=k.split("."); x[p]=app(o?.[p],{[q]:v},true); continue; } if(v&&v.__inc!==undefined) x[k]=(+o?.[k]||0)+v.__inc; else if(v&&v.__del) delete x[k]; else if(v&&v.__un) x[k]=[...(o?.[k]||[]).filter(z=>!v.__un.includes(z)),...v.__un]; else if(v&&v.__rm) x[k]=(o?.[k]||[]).filter(z=>!v.__rm.includes(z)); else x[k]=v; } return x; };
 const w=(op,r,d,merge)=>{ const b=S[r.path], a=op==="delete"?undefined:app(b,d,merge); log(op==="delete"?"delete":b===undefined?"create":"update",r,b,a); if(a===undefined) delete S[r.path]; else S[r.path]=a; };
 // window.__lag: شبكة بطيئة للفحص
 export const getDoc = async r => { await window.__lag?.(r.path); log("get",r,S[r.path]); return snap(r.id, S[r.path], r.path); };
 export async function getDocs(q){ await window.__lag?.("["+q.path+"]"); log("list",q,null,null,q.cons);
   let rows = Object.keys(S).filter(k=>k.startsWith(q.path+"/") && !k.slice(q.path.length+1).includes("/")).map(k=>({id:k.split("/").pop(), d:S[k]}));
-  for(const c of q.cons){ if(c.t==="w") rows=rows.filter(r=>c.op==="=="?r.d[c.f]===c.v:c.op==="<="?(r.d[c.f]!=null&&r.d[c.f]<=c.v):(r.d[c.f]!=null&&r.d[c.f]>=c.v));
+  for(const c of q.cons){ if(c.t==="w") rows=rows.filter(r=>c.op==="array-contains"?(r.d[c.f]||[]).includes(c.v):c.op==="=="?r.d[c.f]===c.v:c.op==="<="?(r.d[c.f]!=null&&r.d[c.f]<=c.v):(r.d[c.f]!=null&&r.d[c.f]>=c.v));
     if(c.t==="o") rows.sort((a,b)=>String(a.d[c.f]).localeCompare(String(b.d[c.f]))*(c.d==="desc"?-1:1));
     if(c.t==="l") rows=rows.slice(0,c.n); }
   const docs=rows.map(r=>snap(r.id,r.d,q.path+"/"+r.id)); return {docs, empty:!docs.length};
