@@ -371,6 +371,67 @@ it("الفترة التجريبية: تنبيه بعد ثلاثة أشهر، ث�
   await p.until(() => __DB["members/0006"].status === "مستمر", "التثبيت");
 });
 
+// ---------- تصدير PDF ----------
+const PDF = [
+  ["كشف الرسوم", ["finance"], "lead/fees", "#f-pdf"],
+  ["كشف الصندوق", ["finance"], "lead/fund", "#fd-pdf"],
+  ["قائمة الأعضاء", ["secretary"], "lead/members", "#mb-pdf"],
+  ["التقرير الشهري", ["admin"], "lead/report", "#rp-pdf"],
+];
+const pdfOut = async (p, sel) => {
+  await p.until(s => document.querySelector(s), "كبسة التصدير", sel);
+  await p.run(() => {
+    window.__PDF = [];
+    const C = URL.createObjectURL;
+    URL.createObjectURL = b => (b.type === "application/pdf" && __PDF.push(b), C.call(URL, b));
+  });
+  const before = await p.run(() => JSON.stringify(__DB));
+  await p.click(sel);
+  await p.until(() => document.querySelector(".mdl .pdfs img")?.naturalWidth > 1000, "معاينة الملف");
+  a.ok(await p.run(async () => (await __PDF[0].slice(0, 5).text()) === "%PDF-" && __PDF[0].size > 40000));
+  a.equal(await p.run(() => JSON.stringify(__DB)), before, "التصدير قراءة فقط");
+  await p.run(() => document.querySelector(".mdl").remove());
+};
+for (const [n, roles, page, sel] of PDF)
+  it(`تصدير PDF: ${n}`, { num: "0001", roles }, async p => {
+    await p.ready();
+    await p.go(page);
+    await pdfOut(p, sel);
+  });
+it("تصدير PDF: سند قبض وملف عضو وكشف حضور", { num: "0001", roles: ["admin"] }, async p => {
+  await p.ready();
+  await p.go("lead/fees");
+  await p.run(() => {
+    const s = document.querySelector("#f-show");
+    s.value = "all";
+    s.onchange({ target: s });
+  });
+  const num = await p.run(() => Object.values(__DB).find(x => x?.ym && x.num && x.amount)?.num);
+  await p.click(`[data-fm="${num}"]`);
+  await pdfOut(p, "[data-rc]");
+  await p.go("home");
+  await p.go("lead/members");
+  await p.click(`[data-prof="${num}"]`);
+  await pdfOut(p, "#pf-pdf");
+  await p.go("home");
+  await p.go("lead/attendance");
+  await p.click(".mtr:last-of-type");
+  await p.until(() => document.querySelector("#at-list"), "صفحة الموعد");
+  if (await p.run(() => !!document.querySelector("#at-pdf"))) await pdfOut(p, "#at-pdf");
+});
+it("السند لا يظهر لغير المالية", { num: "0001", prep: `D["members/0001"].rank = "رائد أكبر"; D["members/0001"].raht = "";` }, async p => {
+  await p.ready();
+  await p.go("lead/fees");
+  await p.run(() => {
+    const s = document.querySelector("#f-show");
+    s.value = "all";
+    s.onchange({ target: s });
+  });
+  await p.click("[data-fm]");
+  await wait(300);
+  a.equal(await p.run(() => document.querySelectorAll("[data-rc]").length), 0);
+});
+
 // ---------- عين كلمة السر ----------
 it("عين كلمة السر: مشطوبة وهي مخفية، ومفتوحة وهي ظاهرة", {}, async p => {
   await p.ready();
