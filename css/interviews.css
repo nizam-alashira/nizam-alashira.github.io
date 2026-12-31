@@ -1,0 +1,460 @@
+/* مقابلات الانتساب: صفحة أمين السر وصفحة اللجنة */
+.ivw0 h3 {
+  margin: 0;
+}
+.ivw0 .btn.block,
+.ivw0 .btn.wasend {
+  width: 100%;
+}
+.ivw0 .btn.wasend {
+  margin-top: 10px;
+}
+.ivm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0 12px;
+  color: var(--mut);
+  font-size: 14px;
+}
+.ivm > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ivm svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  flex: none;
+}
+.ivab {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.ivh {
+  margin: 4px 0 10px;
+  font-size: 14px;
+}
+.ivst {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -16px 14px;
+  padding: 2px 16px;
+  scrollbar-width: none;
+}
+.ivst button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surf);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ivst button[aria-selected="true"] {
+  background: var(--grad) border-box;
+  border-color: transparent;
+  color: #fff;
+}
+.ivpast {
+  border: 0;
+  border-radius: 12px;
+  background: var(--track);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.ivpast > svg:first-child {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2;
+  flex: none;
+}
+.ivpast small {
+  display: block;
+}
+.ivtr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ivtr:last-child {
+  border-bottom: 0;
+}
+.ivtr .grow {
+  min-width: 0;
+}
+.ivtr small {
+  display: block;
+}
+.ivtr .btn {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.ivpk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.ivpk:last-child {
+  border-bottom: 0;
+}
+.ivpb {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.ivpb .grow {
+  min-width: 0;
+}
+.ivpb small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}
+.ivpb i {
+  flex: none;
+  order: 3;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+.ivpb[aria-checked="true"] i {
+  background: var(--grad) border-box;
+  border-color: transparent;
+}
+.ivpb i svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+}
+.ivsb {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--track);
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ivsb.on {
+  background: var(--redl);
+  color: var(--red);
+}
+.ivc {
+  border: 1.5px solid var(--redl);
+}
+.ivc h3 {
+  margin: 0;
+}
+.ivn {
+  margin: 10px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ivneed {
+  margin: 0 0 12px;
+  font-weight: 600;
+  color: var(--red);
+}
+.ivtabs {
+  margin-top: 14px;
+}
+.ivtip p {
+  margin: 0 0 6px;
+}
+.ivsc {
+  margin: 0 4px 12px;
+}
+.ivq {
+  padding: 12px 0 2px;
+}
+.ivq label {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 6px;
+  line-height: 1.55;
+}
+.ivq label i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--grad);
+  color: #fff;
+  font-style: normal;
+  font-size: 13px;
+}
+.ivq > p {
+  margin: 0;
+  padding-inline-start: 32px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ivq textarea,
+.ivw0 textarea {
+  min-height: 48px;
+  resize: none;
+}
+.ivr {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ivr b,
+.ivr small {
+  display: block;
+}
+.ivr small {
+  color: var(--mut);
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+.ivs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.ivs button,
+.ivrec button {
+  min-height: 44px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surf);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.ivs button[aria-checked="true"],
+.ivrec button[aria-checked="true"] {
+  background: var(--grad) border-box;
+  border-color: transparent;
+  color: #fff;
+}
+.ivs button:disabled {
+  cursor: default;
+}
+.ivrec {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ivrec button {
+  font-size: 15px;
+}
+.ivt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--redl);
+  color: var(--red);
+  font-weight: 700;
+}
+.ivt.top {
+  margin: 0 0 12px;
+}
+.ivt b {
+  font-size: 20px;
+}
+.ivend {
+  text-align: center;
+  font-size: 14px;
+  margin: 10px 0 0;
+}
+.ivb {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  margin: 9px 0;
+  font-size: 14px;
+}
+.ivb u {
+  grid-column: 1 / 3;
+  height: 8px;
+  border-radius: 9px;
+  background: var(--track);
+  overflow: hidden;
+  text-decoration: none;
+}
+.ivb i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--red);
+}
+.ivv {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ivv:last-child {
+  border-bottom: 0;
+}
+.ivv p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.ivw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.ivx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ivp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.ivp svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.ivok {
+  list-style: none;
+  margin: 10px 0 14px;
+  padding: 0;
+}
+.ivok li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+.ivok small {
+  margin-inline-start: auto;
+  color: var(--mut);
+}
+.ivok svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--mut);
+  stroke-width: 2.2;
+}
+.ivok .y svg {
+  stroke: var(--ok);
+}
+.ivtl {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  text-align: start;
+}
+.ivtl li {
+  position: relative;
+  padding: 0 0 18px;
+  padding-inline-start: 34px;
+}
+.ivtl li:last-child {
+  padding-bottom: 0;
+}
+.ivtl li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.ivtl li.d::before {
+  background: var(--ok);
+}
+.ivtl li.n::before {
+  background: var(--red);
+  box-shadow: 0 0 0 4px var(--redl);
+}
+.ivtl li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 24px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--line);
+}
+.ivtl small {
+  display: block;
+  font-size: 14px;
+}
+.pdfs img {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.pdfn {
+  text-align: center;
+  margin: 8px 0 12px;
+}
+@media (min-width: 1000px) {
+  .ivw0 {
+    max-width: 860px;
+    margin-inline: auto;
+  }
+  .ivst {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .ivrec {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .ivr {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    align-items: center;
+  }
+  .ivr b,
+  .ivr small {
+    grid-column: 1;
+    margin: 0;
+  }
+  .ivs {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
