@@ -1,5 +1,6 @@
 // ملفات PDF الرسمية: ترويسة وتذييل موحّدان، A4، وترقيم تلقائي. تُرسم على الجهاز بلا مكتبات ولا خدمة خارجية
 import { toast } from "../core/dialogs.js";
+import { ICONS } from "../core/icons.js";
 import { esc, wide } from "../core/utils.js";
 
 const PW = 210,
@@ -12,7 +13,7 @@ const PW = 210,
   END = 277;
 const C = { ink: "#1d1416", mut: "#6f6163", red: "#c4162f", dark: "#8d1024", head: "#a8142b", line: "#e6dbda", soft: "#f6f0ef", pink: "#fde9ec", ok: "#17694a", bad: "#b3261e", wait: "#8a5a00" };
 const FONT = "'IBM Plex Sans Arabic', Tahoma, sans-serif",
-  LTR = /^[\s#\d.,/:%+–-]+$/;
+  LTR = /^[\s\u200e#\d.,/:%+–-]+$/;
 
 export async function pdfDoc({ title, sub = "عشيرة الجوالة · مجموعة الوفاق الكشفية", no = "", date = "", mark = "" }) {
   await Promise.all([400, 600, 700].map(w => document.fonts?.load(`${w} 20px ${FONT}`, "نظام Aa1").catch(() => {})));
@@ -31,6 +32,7 @@ export async function pdfDoc({ title, sub = "عشيرة الجوالة · مجم
   const font = (pt, w) => (x.font = `${w} ${pt * PT * K}px ${FONT}`);
   const width = (t, pt, w) => (font(pt, w), x.measureText(t).width / K);
   const T = (t, X, Y, pt, w = 400, col = C.ink, al = "right") => {
+    t = String(t).replace(/(^|\s)-(?=\d)/g, "$1\u200e-"); // السالب قبل رقمه في النص العربي
     font(pt, w);
     x.fillStyle = col;
     x.textAlign = al;
@@ -260,7 +262,32 @@ export async function pdfDoc({ title, sub = "عشيرة الجوالة · مجم
         }),
       );
     },
-    // جدول: cols = [{t, w: نسبة العرض, c: في الوسط}]، والترويسة تتكرر في كل صفحة. الخانة نص، أو {t, k: لون، b: عريض}
+    // السند: المبلغ كبيراً، وتحته كتابةً
+    big(v, words) {
+      need(36);
+      const Y = y;
+      add(() => {
+        T(v, PW / 2, Y + 17, 32, 700, C.head, "center");
+        T(words, PW / 2, Y + 26, 12, 400, C.mut, "center");
+      });
+      y += 34;
+    },
+    // أسطر: [العنوان، القيمة]
+    pairs(list, bold = 600) {
+      framed(
+        list.map(([k, v, on]) => {
+          const L = wrap(v || "—", W - 62, 12, bold);
+          return {
+            h: 5.6 + L.length * 6,
+            draw(Y) {
+              T(k, R - 4, Y + 7.4, 11.5, 400, C.mut);
+              L.forEach((l, n) => T(l, R - 54, Y + 7.4 + n * 6, 12, bold, on ? C.head : C.ink));
+            },
+          };
+        }),
+      );
+    },
+    // جدول: cols = [{t, w: نسبة العرض, c: في الوسط, wr: يلتف النص الطويل}]، والترويسة تتكرر في كل صفحة. الخانة نص، أو {t, k: لون، b: عريض}
     table(cols, rows, foot) {
       const sum = cols.reduce((n, k) => n + k.w, 0),
         ws = cols.map(k => (k.w / sum) * W);
@@ -274,6 +301,12 @@ export async function pdfDoc({ title, sub = "عشيرة الجوالة · مجم
           let t = String(o.t ?? ""),
             pt = 10.5;
           const fw = w0 || (o.b ? 700 : o.k ? 600 : 400);
+          if (cols[i].wr && !w0) {
+            const L = wrap(t, w - 5, pt, fw);
+            L.forEach((l, n) => T(l, X - 2.5, Y + (h - (L.length - 1) * 5) / 2 + 1.35 + n * 5, pt, fw, C[o.k] || C.ink));
+            X -= w;
+            return;
+          }
           while (pt > 8 && width(t, pt, fw) > w - 4) pt -= 0.5;
           if (width(t, pt, fw) > w - 4) t = wrap(t, w - 7, pt, fw)[0] + "…";
           T(t, cols[i].c ? X - w / 2 : X - 2.5, Y + h / 2 + 1.35, pt, fw, col || C[o.k] || C.ink, cols[i].c ? "center" : "right");
@@ -291,13 +324,15 @@ export async function pdfDoc({ title, sub = "عشيرة الجوالة · مجم
       need(30);
       head();
       rows.forEach((r, i) => {
-        if (y + 8.6 > END) (turn(), head());
+        const txt = v => String((v && typeof v === "object" ? v.t : v) ?? ""),
+          h = Math.max(8.6, ...cols.map((k, n) => (k.wr ? 3.8 + wrap(txt(r[n]), ws[n] - 5, 10.5).length * 5 : 0)));
+        if (y + h > END) (turn(), head());
         const Y = y;
         add(() => {
-          row(r, Y, 8.6, i % 2 ? "#fbf7f6" : null);
-          rule(PAD, R, Y + 8.6, "#eee5e4");
+          row(r, Y, h, i % 2 ? "#fbf7f6" : null);
+          rule(PAD, R, Y + h, "#eee5e4");
         });
-        y += 8.6;
+        y += h;
       });
       if (foot) {
         if (y + 9.4 > END) (turn(), head());
@@ -422,6 +457,8 @@ function wrapPdf(jpg, w, h, title) {
   put(`xref\n0 ${m}\n0000000000 65535 f \n${Array.from({ length: m - 1 }, (_, i) => String(at[i + 1]).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size ${m}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x}\n%%EOF`);
   return new Blob(parts, { type: "application/pdf" });
 }
+// الكبسة نفسها في كل الصفحات
+export const pdfBtn = (id, t = "تصدير PDF") => `<button class="btn block ghost pdfb" id="${id}">${ICONS.report.replace("<svg", '<svg class="ico"')}<span>${t}</span></button>`;
 // «تصدير PDF»: يجهّز الملف، ويعرض أول صفحة، ثم يُحفظ أو يُشارك أو يُطبع
 export async function exportPdf(btn, name, make) {
   if (btn) btn.disabled = true;
