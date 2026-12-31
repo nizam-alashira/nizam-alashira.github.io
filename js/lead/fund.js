@@ -8,6 +8,8 @@ import { S } from "../core/state.js";
 import { $, esc, fmtMoney, today } from "../core/utils.js";
 import { allMembers } from "../shared/data.js";
 import { paymentYm, ymLabel } from "../shared/fees.js";
+import { exportPdf, pdfBtn } from "../shared/pdf.js";
+import { fundPdf } from "../shared/reports-pdf.js";
 import { LEAD } from "./registry.js";
 
 // خط الرصيد في بطاقة الصندوق (من الأقدم يساراً إلى الأحدث يميناً)
@@ -112,6 +114,22 @@ Object.assign(LEAD, {
   <div class="card"><div class="between" style="margin-bottom:6px"><h3 style="margin:0">الحركات</h3><button class="btn sm soft" id="fd-new">${ICONS.plus} حركة جديدة</button></div>
     <p class="muted" style="margin:0 0 4px">منها رسوم أعضاء: ${fmtMoney(feesIn)}، وتُضاف هنا تلقائياً.</p>
     ${rows.length ? rows.map((r, i) => `<button class="fx" data-fr="${i}"><span class="ci ${r.type === "in" ? "g" : ""}">${r.source === "activity" ? ICONS.activities : r.source ? ICONS.user : r.type === "in" ? ICONS.down : ICONS.up}</span><span class="grow"><b>${esc(r.item)}</b><span class="muted" style="display:block"><span dir="ltr">${esc(r.date)}</span>${r.ref ? " · " + esc(r.ref) : ""}${r.source ? " · تلقائي" : ""}</span></span><span class="am" dir="ltr" style="color:${r.type === "in" ? "var(--ok)" : "var(--bad)"}">${r.type === "in" ? "+" : "−"}${+(+r.amount).toFixed(2)}</span></button>`).join("") : '<p class="empty">لا حركات بعد.</p>'}</div>`;
+    // كشف الصندوق: كل الحركات أو سنة أو شهر، برصيد البداية والنهاية. قراءة فقط
+    if (rows.length) {
+      const ds = [...new Set(raw.map(r => (r.date || "").slice(0, 7)).filter(Boolean))].sort().reverse(),
+        ys = [...new Set(ds.map(x => x.slice(0, 4)))],
+        c = document.createElement("div");
+      c.className = "card";
+      c.innerHTML = `<h3>كشف الصندوق</h3><label for="fd-p">الفترة</label><select id="fd-p"><option value="">كل الحركات</option>${ys.map(k => `<option value="${k}">سنة ${k}</option>`).join("")}${ds.map(k => `<option value="${k}">${ymLabel(k)}</option>`).join("")}</select>${pdfBtn("fd-pdf")}`;
+      $("#fd-new").closest(".card").before(c);
+      $("#fd-pdf").onclick = e => {
+        const k = $("#fd-p").value,
+          name = $("#fd-p").selectedOptions[0].textContent,
+          l = [...rows].reverse().sort((a, b) => (a.date || "").localeCompare(b.date || "")),
+          open = k ? l.filter(r => (r.date || "") < k).reduce((a, r) => a + (r.type === "in" ? 1 : -1) * (+r.amount || 0), 0) : 0;
+        exportPdf(e.currentTarget, `كشف الصندوق - ${name}`, () => fundPdf(l.filter(r => (r.date || "").startsWith(k)), name, open));
+      };
+    }
     $("#main")
       .querySelectorAll("[data-fr]")
       .forEach(

@@ -12,6 +12,8 @@ import { feeDue, feeMonthsAll, paidMonths, ymLabel, ymNow } from "../shared/fees
 import { flDraw, flG, flGroup, rahtBar, rahtColor } from "../shared/foulard.js";
 import { groupKey } from "../shared/groups.js";
 import { TK_DONE, tasksOfYear } from "../shared/tasks.js";
+import { exportPdf, pdfBtn } from "../shared/pdf.js";
+import { reportPdf } from "../shared/reports-pdf.js";
 import { LEAD } from "./registry.js";
 
 // كل قسم بيطلع بس للي إله صلاحية يقرأه: الرسوم للمالية والرائد الأكبر، والصندوق للمالية
@@ -359,7 +361,7 @@ Object.assign(LEAD, {
               .join("")}</div>`
           : `<small>${R.off ? "لا لقاء في هذا الشهر." : "لم يُسجَّل حضور هذا الشهر بعد."}</small>`
       }</div>
-    <button class="btn block" id="rp-sh" style="margin:0 0 14px">${ICONS.share.replace("<svg", '<svg class="ico"')} مشاركة التقرير صورة</button>
+    <button class="btn block" id="rp-sh" style="margin:0 0 14px">${ICONS.share.replace("<svg", '<svg class="ico"')} مشاركة التقرير صورة</button>${pdfBtn("rp-pdf")}
     ${R.rahts.length ? `<div class="card"><h3>الحضور حسب الرهط</h3><div class="hbars">${R.rahts.map(r => `<div class="r fr"><span class="flr">${flG(r.k, 24)}<span>${esc(r.k)}</span></span><div class="t"><i style="width:${r.v * 100}%;background:${rahtBar(r.k)}"></i></div><b>${pct(r.v)}</b></div>`).join("")}</div></div>` : ""}
     ${reportRows(R)
       .map(
@@ -368,6 +370,7 @@ Object.assign(LEAD, {
       )
       .join("")}
     <p class="muted" style="text-align:center;font-size:13px">التقرير أرقام فقط، بدون أسماء.</p>`;
+      $("#rp-pdf").onclick = e => exportPdf(e.currentTarget, `التقرير الشهري - ${ymLabel(ym)}`, () => reportPdf(R, ymLabel(ym), repTiles(R), reportRows(R)));
       $("#rp-sh").onclick = async e => {
         const b = e.currentTarget;
         b.disabled = true;

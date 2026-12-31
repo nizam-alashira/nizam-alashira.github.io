@@ -12,6 +12,8 @@ import { allMembers, meetingsOf, recordsOf } from "../shared/data.js";
 import { evKind, evOver, evPos, evWait, mtName } from "../shared/events.js";
 import { fl, flG, flTitle } from "../shared/foulard.js";
 import { groupByRaht, groupKey, groupOpts } from "../shared/groups.js";
+import { exportPdf, pdfBtn } from "../shared/pdf.js";
+import { attendancePdf } from "../shared/reports-pdf.js";
 import { LEAD } from "./registry.js";
 
 Object.assign(LEAD, {
@@ -85,7 +87,7 @@ Object.assign(LEAD, {
           : `<p class="msg info" style="margin:14px 0 0">${future ? "المسح يُفتح يوم الموعد." : "انتهى يوم الموعد، والتسجيل يدوي من القائمة."}</p>`
       }</div>
     ${has ? `<div class="card"><h3>${mt.reg ? "التسجيل" : "ما أعلنه الأعضاء"}</h3><div class="tally" id="at-tally"></div></div>` : ""}
-    <div class="card"><div class="between"><h3 style="margin:0">الأعضاء</h3><span class="muted" id="at-count"></span></div>
+    ${future ? "" : pdfBtn("at-pdf", "تصدير كشف الحضور PDF")}<div class="card"><div class="between"><h3 style="margin:0">الأعضاء</h3><span class="muted" id="at-count"></span></div>
       <input id="at-q" type="search" placeholder="بحث بالاسم أو رقم العضوية" autocomplete="off" style="margin-top:10px">
       <div class="row" style="margin-top:8px"><select id="at-show" aria-label="عرض"></select><select id="at-raht" aria-label="المجموعة">${groupOpts(members)}</select></div>
       <div id="at-list" style="margin-top:8px"></div>
@@ -109,6 +111,7 @@ Object.assign(LEAD, {
               : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")} ساعة`;
     $("#at-show").value = "all";
     let show = "all";
+    let shown = [];
     const draw = () => {
       $("#at-count").textContent = `سُجّل ${members.filter(x => recs[x.num]).length} من ${members.length}`;
       const c = k => members.filter(x => rsvp[x.num]?.status === k).length;
@@ -142,6 +145,8 @@ Object.assign(LEAD, {
         ([k, t, f]) => `<option value="${k}" ${k === show ? "selected" : ""}>${t} (${G.filter(f).length})</option>`,
       ).join("");
       const l = G.filter(x => (q ? x.name.toLowerCase().includes(q) || x.num.includes(q.replace(/^#/, "")) : V.find(v => v[0] === show)[2](x)));
+      shown = l;
+      $("#at-pdf")?.classList.toggle("hidden", !l.length);
       const row = x => {
         const rc = recs[x.num] || {},
           rv = rsvp[x.num],
@@ -180,6 +185,20 @@ Object.assign(LEAD, {
         .querySelectorAll("[data-ar]")
         .forEach(b => (b.onclick = () => edit(b.dataset.ar)));
     };
+    $("#at-pdf") &&
+      ($("#at-pdf").onclick = e => {
+        const g = [$("#at-raht").value, show !== "all" && $("#at-show").selectedOptions[0].textContent.replace(/ \(\d+\)$/, "")].filter(Boolean).join("، ") || "كل الأعضاء";
+        exportPdf(e.currentTarget, `كشف حضور - ${mtName(mt)}`, () =>
+          attendancePdf(
+            { name: mtName(mt), date: mt.date, start, end },
+            shown.map(x => {
+              const rc = recs[x.num] || {};
+              return { m: x, st: rc.status === LATE_EARLY ? "متأخر + غادر مبكراً" : rc.status || "", time: rc.time, leave: rc.leave, note: rc.excuse };
+            }),
+            g,
+          ),
+        );
+      });
     const ref = n => doc(db, "attendance", mt.id, "records", n);
     const save = async (n, d) => {
       const rec = { status: d.status, by: S.user.uid, at: serverTimestamp() };

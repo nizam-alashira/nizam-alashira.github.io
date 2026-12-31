@@ -30,6 +30,8 @@ import {
 } from "../shared/fees.js";
 import { fl, flG } from "../shared/foulard.js";
 import { groupByRaht, groupKey, groupOpts, rankTag } from "../shared/groups.js";
+import { exportPdf, pdfBtn } from "../shared/pdf.js";
+import { feesPdf, receiptPdf } from "../shared/reports-pdf.js";
 import { claimText, waPhone } from "../shared/whatsapp.js";
 import { LEAD } from "./registry.js";
 
@@ -82,9 +84,10 @@ Object.assign(LEAD, {
       </div></div>
     ${has("finance") ? '<button class="btn block soft" id="f-legacy" style="margin-bottom:10px">تسجيل دفعات سابقة (محسوبة بالصندوق)</button>' : ""}
     ${lateRows.length ? `<button class="btn block wasend" id="f-bulk" style="margin-bottom:14px">${ICONS.wa}مطالبة المتأخرين دفعة واحدة</button>` : ""}
-    <div class="card list" id="f-list"></div>
+    ${pdfBtn("f-pdf", "تصدير القائمة PDF")}<div class="card list" id="f-list"></div>
     <p class="muted" style="font-size:13px;text-align:center">الاشتراك ${fmtMoney(fee)} شهرياً، ورسوم الانتساب للجدد ${fmtMoney(jf)}. تُجمع المتأخرات من كل السنوات.</p>`;
       if (wide() && !listBox()) splitView("اختر عضواً لتسجيل دفعته أو لعرض رسومه");
+      let shown = [];
       const list = () => {
         const q = toEnDigits(F.q).trim().toLowerCase();
         let l = rows.filter(
@@ -96,6 +99,8 @@ Object.assign(LEAD, {
           else if (F.show === "paid") l = l.filter(r => !owes(r));
         }
         l.sort((a, b) => owes(b) - owes(a) || a.num.localeCompare(b.num));
+        shown = l;
+        $("#f-pdf").classList.toggle("hidden", !l.length);
         $("#f-list").innerHTML = l.length
           ? l
               .map(r => {
@@ -118,6 +123,20 @@ Object.assign(LEAD, {
         $("#f-list")
           .querySelectorAll("[data-fm]")
           .forEach(b => (b.onclick = () => openMember(rows.find(x => x.num === b.dataset.fm))));
+      };
+      $("#f-pdf").onclick = e => {
+        const name = F.raht || (F.q ? "نتيجة البحث" : { late: "المتأخرون", all: "كل الأعضاء", join: "رسوم الانتساب", paid: "الملتزمون" }[F.show]),
+          due = feeMonthsAll().filter(ym => ym <= now);
+        exportPdf(e.currentTarget, `كشف الرسوم - ${name}`, () =>
+          feesPdf(
+            shown.map(r => {
+              const left = owes(r),
+                paid = due.filter(ym => r.pm.has(ym)).length * fee + (r.pm.join ? jf : 0);
+              return { m: r, late: lateOf(r.pm).length, join: joinDue(r) && !r.pm.join, due: left + paid, paid, left };
+            }),
+            name,
+          ),
+        );
       };
       $("#f-bulk") && ($("#f-bulk").onclick = bulkClaim);
       $("#f-legacy") && ($("#f-legacy").onclick = legacyPay);
@@ -536,11 +555,11 @@ Object.assign(LEAD, {
       }
       ${
         mine.length
-          ? `<div class="card list"><h3>الدفعات المسجلة</h3>${G.map(g => `<div class="it"><div class="grow"><b>${esc(monthRange(g.map(paymentYm)))}${g.some(p => p.legacy) ? ` <span class="badge">${g.every(p => p.legacy) ? "سابقة" : "منها سابقة"}</span>` : ""}</b><div class="muted">${fmtMoney(g.reduce((a, p) => a + (+p.amount || 0), 0))} · <span dir="ltr">${esc(g[0].date || "")}</span></div></div>${fin ? `<button class="btn sm ghost" data-pg="${esc(g[0].grp)}">إلغاء الدفعة</button>` : ""}</div>`).join("")}${mine
+          ? `<div class="card list"><h3>الدفعات المسجلة</h3>${G.map(g => `<div class="it"><div class="grow"><b>${esc(monthRange(g.map(paymentYm)))}${g.some(p => p.legacy) ? ` <span class="badge">${g.every(p => p.legacy) ? "سابقة" : "منها سابقة"}</span>` : ""}</b><div class="muted">${fmtMoney(g.reduce((a, p) => a + (+p.amount || 0), 0))} · <span dir="ltr">${esc(g[0].date || "")}</span></div></div>${fin ? `<button class="btn sm ghost" data-rc="${esc(g.map(p => p.id).join(","))}">سند</button><button class="btn sm ghost" data-pg="${esc(g[0].grp)}">إلغاء الدفعة</button>` : ""}</div>`).join("")}${mine
               .filter(p => !inG.has(p.id))
               .map(
                 p =>
-                  `<div class="it"><div class="grow"><b>${p.type === "join" ? "رسوم الانتساب" : paymentYm(p) ? ymLabel(paymentYm(p)) : esc(p.note || "دفعة قديمة")}${p.legacy ? ' <span class="badge">سابقة</span>' : ""}</b><div class="muted">${fmtMoney(p.amount)} · <span dir="ltr">${esc(p.date || "")}</span></div></div>${fin ? `<button class="edbtn" data-pe="${esc(p.id)}" aria-label="تعديل أو حذف">${ICONS.edit}</button>` : ""}</div>`,
+                  `<div class="it"><div class="grow"><b>${p.type === "join" ? "رسوم الانتساب" : paymentYm(p) ? ymLabel(paymentYm(p)) : esc(p.note || "دفعة قديمة")}${p.legacy ? ' <span class="badge">سابقة</span>' : ""}</b><div class="muted">${fmtMoney(p.amount)} · <span dir="ltr">${esc(p.date || "")}</span></div></div>${fin ? `<button class="btn sm ghost" data-rc="${esc(p.id)}">سند</button><button class="edbtn" data-pe="${esc(p.id)}" aria-label="تعديل أو حذف">${ICONS.edit}</button>` : ""}</div>`,
               )
               .join("")}</div>`
           : ""
@@ -550,6 +569,26 @@ Object.assign(LEAD, {
             yr = S.feeYear = e.target.value;
             paint();
           });
+        // سند القبض: دفعة واحدة، أو دفعة غطّت عدة أشهر
+        box.querySelectorAll("[data-rc]").forEach(
+          b =>
+            (b.onclick = () => {
+              const ids = b.dataset.rc.split(","),
+                l = mine.filter(p => ids.includes(p.id)),
+                yms = l.map(paymentYm).filter(Boolean).sort(),
+                p = l[0],
+                no = `${r.num}-${p.type === "join" ? "00" : (yms[0] || p.date || "").slice(2)}`;
+              exportPdf(b, `سند قبض ${no} - ${r.name}`, () =>
+                receiptPdf(r, {
+                  no,
+                  amount: l.reduce((a, x) => a + (+x.amount || 0), 0),
+                  date: p.date || "",
+                  by: p.byName || S.profile.name || "",
+                  about: p.type === "join" ? "رسوم الانتساب" : yms.length ? `رسوم ${monthRange(yms)}` : p.note || "رسوم الاشتراك",
+                }),
+              );
+            }),
+        );
         const d = () => $("#fm-d")?.value || today();
         box
           .querySelectorAll("[data-ym]")

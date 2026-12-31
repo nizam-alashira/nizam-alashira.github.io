@@ -31,7 +31,10 @@ import { FU, prevRecs } from "../shared/follow-up.js";
 import { fl, flOf, flSvg } from "../shared/foulard.js";
 import { LEADS, applyRankRoles, cardLine1, leadOf, rankTag } from "../shared/groups.js";
 import { updateHonor } from "../shared/honor.js";
+import { dmy } from "../shared/interviews.js";
 import { nidOf, noNid } from "../shared/national-id.js";
+import { exportPdf, pdfBtn } from "../shared/pdf.js";
+import { memberPdf, membersPdf } from "../shared/reports-pdf.js";
 import { getSkill, skillField } from "../shared/skills.js";
 import { activationMsg, waPhone } from "../shared/whatsapp.js";
 import { createMember, memberStatus } from "./applications.js";
@@ -262,10 +265,33 @@ async function memberProfile(m, list = []) {
     }
     <div class="card"><h3>البيانات</h3>${kv("الرقم الوطني", nid)}${kv("الهاتف", m.phone)}${kv("تاريخ الميلاد", m.dob)}${kv("الوضع الدراسي", eduOf(m))}${kv("الجامعة", m.university)}${kv("التخصص", m.major)}${eduOf(m) === "طالب جامعي" ? kv("السنة الدراسية", m.studyYear) : ""}${kv("العمل", m.job)}${kv("السكن", m.city)}${kv("المهارات", [m.skill1, m.skill2].filter(Boolean).join("، "))}${kv("تاريخ الانضمام", m.joinDate)}
       ${has("secretary") ? '<button class="btn block ghost" id="pf-edit" style="margin-top:12px">تعديل البيانات وحالة العضوية</button>' : ""}</div>
+    ${pdfBtn("pf-pdf", "تصدير ملف العضو PDF")}
     <div class="card"><h3>ملاحظات القيادة</h3>
       ${notes.length ? `<div class="list">${notes.map(n => `<div class="it"><div class="grow"><span class="pill">${n.visibility === "member" ? "ظاهرة للعضو" : "داخلية"}</span><p style="margin:4px 0" data-notr>${esc(n.text)}</p><div class="muted">${esc(n.date || "")} · ${esc(n.byName || "")}</div></div>${has("admin") || n.by === S.user.uid ? `<button class="edbtn" data-pn="${esc(n.id)}" aria-label="تعديل الملاحظة">${ICONS.edit}</button>` : ""}</div>`).join("")}</div>` : '<p class="muted" style="margin:0">لا ملاحظات.</p>'}
       <label for="pf-nt">ملاحظة جديدة</label><textarea id="pf-nt"></textarea>
       <div class="row" style="margin-top:14px"><select id="pf-nv" aria-label="من يراها؟"><option value="internal">القيادة فقط</option><option value="member">العضو والقيادة</option></select><button class="btn" id="pf-ns">حفظ</button></div></div>`;
+  $("#pf-pdf").onclick = e =>
+    exportPdf(e.currentTarget, `ملف عضو - ${m.name}`, () =>
+      memberPdf(m, {
+        acc: { active: "مفعّل", reset: "بانتظار إعادة التفعيل" }[info?.state] || "غير مفعّل",
+        data: [
+          ["الرقم الوطني", nid],
+          ["الهاتف", m.phone],
+          ["تاريخ الميلاد", dmy(m.dob)],
+          ["الدراسة أو العمل", [eduOf(m), m.university, m.major, m.studyYear, m.job].filter(Boolean).join("، ")],
+          ["مكان السكن", m.city],
+          ["المهارات", [m.skill1, m.skill2].filter(Boolean).join("، ")],
+        ],
+        year: viewYear(),
+        st,
+        months: MONTHS.map((k, i) => [k, recs[i + 1], { p: "ok", w: "wait", l: "bad" }[cls(recs[i + 1])]]).filter(r => r[1]),
+        fees: pm && [
+          ["الأشهر المتأخرة", late.length ? `${late.length} (${fmtMoney(late.length * fee)})` : "لا يوجد"],
+          ["رسوم الانتساب", pm.join ? "مدفوعة" : jd ? `${fmtMoney(jf)} غير مدفوعة` : "لا يوجد"],
+          ["المتبقي عليه", fmtMoney(late.length * fee + (jd ? jf : 0))],
+        ],
+      }),
+    );
   $("#pf-fees") &&
     ($("#pf-fees").onclick = () => {
       S.feeFilter = { show: "all", raht: "", q: m.num };
@@ -387,20 +413,27 @@ Object.assign(LEAD, {
    <div class="seg" id="mb-f" style="margin-top:10px"><button data-f="all" class="on">الكل (${list.length})</button><button data-f="on">مفعّل (${nOn})</button><button data-f="off">غير مفعّل (${list.length - nOn})</button></div>
    ${has("secretary") && list.length - nOn ? '<button class="btn block wasend" id="mb-rem" style="margin-top:10px">' + ICONS.wa + "تذكير غير المفعّلين</button>" : ""}
    ${has("secretary") ? '<button class="btn block soft" id="mb-add">+ إضافة عضو يدوياً</button>' : ""}</div>
-  <div class="card list" id="mb-list"></div>`;
+  ${pdfBtn("mb-pdf", "تصدير القائمة PDF")}<div class="card list" id="mb-list"></div>`;
     if (wide()) splitView("اختر عضواً ليظهر ملفه هنا");
     const ACC = {
       on: '<span class="badge ok">مفعّل</span>',
       off: '<span class="badge no">غير مفعّل</span>',
       reset: '<span class="badge wait">بانتظار إعادة التفعيل</span>',
     };
-    const draw = () => {
+    let shown = [];
+    const pick = () => {
       const qq = toEnDigits($("#mb-q").value.trim());
+      return list.filter(m => (!qq || m.name.includes(qq) || m.num.includes(qq)) && (flt === "all" || (flt === "on" ? st[m.num] === "on" : st[m.num] !== "on")));
+    };
+    $("#mb-pdf").onclick = e => {
+      const name = $("#mb-q").value.trim() ? "نتيجة البحث" : { all: "كل الأعضاء", on: "المفعّلون", off: "غير المفعّلين" }[flt];
+      exportPdf(e.currentTarget, `قائمة الأعضاء - ${name}`, () => membersPdf(shown, name));
+    };
+    const draw = () => {
+      shown = pick();
+      $("#mb-pdf").classList.toggle("hidden", !shown.length);
       $("#mb-list").innerHTML =
-        list
-          .filter(
-            m => (!qq || m.name.includes(qq) || m.num.includes(qq)) && (flt === "all" || (flt === "on" ? st[m.num] === "on" : st[m.num] !== "on")),
-          )
+        shown
           .map(
             m =>
               wide()
