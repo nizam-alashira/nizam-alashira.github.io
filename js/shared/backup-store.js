@@ -35,6 +35,7 @@ const BK_SECS = [
   ["plan", "الخطة والتكاليف", ["plan", "tasks", "tasks/status"]],
   ["custody", "العهدة", ["assets", "loans"]],
   ["comps", "المسابقات", ["comps", "comps/fills", "comps/rates", "comps/flags", "comps/joins", "comps/pts", "comps/priv", "comps/log"]],
+  ["interviews", "المقابلات", ["interviews", "interviews/evals"]],
   ["notes", "الملاحظات", ["notes"]],
   ["ann", "الإعلانات", ["announcements"]],
 ];
@@ -213,6 +214,8 @@ function bkLabel(d, all) {
     "comps/pts": () => `نقاط يوم في ${par.name || ""}`,
     "comps/priv": () => `بيانات ${par.name || ""}`,
     "comps/log": () => `سجل ${par.name || ""}: ${x.t}`,
+    interviews: () => `مقابلة ${x.name} – طلب رقم ${x.no}`,
+    "interviews/evals": () => `تقييم مقابلة ${par.name || ""} – ${who(id)}`,
     notes: () => `ملاحظة على ${who(x.num)}: ${String(x.text || "").slice(0, 60)}`,
     announcements: () => `إعلان: ${x.title}`,
   };
