@@ -150,3 +150,13 @@ The data is fake (`tests/seed.js`), and outside connections are blocked during t
 ## Opening speed
 
 `warmStart` and `warmEnd` in `js/core/firebase.js`: the device stores the address of everything "My card" read (no data), so on the next open it is all requested at once instead of each read waiting for the one before. Today's date is stored as `@day` and changes by itself, and the list is cleared on sign-out. Reads go through the same `DCACHE` memory, so no page changes and the number of reads does not increase.
+
+## Interviews and PDF files
+
+An application moves through `pending` → `interview` → `approved`, `waitlist` or `rejected`. The interview itself lives in `interviews/{id}`: the time and place, `panel` (2 or 3 members), `open` (who can still see it; emptied when the application closes), `scribe`, `ans` (10 answers), `done` (who submitted) and `dec` (the decision and who agreed to it). Each member's marks are in `interviews/{id}/evals/{number}`.
+
+- `js/shared/interviews.js`: questions, criteria and shared calculations. `js/member/interview.js`: the panel's page. `js/lead/applications.js`: the secretary's page.
+- The rules keep an evaluation hidden from the other panel members until they submit their own, even if one of them is the secretary. The decision is final only when the whole panel agrees, and the secretary can close an application only with that decision.
+- Declined applicants' evaluations are kept, and appear if the same person applies again (matched by `statusKey`).
+- A new member's trial period is 3 months (`TRIAL`); the applications page then asks the secretary to confirm them.
+- `js/shared/pdf.js` draws every PDF on the device: one header and footer, A4, automatic page breaks. New files only describe their content (`js/shared/interview-pdf.js` is an example).

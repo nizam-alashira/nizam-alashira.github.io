@@ -160,6 +160,64 @@ service cloud.firestore {
       allow delete: if role('secretary');
     }
 
+    // ---------- مقابلات الانتساب ----------
+    // panel: اللجنة. open: من له اطلاع الآن، ويفرغ عند إغلاق الطلب. done: من سلّم. dec: القرار، وok من وافق عليه
+    match /interviews/{id} {
+      function was() { return resource.data; }
+      function nx() { return request.resource.data; }
+      function changed() { return nx().diff(was()).affectedKeys(); }
+      function mine() { return hasUser() && myNum() in was().open; }
+      function final(d) { return d.get('dec', null) != null && d.dec.ok.size() == d.panel.size(); }
+      function myEval() { return /databases/$(db)/documents/interviews/$(id)/evals/$(myNum()); }
+      function okDec(d) {
+        return d.v in ['yes','wait','no'] && d.note is string && d.note.size() <= 300
+          && d.keys().hasOnly(['v','by','ok','note']);
+      }
+
+      allow read: if role('secretary');
+      allow read: if hasUser() && myNum() in resource.data.open;
+      allow create: if role('admin'); // استرجاع من نسخة احتياطية
+      allow create: if role('secretary') && nx().dec == null && nx().done.size() == 0 && nx().state == 'open'
+        && nx().panel.size() >= 2 && nx().panel.size() <= 3 && nx().scribe in nx().panel;
+      // أمين السر: الموعد واللجنة والإغلاق. لا يغيّر الإجابات ولا القرار، ونتيجة الطلب هي قرار اللجنة نفسه
+      allow update: if role('secretary')
+        && changed().hasOnly(['date','start','place','panel','open','names','scribe','done','dec','state','result','number','closedAt'])
+        && (!changed().hasAny(['dec']) || nx().dec == null)
+        && (!changed().hasAny(['result']) || nx().result == 'cancel' || (final(was()) && nx().result == was().dec.v));
+      // الكاتب: الإجابات فقط، قبل القرار
+      allow update: if mine() && was().scribe == myNum() && was().get('dec', null) == null
+        && changed().hasOnly(['ans']) && nx().ans.size() == 10;
+      // التسليم: مع تقييمه بنفس العملية
+      allow update: if mine() && changed().hasOnly(['done']) && !(myNum() in was().done)
+        && nx().done == was().done.concat([myNum()]) && getAfter(myEval()).data.sub == true;
+      // القرار: بعد أن يسلّم الجميع، وقبل أن يصبح نهائياً
+      allow update: if mine() && changed().hasOnly(['dec']) && was().done.size() == was().panel.size() && !final(was())
+        && nx().dec != null && okDec(nx().dec)
+        && ((nx().dec.by == myNum() && nx().dec.ok == [myNum()])
+            || (was().dec != null && nx().dec.v == was().dec.v && nx().dec.by == was().dec.by && nx().dec.note == was().dec.note
+                && !(myNum() in was().dec.ok) && nx().dec.ok == was().dec.ok.concat([myNum()])));
+
+      // تقييم كل عضو: لا يراه غيره من اللجنة إلا بعد أن يسلّم هو تقييمه، حتى لو كان أمين السر عضواً فيها
+      match /evals/{num} {
+        function iv() { return get(/databases/$(db)/documents/interviews/$(id)).data; }
+        function sent() { return myNum() in iv().done; }
+        allow get: if hasUser() && num == myNum();
+        allow read: if role('secretary') && (!(myNum() in iv().panel) || iv().state == 'closed');
+        allow read: if hasUser() && myNum() in iv().open && sent();
+        allow create: if role('admin') && num != myNum(); // استرجاع من نسخة احتياطية
+        allow create, update: if hasUser() && num == myNum() && num in iv().open && iv().get('dec', null) == null
+          && (resource == null || resource.data.sub == false)
+          && request.resource.data.keys().hasOnly(['m','rec','why','plus','minus','sub','at'])
+          && request.resource.data.sub == true
+          && request.resource.data.m.size() == 5 && request.resource.data.m.hasOnly([1,2,3,4,5])
+          && request.resource.data.rec in ['yes','wait','no']
+          && txt('why', 600) && txt('plus', 600) && txt('minus', 600);
+        // إعادة التقييم إلى صاحبه ليعدّله، دون تغيير علاماته
+        allow update: if role('secretary') && iv().get('dec', null) == null && request.resource.data.sub == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sub']);
+      }
+    }
+
     // ---------- الحضور ----------
     // q: ترتيب التسجيل برموز عشوائية بلا أسماء. العضو يضيف رمزه أو يحذفه فقط، ومع ردّه وسطر السجل بنفس العملية
     match /attendance/{month} {
