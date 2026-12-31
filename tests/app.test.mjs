@@ -216,6 +216,161 @@ it("الافتتاح: البوصلة تظهر بالتدريج، والصفحة 
   a.ok(took < 1600, `من جاهزية البيانات إلى ظهور الصفحة ${Math.round(took)}`);
 });
 
+// ---------- مقابلات الانتساب ----------
+const KEY = "a".repeat(64),
+  APP = "A0000000000000000001",
+  PANEL = `D["applications/${APP}"] = { name: "زيد عمر الفارس", phone: "0790000099", dob: "2006-03-03", nationalId: "2000000999", eduStatus: "طالب جامعي", university: "الجامعة الأردنية", major: "هندسة", studyYear: "الثانية", city: "عمّان", skill1: "تصوير", skill2: "", status: "pending", statusKey: "${KEY}" };
+    D["applicationStatus/${KEY}"] = { status: "pending" };
+    for (const n of ["0002", "0003", "0004", "0005"]) D["users/x" + n] = { memberNumber: n, name: D["members/" + n].name, roles: n === "0002" ? ["secretary"] : [] };`,
+  IVD = (x = {}) => {
+    const v = { no: 1, app: APP, statusKey: KEY, name: "زيد عمر الفارس", age: 21, edu: "طالب جامعي", skills: "تصوير", date: "2027-07-18", start: "17:30", place: "مقر المجموعة", panel: ["0003", "0004", "0005"], open: ["0003", "0004", "0005"], names: { "0003": "ليث سامر النعيمي", "0004": "رامي فادي السعدي", "0005": "كريم نادر الحسن" }, scribe: "0003", done: [], ans: Array(10).fill(""), dec: null, state: "open", result: "", ...x };
+    return `${PANEL} D["interviews/V1"] = ${JSON.stringify(v)}; D["applications/${APP}"].status = "interview"; D["applications/${APP}"].iv = "V1";`;
+  },
+  EV = (m, rec = "yes") => JSON.stringify({ m, rec, why: "دافعه واضح", plus: "", minus: "", sub: true });
+const as = async (p, uid, num) => {
+  await p.run((uid, num) => {
+    localStorage.setItem("t_user", JSON.stringify({ uid, email: `m${num}@wefaq-rovers.app` }));
+    ["nz_tour_" + num, "nz_inst"].forEach(k => localStorage.setItem(k, "1"));
+    location.hash = "home";
+  }, uid, num);
+  await p.page.reload();
+  await p.ready();
+};
+const evaluate = async (p, marks, rec) => {
+  await p.click('[data-t="mine"]');
+  await p.click("#ie-go"); // ناقص: لا يُسلَّم
+  for (const [i, n] of marks.entries()) await p.click(`[data-c="${i}"][data-n="${n}"]`);
+  await p.click(`[data-rec="${rec}"]`);
+  await type(p, "#ie-why", "متعاون");
+  await p.click("#ie-go");
+  await p.confirm();
+};
+it("المقابلة كاملة: موعد ولجنة، إجابات وتقييم، قرار بموافقة الجميع، ثم عضوية", { num: "0001", roles: ["secretary"], prep: PANEL }, async p => {
+  await p.ready();
+  await p.go("lead/apps");
+  await p.click("[data-plan]");
+  await p.until(() => document.querySelector("#iv-d"), "صفحة الموعد");
+  await type(p, "#iv-d", "2027-07-18");
+  await type(p, "#iv-s", "17:30");
+  for (const n of ["0003", "0004", "0005"]) await p.click(`#iv-l [data-n="${n}"]`);
+  await p.click('#iv-l [data-n="0002"]'); // الرابع مرفوض
+  await p.click('#iv-l [data-s="0004"]');
+  await p.click("#iv-save");
+  await seen(p, "#main", "إرسال الموعد للمتقدم");
+  const id = await p.run(() => Object.keys(__DB).find(k => /^interviews\/[^/]+$/.test(k)).split("/")[1]);
+  let v = await p.db("interviews/" + id);
+  a.deepEqual([v.no, v.panel, v.scribe, v.age, v.state], [1, ["0003", "0004", "0005"], "0004", 21, "open"]);
+  a.ok(!JSON.stringify(v).includes("0790000099") && !JSON.stringify(v).includes("2000000999"), "بلا هاتف ولا رقم وطني عند اللجنة");
+  a.deepEqual((await p.db("applicationStatus/" + KEY)).date, "2027-07-18");
+  // الكاتب
+  await as(p, "x0004", "0004");
+  await seen(p, "#iv-card", "زيد عمر الفارس");
+  await p.click("[data-iv]");
+  await p.until(() => document.querySelector("#iq-0"), "خانات الإجابات");
+  await type(p, "#iq-0", "يحب التصوير");
+  await p.until(id => __DB["interviews/" + id].ans[0] === "يحب التصوير", "حفظ الإجابة", id);
+  await evaluate(p, [5, 4, 4, 5, 3], "yes");
+  await seen(p, "#iv-b", "المعدل حتى الآن");
+  a.deepEqual((await p.db("interviews/" + id)).done, ["0004"]);
+  // عضو ثانٍ: لا يرى تقييم الكاتب قبل أن يسلّم
+  await as(p, "x0003", "0003");
+  await p.go("clan/iv_" + id);
+  await p.click('[data-t="dec"]');
+  await seen(p, "#iv-b", "سلّم تقييمك أولاً");
+  await p.click('[data-t="ans"]');
+  a.match(await p.text("#iv-b"), /يحب التصوير/);
+  await evaluate(p, [5, 4, 4, 4, 3], "yes");
+  await seen(p, "#iv-b", "21 / 25");
+  await as(p, "x0005", "0005");
+  await p.go("clan/iv_" + id);
+  await evaluate(p, [4, 3, 4, 4, 4], "wait");
+  await seen(p, "#iv-b", "معدل اللجنة");
+  a.match(await p.text(".ivt.top"), /20 \/ 25/);
+  await p.click('[data-dec="yes"]');
+  await p.click("#iv-dec");
+  await seen(p, ".ivok", "بانتظار موافقته");
+  for (const n of ["0003", "0004"]) {
+    await as(p, "x" + n, n);
+    await seen(p, "#iv-card", "بانتظار موافقتك على القرار");
+    await p.go("clan/iv_" + id);
+    await p.click("#iv-ok");
+    await wait(400);
+  }
+  await seen(p, "#iv-b", "القرار نهائي");
+  // أمين السر يكمل
+  await as(p, "u1", "0001");
+  await p.go("lead/apps");
+  await seen(p, ".ivapp", "قبول لفترة تجريبية");
+  await p.click("[data-ok]");
+  await seen(p, ".mdl", "صار عضواً برقم");
+  v = await p.db("interviews/" + id);
+  a.deepEqual([v.state, v.result, v.open.length], ["closed", "yes", 0]);
+  const m = await p.db("members/" + v.number);
+  a.deepEqual([m.status, m.joinFee, m.name], ["مستجد", true, "زيد عمر الفارس"]);
+  a.equal((await p.db("applications/" + APP)).status, "approved");
+});
+it("أمين السر عضو في اللجنة: لا يرى تقييم غيره قبل أن يسلّم", { num: "0003", roles: ["secretary"], prep: IVD({ done: ["0004"] }) + `D["interviews/V1/evals/0004"] = ${EV([5, 5, 5, 5, 5])};` }, async p => {
+  await p.ready();
+  await p.go("clan/iv_V1");
+  await p.click('[data-t="dec"]');
+  await seen(p, "#iv-b", "سلّم تقييمك أولاً");
+  a.doesNotMatch(await p.text("#main"), /25 \/ 25|دافعه واضح/);
+});
+const FULL = (v, rec = "yes") => IVD({ done: ["0003", "0004", "0005"], dec: { v, by: "0003", ok: ["0003", "0004", "0005"], note: "" } }) + ["0003", "0004", "0005"].map((n, i) => `D["interviews/V1/evals/${n}"] = ${EV([5, 4, 4, 4 - i, 3], rec)};`).join("");
+it("الاعتذار يحفظ التقييم، ويظهر لأمين السر إذا تقدّم مرة أخرى", { num: "0001", roles: ["secretary", "finance"], prep: FULL("no") }, async p => {
+  await p.ready();
+  await p.go("lead/apps");
+  await p.click('[data-end="no"]');
+  await p.confirm();
+  await p.until(() => __DB["interviews/V1"].state === "closed", "إغلاق الطلب");
+  a.deepEqual([(await p.db("interviews/V1")).result, (await p.db("applications/" + APP)).status, (await p.db("applicationStatus/" + KEY)).status], ["no", "rejected", "rejected"]);
+  a.ok(await p.db("interviews/V1/evals/0005"));
+  await p.run((KEY, APP) => ((__DB["applications/B0000000000000000001"] = { ...__DB["applications/" + APP], status: "pending" }), (__DB["meta/version"] = { v: 50 })), KEY, APP);
+  await p.go("home");
+  await wait(8200);
+  await p.go("lead/apps");
+  await seen(p, "#main", "قابلناه سابقاً");
+  await p.click("[data-see]");
+  await seen(p, "#iv-b", "تقييم اللجنة");
+});
+it("قائمة الانتظار، ثم قبول منها، ومتابعة المتقدم", { num: "0001", roles: ["secretary"], prep: FULL("wait") }, async p => {
+  await p.ready();
+  await p.go("lead/apps");
+  await p.click('[data-end="wait"]');
+  await p.confirm();
+  await seen(p, ".ivapp", "قبوله الآن");
+  a.equal((await p.db("applicationStatus/" + KEY)).status, "waitlist");
+  await p.click("[data-new]");
+  await p.click("[data-ok]");
+  await seen(p, ".mdl", "صار عضواً برقم");
+  a.ok((await p.db("interviews/V1")).number);
+});
+it("ملفات PDF: تقييم المقيّم صفحتان وملخص اللجنة صفحة", { num: "0001", roles: ["secretary"], prep: FULL("yes") }, async p => {
+  await p.ready();
+  await p.go("clan/iv_V1");
+  await p.run(() => {
+    window.__PDF = [];
+    const C = URL.createObjectURL;
+    URL.createObjectURL = b => (b.type === "application/pdf" && __PDF.push(b), C.call(URL, b));
+  });
+  for (const s of ["[data-pdf]", "#iv-pdf"]) {
+    await p.click(s);
+    await p.until(() => document.querySelector(".mdl .pdfs img")?.naturalWidth > 1000, "معاينة الملف");
+    await p.run(() => document.querySelector(".mdl").remove());
+  }
+  const r = await p.run(async () => Promise.all(__PDF.map(async b => { const t = new TextDecoder("latin1").decode(await b.arrayBuffer()); return [t.slice(0, 5), +/\/Count (\d+)/.exec(t)[1], t.trimEnd().endsWith("%%EOF")]; })));
+  a.deepEqual(r, [["%PDF-", 2, true], ["%PDF-", 1, true]]);
+});
+it("الفترة التجريبية: تنبيه بعد ثلاثة أشهر، ثم تثبيت", { num: "0001", roles: ["secretary"], prep: `D["members/0006"].status = "مستجد"; D["members/0006"].joinDate = "2027-04-18"; D["members/0007"].status = "مستجد"; D["members/0007"].joinDate = "2027-04-19";` }, async p => {
+  await p.ready();
+  await p.go("lead/apps");
+  await seen(p, ".ivtr", "جاد ماهر العلي");
+  a.equal(await p.run(() => document.querySelectorAll(".ivtr").length), 1);
+  await p.click('[data-fix="0006"]');
+  await p.confirm();
+  await p.until(() => __DB["members/0006"].status === "مستمر", "التثبيت");
+});
+
 // ---------- عين كلمة السر ----------
 it("عين كلمة السر: مشطوبة وهي مخفية، ومفتوحة وهي ظاهرة", {}, async p => {
   await p.ready();
