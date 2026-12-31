@@ -21,7 +21,7 @@ const OPN={get:["get","read"],list:["list","read"],create:["create","write"],upd
 class MapV{ constructor(o,open){ this.o=o; this.open=open; } }
 const wrap=v=>v&&typeof v==="object"&&!Array.isArray(v)&&!(v instanceof MapV)?new MapV(v):v;
 export function check(root,DB0,uid,email,op){ const DB=op.db||DB0; let reads=new Set(); const seg=op.path.split("/"), OP=OPN[op.op]; if(op.op==="list") seg.push(Symbol("any"));
- const res=op.op==="list"?{data:new MapV(Object.fromEntries((op.cons||[]).filter(c=>c.t==="w"&&c.op==="==").map(c=>[c.f,c.v])),true)}:op.before!=null?{data:wrap(op.before)}:null;
+ const res=op.op==="list"?{data:new MapV(Object.fromEntries((op.cons||[]).filter(c=>c.t==="w"&&(c.op==="=="||c.op==="array-contains")).map(c=>[c.f,c.op==="=="?c.v:[c.v]])),true)}:op.before!=null?{data:wrap(op.before)}:null;
  const G={request:{auth:uid?{uid,token:{email}}:null,resource:op.after!=null?{data:wrap(op.after)}:null,time:"@NOW"},resource:res};
  const doc=p=>{ if(typeof p!=="string") throw new Error("missing"); reads.add(p); return DB[p]; };
  const ev=(e,env,fns)=>{ const E=x=>ev(x,env,fns); switch(e.t){ case "lit": return e.v; case "arr": return e.a.map(E); case "obj": return new MapV({});
