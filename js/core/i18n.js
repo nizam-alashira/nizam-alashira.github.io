@@ -1753,6 +1753,13 @@ const EN = {
   "إكمال الطلب": "Complete application",
   "تصدير ملخص اللجنة PDF": "Export panel summary (PDF)",
   "تصدير PDF": "Export PDF",
+  "تصدير القائمة PDF": "Export list (PDF)",
+  "تصدير ملف العضو PDF": "Export member file (PDF)",
+  "تصدير كشف الحضور PDF": "Export attendance sheet (PDF)",
+  "سند": "Receipt",
+  "كشف الصندوق": "Fund statement",
+  "الفترة": "Period",
+  "كل الحركات": "All entries",
   "ملف PDF": "PDF file",
   "صفحة واحدة": "One page",
   "تنزيل الملف": "Download",
@@ -1792,6 +1799,7 @@ const durEN = x =>
     .replace(" ساعة", " h");
 const MK = { "لقاء": "meeting", "نشاط": "activity", "مؤتمر": "conference" };
 const PAT = [
+  [/^سنة (\d{4})$/, m => `Year ${m[1]}`],
   [/^قرارات مقابلات جاهزة: (\d+)$/, m => `${m[1]} interview decisions ready`],
   [/^انتهت الفترة التجريبية: (\d+)$/, m => `Trial period ended: ${m[1]}`],
   [/^سلّم (\d+) من (\d+)$/, m => `${m[1]} of ${m[2]} submitted`],
