@@ -1342,34 +1342,67 @@ a.btn svg {
 .arow:last-child {
   border-bottom: 0;
 }
-.evs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin-top: 12px;
+.evx {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
 }
-.evi {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
+.ev > .evx:first-child {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+.evx > small {
+  display: block;
+  font-size: 13px;
   color: var(--mut);
+  margin-bottom: 2px;
 }
-.evi svg {
-  width: 17px;
-  height: 17px;
+.evr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.evr > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.evr > b,
+.evr > svg {
+  width: 26px;
+  height: 26px;
   flex: none;
+  color: var(--red);
+}
+.evr > b {
+  border-radius: 50%;
+  background: var(--redb);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.evr > svg {
+  padding: 3px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.evr:last-child {
+  padding-bottom: 0;
+}
 .evd {
   white-space: pre-wrap;
-  margin: 12px 0 0;
-  font-size: 14.5px;
-  overflow-wrap: anywhere;
+}
+.evact > :first-child {
+  margin-top: 0 !important;
+}
+.tmc {
+  text-align: end;
 }
 .amc {
   margin-inline-start: auto;
