@@ -100,6 +100,18 @@ export const hmMin = t => {
   const [h, m] = String(t).split(":").map(Number);
   return h * 60 + m;
 };
+// الوقت كما يقرأه الناس: 5:00 مساءً بدل 17:00 (التخزين يبقى بنظام 24)
+const AP = h => (h < 12 ? (h ? "صباحاً" : "ليلاً") : h === 12 ? "ظهراً" : "مساءً");
+export const t12 = (t, to, lang = LANG) => {
+  const p = v => /^(\d\d?):(\d\d)/.exec(v || ""),
+    a = p(t),
+    b = p(to);
+  if (!a) return "";
+  const n = m => `${m[1] % 12 || 12}:${m[2]}`,
+    w = m => (lang === "en" ? (+m[1] < 12 ? "AM" : "PM") : AP(+m[1])),
+    one = m => `${n(m)}\u00a0${w(m)}`;
+  return !b ? one(a) : `${w(a) === w(b) ? n(a) : one(a)} – ${one(b)}`;
+};
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 // اسم مختصر (الأول + العائلة) لما يظهر لعموم الأعضاء
 export const shortName = n => {
