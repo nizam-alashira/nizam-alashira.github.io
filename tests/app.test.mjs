@@ -133,6 +133,37 @@ it("العضو: الرد على اللقاء القادم", {}, async p => {
   a.equal((await p.db("attendance/2027-08/rsvp/0003")).status, "حاضر");
 });
 
+const AXES = `D["plan/p1"].title = "بوصلة العام"; D["plan/p1"].axes = ["البروتوكولات العامة", "حصاد العام"];`,
+  H24 = /(^|[^\d:])(1[3-9]|2[0-3]):\d\d/;
+it("اللقاء القادم: المحاور مرقّمة، والموعد والمكان والتفاصيل كل واحد في سطر", { prep: AXES + `Object.assign(D["attendance/2027-08"], { start: "11:30", end: "14:00", place: "المقر", details: "الزي الكامل" });` }, async p => {
+  await p.ready();
+  await seen(p, "#mt-card", "هل ستحضر");
+  const rows = await p.run(() => [...document.querySelectorAll("#mt-card .card:first-child .evr")].map(e => e.innerText.replace(/\s+/g, " ").trim()));
+  a.deepEqual(rows, ["1 البروتوكولات العامة", "2 حصاد العام", "الخميس، 11:30 صباحاً – 2:00 مساءً", "المقر", "الزي الكامل"]);
+  a.match(await p.text("#mt-card h3"), /بوصلة العام/);
+});
+it("اللقاء القادم قبل تحديد الموعد: المحاور ظاهرة، والوقت يُحدَّد قريباً", { prep: AXES + `delete D["attendance/2027-08"];` }, async p => {
+  await p.ready();
+  await seen(p, "#mt-card", "الوقت والمكان يُحدَّدان قريباً");
+  a.match(await p.text("#mt-card"), /محاور اللقاء[\s\S]*1[\s\S]*البروتوكولات العامة[\s\S]*2[\s\S]*حصاد العام/);
+});
+for (const lang of ["ar", "en"])
+  it("الوقت بنظام 12 ساعة في كل الصفحات: " + lang, { num: "0001", lang, roles: ["admin"], prep: `D["attendance/2027-05/records/0001"] = { status: "متأخر", time: "17:14", leave: "18:20" };` }, async p => {
+    await p.ready();
+    for (const h of ["home", "rec", "ann", "lead", "lead/attendance", "lead/meetings", "lead/overview", "lead/report", "lead/comps", "lead/announce", "lead/plan"]) {
+      await p.go(h);
+      await wait(250);
+      a.doesNotMatch(await p.text("#main"), H24, h);
+    }
+    await p.go("rec");
+    await p.run(() => document.querySelectorAll("#main details").forEach(d => (d.open = true)));
+    await seen(p, "#main", lang === "en" ? "5:14 – 6:20.PM" : "5:14 – 6:20.مساءً");
+    await p.go("lead/attendance");
+    await p.click(".mtr:last-of-type");
+    await p.until(() => document.querySelector("#at-list"), "صفحة الموعد");
+    a.doesNotMatch(await p.text("#main"), H24, "صفحة الموعد");
+  });
+
 // ---------- الصلاحيات: كل دور يرى صفحاته فقط ----------
 const PAGES = {
   "": null,
