@@ -5,7 +5,7 @@ import { ask, toast } from "../core/dialogs.js";
 import { collection, db, doc, getDoc, getDocs, setDoc, writeBatch } from "../core/firebase.js";
 import { ICONS } from "../core/icons.js";
 import { S } from "../core/state.js";
-import { $, copyText, esc, fmtDay, isoLocal } from "../core/utils.js";
+import { $, copyText, esc, fmtDay, isoLocal, t12 } from "../core/utils.js";
 import { PERIODS, PLAY_STATUS, answered, critMax, critsOn, dayMax, dayPts, dnNow, dnOf, hm, isoOf, lastClosed, openDay, spanOf, standings, verAt } from "../shared/comp-core.js";
 import { bindFill, fillForm } from "../shared/comp-form.js";
 import {
@@ -161,7 +161,7 @@ async function openComp(id) {
     `<div class="card"><div class="hd"><span class="ic ${p === "live" ? "" : "d"}">${ICONS.trophy}</span><div><h3 data-notr>${esc(c.name)}</h3><span class="mu">${c.st === "draft" ? "لا يراها الأعضاء حتى تنشرها" : phaseTxt(c)}</span></div>${stPill(c)}</div></div>
     ${p === "over" ? '<button class="btn block" id="c-ann" style="margin-bottom:14px">إعلان النتائج</button>' : ""}
     ${act ? `<div class="card">${nav("day", "متابعة التعبئة", "من عبّأ ومن لا، والتقييم والتصحيح")}${nav("table", "النقاط والترتيب", "الترتيب الكامل، للإدارة فقط")}</div>` : ""}
-    <div class="card">${nav("info", "المعلومات والمواعيد", `<span dir="ltr">${dm(c.fd)} – ${dm(c.td)}</span> · <span dir="ltr">${hm(c.o)} – ${hm(c.cl)}</span>`)}
+    <div class="card">${nav("info", "المعلومات والمواعيد", `<span dir="ltr">${dm(c.fd)} – ${dm(c.td)}</span> · <span data-notr>${t12(hm(c.o), hm(c.cl))}</span>`)}
       ${nav("crit", "الأقسام والمعايير", crit.length ? `<span>${crit.length === 1 ? "معيار واحد" : crit.length === 2 ? "معياران" : `${crit.length} ${crit.length <= 10 ? "معايير" : "معياراً"}`}</span> · <span>حتى ${num(dayMax(c, nextDay(c)))} في اليوم</span>` : "لا توجد معايير بعد")}
       ${nav("rank", "عرض الترتيب للأعضاء", c.rk?.on ? "ظاهر" : "مخفي")}
       ${nav("people", "المشاركون والاستثناء", c.join === "opt" ? "انضمام اختياري" : "انضمام تلقائي")}</div>
@@ -375,8 +375,8 @@ function infoPage(c, list = []) {
       const ch = [
         o.name !== c.name && "الاسم",
         (o.fd !== c.fd || o.td !== c.td) && `المدة: ${dm(o.fd)} – ${dm(o.td)}`,
-        (o.o !== c.o || o.cl !== c.cl) && `وقت التعبئة: ${hm(o.o)} – ${hm(o.cl)}`,
-        o.an !== c.an && `وقت الإعلان: ${hm(o.an)}`,
+        (o.o !== c.o || o.cl !== c.cl) && `وقت التعبئة: ${t12(hm(o.o), hm(o.cl), "ar")}`,
+        o.an !== c.an && `وقت الإعلان: ${t12(hm(o.an), "", "ar")}`,
         o.join !== c.join && `الانضمام: ${o.join === "opt" ? "اختياري" : "تلقائي"}`,
       ].filter(Boolean);
       if (!started(c) && (c.vers || []).length === 1) o.vers = [{ ...c.vers[0], from: o.fd }];
@@ -760,7 +760,7 @@ async function dayPage(c, dn) {
   const days = [];
   for (let i = Math.min(c.td, dnNow()); i >= c.fd; i--) days.push(i);
   const phone = n => waPhone(d.members.find(m => m.num === n)?.phone),
-    msg = p => `السلام عليكم${p ? ` ${p.name.split(" ")[0]}` : ""}،\nتذكير بتعبئة «${c.name}» لليوم قبل الساعة ${hm(c.cl)}.\n${location.origin}`;
+    msg = p => `السلام عليكم${p ? ` ${p.name.split(" ")[0]}` : ""}،\nتذكير بتعبئة «${c.name}» لليوم قبل الساعة ${t12(hm(c.cl), "", "ar")}.\n${location.origin}`;
   const root = page(
     "متابعة التعبئة",
     `<div class="card"><label for="dp" style="margin-top:0">اليوم</label><select id="dp">${days.map(i => `<option value="${i}" ${i === dn ? "selected" : ""}>${dayOf(i)}${i === dnNow() ? " (اليوم)" : ""}</option>`).join("")}</select></div>

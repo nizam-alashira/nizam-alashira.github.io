@@ -7,7 +7,7 @@ import { audit, collection, db, deleteDoc, doc, getDocs, setDoc, writeBatch } fr
 import { ICONS } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { S, has, viewYear, yearPick } from "../core/state.js";
-import { $, dayName, dayTile, esc, fmtDay, pad4, toEnDigits, today } from "../core/utils.js";
+import { $, dayName, dayTile, esc, fmtDay, pad4, t12, toEnDigits, today } from "../core/utils.js";
 import { allMembers, meetingsOf, recordsOf } from "../shared/data.js";
 import { evKind, evOver, evPos, evWait, mtName } from "../shared/events.js";
 import { fl, flG, flTitle } from "../shared/foulard.js";
@@ -79,7 +79,7 @@ Object.assign(LEAD, {
       has = !mt.noRsvp;
     $("#main").innerHTML =
       `<div class="card ath"><div class="mt">${dayTile(mt.date)}<div class="grow"><h3 ${mt.title ? "data-notr" : ""}>${esc(mtName(mt))}</h3><span class="muted"><span>${esc(evKind(mt))}</span> · ${esc(fmtDay(mt.date))}</span></div>${mt.extra ? '<span class="rk rk-x">لا يُحتسب</span>' : ""}</div>
-      <div class="sess"><div><span class="muted">البداية</span><b dir="ltr">${esc(start)}</b></div><div><span class="muted">متأخر بعد</span><b dir="ltr">${cut}</b></div><div><span class="muted">النهاية</span><b dir="ltr">${esc(end || "—")}</b></div></div>
+      <div class="sess"><div><span class="muted">البداية</span><b data-notr>${t12(start)}</b></div><div><span class="muted">متأخر بعد</span><b data-notr>${t12(cut)}</b></div><div><span class="muted">النهاية</span><b data-notr>${t12(end) || "—"}</b></div></div>
       ${
         live
           ? `<div class="seg two" id="at-mode" style="margin-top:14px"><button data-md="in" class="on">الوصول</button><button data-md="out">المغادرة</button></div>
@@ -154,11 +154,11 @@ Object.assign(LEAD, {
           ch = [];
         if (COUNTS.has(s) && rc.time)
           ch.push(
-            `<span class="ach ${isLate(s) ? "w" : "g"}"><span>وصل</span> <b dir="ltr">${esc(rc.time)}</b>${isLate(s) && mins(rc.time) > mins(start) ? ` <span>· تأخر ${dur(mins(rc.time) - mins(start))}</span>` : ""}</span>`,
+            `<span class="ach ${isLate(s) ? "w" : "g"}"><span>وصل</span> <b data-notr>${t12(rc.time)}</b>${isLate(s) && mins(rc.time) > mins(start) ? ` <span>· تأخر ${dur(mins(rc.time) - mins(start))}</span>` : ""}</span>`,
           );
         if (rc.leave)
           ch.push(
-            `<span class="ach ${isEarly(s) ? "w" : "g"}"><span>غادر</span> <b dir="ltr">${esc(rc.leave)}</b>${isEarly(s) && end && mins(rc.leave) < mins(end) ? ` <span>· قبل النهاية بـ ${dur(mins(end) - mins(rc.leave))}</span>` : ""}</span>`,
+            `<span class="ach ${isEarly(s) ? "w" : "g"}"><span>غادر</span> <b data-notr>${t12(rc.leave)}</b>${isEarly(s) && end && mins(rc.leave) < mins(end) ? ` <span>· قبل النهاية بـ ${dur(mins(end) - mins(rc.leave))}</span>` : ""}</span>`,
           );
         if (mt.reg) {
           const [t, c] = RG[pos(x).k];
@@ -374,13 +374,13 @@ Object.assign(LEAD, {
           busy = true;
           try {
             if (mode === "in") {
-              if (COUNTS.has(rc.status)) return done(x, `مسجّل مسبقاً${rc.time ? ` <span dir="ltr">${esc(rc.time)}</span>` : ""}`);
+              if (COUNTS.has(rc.status)) return done(x, `مسجّل مسبقاً${rc.time ? ` <span data-notr>${t12(rc.time)}</span>` : ""}`);
               const st = t > cut ? "متأخر" : "حاضر";
               await save(n, { status: st, time: t });
               return big(x, st, t, st === "متأخر");
             }
             if (!COUNTS.has(rc.status)) return last(`<p class="msg err"><b data-notr>${esc(x.name)}</b> · سجّل وصوله أولاً</p>`);
-            if (rc.leave) return done(x, `مغادرته مسجّلة <span dir="ltr">${esc(rc.leave)}</span>`);
+            if (rc.leave) return done(x, `مغادرته مسجّلة <span data-notr>${t12(rc.leave)}</span>`);
             const early = !!end && t < end,
               st = !early ? rc.status : isLate(rc.status) ? LATE_EARLY : "مغادرة مبكرة";
             await save(n, { ...rc, status: st, leave: t });

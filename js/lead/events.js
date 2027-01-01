@@ -7,7 +7,7 @@ import { addDoc, audit, collection, db, deleteDoc, doc, getDocs, setDoc, updateD
 import { ICONS } from "../core/icons.js";
 import { TITLES } from "../core/navigation.js";
 import { MT, MTYPES, OFF, S, activeYear, has, monthKey, typesFor, viewYear, yearPick } from "../core/state.js";
-import { $, dayName, dayTile, esc, fmtDay, fmtMoney, isoLocal, today } from "../core/utils.js";
+import { $, dayName, dayTile, esc, fmtDay, fmtMoney, isoLocal, t12, today } from "../core/utils.js";
 import { allMembers, meetingsOf } from "../shared/data.js";
 import {
   SEATLOG,
@@ -46,7 +46,7 @@ Object.assign(LEAD, {
     const mainOf = m => L.find(d => d.id === monthKey(m, yr)),
       free = T.map((t, i) => i + 1).filter(m => !OFF(T[m - 1]) && !mainOf(m));
     const row =
-      d => `<button class="it rowbtn mtr" data-op="${esc(d.id)}">${dayTile(d.date)}<div class="grow"><b ${d.title ? "data-notr" : ""}>${esc(mtName(d))}</b><small class="muted"><span>${esc(evKind(d))}</span> · <span>${esc(dayName(d.date))}</span>${d.start ? ` · <span dir="ltr">${esc(d.start)}</span>` : ""}</small>
+      d => `<button class="it rowbtn mtr" data-op="${esc(d.id)}">${dayTile(d.date)}<div class="grow"><b ${d.title ? "data-notr" : ""}>${esc(mtName(d))}</b><small class="muted"><span>${esc(evKind(d))}</span> · <span>${esc(dayName(d.date))}</span>${d.start ? ` · <span data-notr>${t12(d.start)}</span>` : ""}</small>
     ${d.extra || d.reg ? `<div class="mtb">${d.reg ? `<span class="badge ${evLeft(d) === 0 ? "wait" : "ok"}">${+d.seats ? `${Math.min(+d.seats, (d.q || []).length)} من ${+d.seats} مقعد` : `${(d.q || []).length} مسجّل`}</span>${evWait(d) ? `<span class="badge wait">احتياط ${evWait(d)}</span>` : ""}` : ""}${d.extra ? '<span class="rk rk-x" style="margin:0">إضافي · لا يُحتسب</span>' : ""}</div>` : ""}</div>${ICONS.chev}</button>`;
     const up = L.filter(d => !evOver(d)),
       past = L.filter(evOver).reverse();
@@ -217,7 +217,7 @@ Object.assign(LEAD, {
             lead: true,
           });
         await b.commit();
-        audit("موعد لقاء", `${id} ${v.date} ${v.start}`);
+        audit("موعد لقاء", `${id} ${v.date} ${t12(v.start, "", "ar")}`);
         toast("تمت الإضافة، وصار الموعد ظاهراً للأعضاء");
         LEAD.eventOpen(id);
       } catch (err) {
@@ -311,9 +311,9 @@ Object.assign(LEAD, {
       stars = v =>
         `<span class="stars sm">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(v) ? "on" : ""}">${ICONS.star}</i>`).join("")}</span>`;
     $("#main").innerHTML =
-      `<div class="card"><div class="mt">${dayTile(mt.date)}<div class="grow"><h3 ${mt.title ? "data-notr" : ""}>${esc(mtName(mt))}</h3><span class="muted"><span>${esc(evKind(mt))}</span> · ${esc(fmtDay(mt.date))}${mt.start ? ` · <span dir="ltr">${esc(mt.start)}${mt.end ? " – " + esc(mt.end) : ""}</span>` : ""}</span></div></div>
+      `<div class="card"><div class="mt">${dayTile(mt.date)}<div class="grow"><h3 ${mt.title ? "data-notr" : ""}>${esc(mtName(mt))}</h3><span class="muted"><span>${esc(evKind(mt))}</span> · ${esc(fmtDay(mt.date))}${mt.start ? ` · <span data-notr>${t12(mt.start, mt.end)}</span>` : ""}</span></div></div>
       <div class="chips" style="margin-top:12px"><span class="rvt">${mt.extra ? "إضافي · لا يُحتسب" : "أساسي · يُحتسب"}</span>${mt.reg ? `<span class="rvt">${+mt.fee ? fmtMoney(mt.fee) : "مجاني"}</span><span class="rvt">${+mt.seats ? `${Math.min(+mt.seats, (mt.q || []).length)} من ${+mt.seats} مقعد` : "بلا حد للمقاعد"}</span>` : ""}</div>
-      ${mt.place ? `<div class="evs"><span class="evi">${ICONS.pin}<span data-notr>${esc(mt.place)}</span></span></div>` : ""}${mt.details ? `<p class="evd" data-notr>${esc(mt.details)}</p>` : ""}${mt.reg ? `<p class="muted" style="margin:10px 0 0">${evRegOpen(mt) ? `التسجيل حتى ${esc(fmtDay(mt.deadline || mt.date))}` : "انتهى التسجيل."}</p>` : ""}
+      ${mt.place ? `<div class="evr" style="margin-top:8px">${ICONS.pin}<span data-notr>${esc(mt.place)}</span></div>` : ""}${mt.details ? `<div class="evr">${ICONS.info}<span class="evd" data-notr>${esc(mt.details)}</span></div>` : ""}${mt.reg ? `<p class="muted" style="margin:10px 0 0">${evRegOpen(mt) ? `التسجيل حتى ${esc(fmtDay(mt.deadline || mt.date))}` : "انتهى التسجيل."}</p>` : ""}
       <div class="row" style="margin-top:14px">${canEdit ? `<button class="btn soft" id="ev-ed">تعديل الموعد</button>` : ""}${!started ? `<a class="btn wasend" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(evShareText(mt))}">${ICONS.wa}مشاركة</a>` : ""}</div></div>
     ${mt.noRsvp ? "" : `<div class="tally" style="margin-bottom:14px">${G.map(([t, l], i) => `<div class="${["t-ok", "t-wa", "t-no", ""][i]}"><b>${l.length}</b><span>${t}</span></div>`).join("")}</div>`}
     ${
@@ -448,7 +448,7 @@ Object.assign(LEAD, {
                 lead: true,
               });
             await b.commit();
-            audit("تعديل موعد", `${id} ${v.date} ${v.start}`);
+            audit("تعديل موعد", `${id} ${v.date} ${t12(v.start, "", "ar")}`);
             toast("تم تعديل الموعد");
             reload();
           },

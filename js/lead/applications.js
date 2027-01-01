@@ -17,7 +17,7 @@ import { ICONS } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { hold } from "../core/page.js";
 import { S, myName } from "../core/state.js";
-import { $, activationKey, dayName, esc, fmtMoney, pad4, statusKey, today } from "../core/utils.js";
+import { $, activationKey, dayName, esc, fmtMoney, pad4, statusKey, t12, today } from "../core/utils.js";
 import { ivMeta } from "../member/interview.js";
 import { allMembers } from "../shared/data.js";
 import { eduOf, eduText } from "../shared/education.js";
@@ -91,7 +91,7 @@ const wa = (phone, text, label) => {
 const hi = a => `السلام عليكم ${(a.name || "").split(" ")[0]}،\nتحية كشفية طيبة\n\n`,
   bye = () => `\n\nمع التحية،\n${myName()}\nعشيرة الجوالة – مجموعة الوفاق الكشفية`;
 const callText = (a, v) =>
-  `${hi(a)}يسعدنا دعوتك إلى مقابلة الانتساب لعشيرة الجوالة:\n\nاليوم: ${dayName(v.date)} ${dmy(v.date)}\nالساعة: ${v.start}\nالمكان: ${v.place}\nالمدة: 25 دقيقة تقريباً\n\nإذا لم يناسبك الموعد فأخبرنا لنحدد غيره. ويمكنك متابعة طلبك من هنا:\n${location.origin}${bye()}`;
+  `${hi(a)}يسعدنا دعوتك إلى مقابلة الانتساب لعشيرة الجوالة:\n\nاليوم: ${dayName(v.date)} ${dmy(v.date)}\nالساعة: ${t12(v.start, "", "ar")}\nالمكان: ${v.place}\nالمدة: 25 دقيقة تقريباً\n\nإذا لم يناسبك الموعد فأخبرنا لنحدد غيره. ويمكنك متابعة طلبك من هنا:\n${location.origin}${bye()}`;
 const WORD = {
   no: a => `${hi(a)}نشكرك على اهتمامك بالانضمام إلى عشيرة الجوالة، وعلى وقتك في المقابلة.\nنعتذر عن قبول طلبك في هذه المرحلة، ويسعدنا أن تتقدم مرة أخرى مستقبلاً.\n\nنتمنى لك التوفيق.${bye()}`,
   wait: a => `${hi(a)}نشكرك على وقتك في المقابلة. وضعنا طلبك على قائمة الانتظار، وسنتواصل معك حين يتوفر مكان.${bye()}`,
@@ -316,7 +316,7 @@ Object.assign(LEAD, {
         return `<div class="between"><h3 data-notr>${esc(a.name)}</h3><span class="badge wait">${st}</span></div>${ivMeta([
           ["apps", `<span>طلب رقم</span> <span>${v.no}</span>`],
           ["cal", `<span>${dayName(v.date)}</span> <span dir="ltr">${esc(dmy(v.date))}</span>`],
-          ["clock", `<span dir="ltr">${esc(v.start)}</span>`],
+          ["clock", `<span data-notr>${t12(v.start)}</span>`],
           ["pin", `<span data-notr>${esc(v.place)}</span>`],
         ])}<p class="muted ivab"><span>اللجنة</span>: <span data-notr>${v.panel.map(x => esc(v.names[x])).join("، ")}</span></p>${(past[a.id] || []).length ? about(a).slice(about(a).indexOf("<button")) : ""}
         <button class="btn block" data-see="${esc(v.id)}">متابعة المقابلة</button><div class="row" style="margin-top:10px"><button class="btn ghost" data-plan>تعديل</button><button class="btn danger" data-no>إغلاق الطلب</button></div>${v.done.length ? "" : wa(a.phone, callText(a, v), "إرسال الموعد للمتقدم")}`;

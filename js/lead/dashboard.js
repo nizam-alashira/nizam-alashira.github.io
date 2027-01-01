@@ -5,7 +5,7 @@ import { ICONS } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { sideBadge } from "../core/sidebar.js";
 import { S, activeYear, has, isStaff, typesFor } from "../core/state.js";
-import { $, dayTile, esc, fmtDay, fmtMoney, pct } from "../core/utils.js";
+import { $, dayTile, esc, fmtDay, fmtMoney, pct, t12 } from "../core/utils.js";
 import { monthRates } from "../shared/charts.js";
 import { activatedCount, allMembers, payDocs } from "../shared/data.js";
 import { meetingNear, mtName, pendingList } from "../shared/events.js";
@@ -127,7 +127,7 @@ export async function viewDash() {
             "الموعد القادم",
             has("attendance") || has("training") || has("finance") ? "lead/meetings" : "home",
             "التفاصيل",
-            `<div class="it nxt">${dayTile(mt.date)}<div class="grow"><b ${mt.title ? "data-notr" : ""}>${esc(mtName(mt))}</b><small class="muted"><span>${esc(fmtDay(mt.date))}</span>${mt.start ? ` · <span dir="ltr">${esc(mt.start)}${mt.end ? " – " + esc(mt.end) : ""}</span>` : ""}</small></div></div>${
+            `<div class="it nxt">${dayTile(mt.date)}<div class="grow"><b ${mt.title ? "data-notr" : ""}>${esc(mtName(mt))}</b><small class="muted"><span>${esc(fmtDay(mt.date))}</span>${mt.start ? ` · <span data-notr>${t12(mt.start, mt.end)}</span>` : ""}</small></div></div>${
               rs && !mt.reg
                 ? `<div class="rs4"><div><b>${n("حاضر")}</b><span>سيحضر</span></div><div><b>${n("متأخر")}</b><span>سيتأخر</span></div><div><b>${n("معتذر")}</b><span>معتذر</span></div><div><b>${act.filter(m => !rs[m.num]).length}</b><span>لم يرد</span></div></div>`
                 : ""
