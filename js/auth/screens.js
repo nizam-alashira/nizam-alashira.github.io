@@ -8,7 +8,7 @@ import { topo } from "../core/icons.js";
 import { goBtn } from "../core/navigation.js";
 import { bindRules, pwOk } from "../core/password.js";
 import { S } from "../core/state.js";
-import { $, activationKey, copyText, dayName, esc, normNid, pad4, statusKey, validNid } from "../core/utils.js";
+import { $, activationKey, copyText, dayName, esc, normNid, pad4, statusKey, t12, validNid } from "../core/utils.js";
 import { calBtn } from "../shared/calendar.js";
 import { numInfo } from "../shared/data.js";
 import { bindEdu, eduHTML, readEdu } from "../shared/education.js";
@@ -369,7 +369,7 @@ export function init() {
         return ($("#m-status").innerHTML = `<div class="msg info trk"><span class="badge wait">${w ? "قائمة الانتظار" : "المقابلة"}</span><ul class="ivtl">${step("d", "وصل الطلب", "راجعه أمين السر")}${
           w
             ? step("d", "المقابلة", "تمّت") + step("n", "قائمة الانتظار", "سنتواصل معك حين يتوفر مكان")
-            : step("n", "المقابلة", `<span>${dayName(d.date)}</span> ${L(d.date.split("-").map(Number).reverse().join("/"))} · ${L(d.start)}<br><span data-notr>${esc(d.place)}</span>`) + step("", "القرار", "سيظهر هنا بعد المقابلة")
+            : step("n", "المقابلة", `<span>${dayName(d.date)}</span> ${L(d.date.split("-").map(Number).reverse().join("/"))} · <span data-notr>${t12(d.start)}</span><br><span data-notr>${esc(d.place)}</span>`) + step("", "القرار", "سيظهر هنا بعد المقابلة")
         }</ul></div>${w ? "" : calBtn({ id: "interview", date: d.date, start: d.start, title: "مقابلة الانتساب", place: d.place })}`);
       }
       if (d.status === "rejected") return msg("#m-status", "نعتذر، لم يُقبل الطلب حالياً. للتفاصيل تواصل مع أمين السر.");
