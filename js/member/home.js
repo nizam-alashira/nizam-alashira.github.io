@@ -13,7 +13,7 @@ import { prevRecs, renderFollow } from "../shared/follow-up.js";
 import { rankingShort } from "../shared/rankings.js";
 import { fl } from "../shared/foulard.js";
 import { cardLine1, cardLine2 } from "../shared/groups.js";
-import { TK_DONE, TK_NOT, tasksOfYear } from "../shared/tasks.js";
+import { TK_DONE, TK_NOT, planOf, tasksOfYear } from "../shared/tasks.js";
 import { renderMeetingCard } from "./event-cards.js";
 import { DAYT, dayHero, dayNeed, dayProg, dayState, dayWatch } from "./meeting-day.js";
 import { renderCompRows } from "./competitions.js";
@@ -28,7 +28,7 @@ export async function viewHome() {
     m = S.member || {};
   const [plan, D] = await Promise.all([nextPlan(), dayState()]);
   if (S.renderToken !== at) return;
-  const pl = D ? (D.mt.title ? { title: D.mt.title, axes: [] } : plan?.date === D.mt.date ? plan : null) : null;
+  const pl = D ? planOf(D.mt, plan) : null;
   clearInterval(DAYT);
   $("#main").innerHTML = D
     ? `${dayHero(D, pl)}<div id="iv-card"></div>${D.k === "in" && D.over ? '<div id="cp-card"></div><div id="rt-card"></div><div id="dy-need"></div><div id="mt-card"></div>' : `${D.k === "in" ? '<div id="cp-card"></div><div id="mt-card"></div><div id="dy-need"></div>' : '<div id="mt-card"></div><div id="cp-card"></div>'}${dayProg(pl)}<div id="rt-card"></div>`}<div id="fu-card"></div><div id="hm-two"></div>`

@@ -20,7 +20,7 @@ import {
   regMember,
   sendReply,
 } from "../shared/events.js";
-import { planAxes } from "../shared/tasks.js";
+import { planAxes, planOf } from "../shared/tasks.js";
 
 // المواعيد القادمة كلها عند العضو، الأقرب أولاً، ولكل موعد رده أو تسجيله وزر تقويمه
 async function eventsUp() {
@@ -89,8 +89,8 @@ async function eventCard(el, mt, { first, day, plan }) {
     };
   let [mine, paid] = await Promise.all([get("rsvp", num), mt.reg && +mt.fee ? get("fees", num) : null]);
   if (!el?.isConnected) return;
-  const pl = !mt.title && !mt.extra && plan && plan.date === mt.date ? plan : null,
-    name = mt.title || pl?.title || "",
+  const pl = planOf(mt, plan),
+    name = pl?.title || "",
     $q = q => el.querySelector(q);
   const draw = edit => {
     const started = evStarted(mt),
