@@ -5,7 +5,7 @@ import { DCACHE, PAGE_CACHE, db, doc, getDoc } from "../core/firebase.js";
 import { LANG } from "../core/i18n.js";
 import { ICONS, topo } from "../core/icons.js";
 import { OFF, S, activeYear } from "../core/state.js";
-import { $, esc, fmtDay, hmMin, nowHM } from "../core/utils.js";
+import { $, esc, fmtDay, hmMin, nowHM, t12 } from "../core/utils.js";
 import { meetingToday, mtOver } from "../shared/events.js";
 import { ymLabel, ymNow } from "../shared/fees.js";
 import { fl } from "../shared/foulard.js";
@@ -50,10 +50,10 @@ export function dayHero(D, pl) {
     ty = D.mt.type || "لقاء",
     who = `<p class="flr dw">${fl(m, 26, "on")}<span>${esc(cardLine1(m))}</span></p>`;
   if (D.k === "soon")
-    return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${esc(ty)} اليوم</span>${card}</div><h2>${esc(fmtDay(D.mt.date))}</h2>${pl?.title ? `<p data-notr>${esc(pl.title)}</p>` : ""}<div class="cd" id="dy-cd">${cdHTML(D.left)}</div><p>الموعد الساعة <span dir="ltr">${esc(D.mt.start)}</span></p><button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`;
+    return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${esc(ty)} اليوم</span>${card}</div><h2>${esc(fmtDay(D.mt.date))}</h2>${pl?.title ? `<p data-notr>${esc(pl.title)}</p>` : ""}<div class="cd" id="dy-cd">${cdHTML(D.left)}</div><p>الموعد الساعة <span data-notr>${t12(D.mt.start)}</span></p><button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`;
   if (D.k === "now")
-    return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${D.left > 0 ? `يبدأ الساعة <span dir="ltr">${esc(D.mt.start)}</span>` : `<i></i><span>${ty === "نشاط" ? "النشاط الآن" : "اللقاء الآن"}</span>`}</span>${card}</div><button class="qrt dq" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button><h2 data-notr>${esc(m.name || S.profile.name)}</h2>${who}<p dir="ltr">#${esc(num)}</p><p>اعرض هذا الرمز على قائد الحضور</p></div>`;
-  return `<div class="hero dayh ok">${topo()}<div class="dtop"><span class="live">${ICONS.check}<span>تم تسجيل حضورك</span></span>${card}</div><h2>${LANG === "en" ? `Thank you for coming, <span data-notr>${esc(first)}</span>` : `شكراً لحضورك يا <span data-notr>${esc(first)}</span>`}</h2>${D.rec.time ? `<p>وصلت الساعة <span dir="ltr">${esc(D.rec.time)}</span></p>` : ""}<button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`;
+    return `<div class="hero dayh">${topo()}<div class="dtop"><span class="live">${D.left > 0 ? `يبدأ الساعة <span data-notr>${t12(D.mt.start)}</span>` : `<i></i><span>${ty === "نشاط" ? "النشاط الآن" : "اللقاء الآن"}</span>`}</span>${card}</div><button class="qrt dq" id="qr-b" aria-label="تكبير رمز الحضور"><img id="qr" alt="رمز QR لبطاقة العضو ${esc(num)}"></button><h2 data-notr>${esc(m.name || S.profile.name)}</h2>${who}<p dir="ltr">#${esc(num)}</p><p>اعرض هذا الرمز على قائد الحضور</p></div>`;
+  return `<div class="hero dayh ok">${topo()}<div class="dtop"><span class="live">${ICONS.check}<span>تم تسجيل حضورك</span></span>${card}</div><h2>${LANG === "en" ? `Thank you for coming, <span data-notr>${esc(first)}</span>` : `شكراً لحضورك يا <span data-notr>${esc(first)}</span>`}</h2>${D.rec.time ? `<p>وصلت الساعة <span data-notr>${t12(D.rec.time)}</span></p>` : ""}<button class="gbtn" id="qr-b">${ICONS.scan}<span>رمز الحضور</span></button></div>`;
 }
 export const dayProg = pl => {
   const a = planAxes(pl);

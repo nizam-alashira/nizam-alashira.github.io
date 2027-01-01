@@ -3,7 +3,7 @@ import { COUNTS, MONTHS } from "../core/constants.js";
 import { LANG } from "../core/i18n.js";
 import { ICONS } from "../core/icons.js";
 import { MT, OFF, S, activeYear, viewYear } from "../core/state.js";
-import { $, esc, fmtMoney, pct } from "../core/utils.js";
+import { $, esc, fmtMoney, pct, t12 } from "../core/utils.js";
 import { alertHTML, computeStats, onceN, timesRow } from "../shared/commitment.js";
 import { renderMyCustody } from "../shared/custody.js";
 import { myPayments, myRecords } from "../shared/data.js";
@@ -67,7 +67,7 @@ export async function viewRecord() {
   ${MONTHS.map((mn, i) => {
     const s = recs[i + 1] || (OFF(types[i]) ? types[i] : "—");
     const tm = COUNTS.has(s) ? tms[i + 1] || {} : {};
-    return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${esc(s.split(" ")[0])}">${esc(s)}</td><td class="muted" dir="ltr" style="text-align:end;white-space:nowrap">${esc(tm.time || "")}${tm.leave ? " → " + esc(tm.leave) : ""}</td></tr>`;
+    return `<tr><td>${mn}</td><td class="muted">${types[i]}</td><td class="st-${esc(s.split(" ")[0])}">${esc(s)}</td><td class="muted tmc" data-notr>${t12(tm.time, tm.leave)}</td></tr>`;
   }).join("")}
   </table></div></details></div>
   ${extra}

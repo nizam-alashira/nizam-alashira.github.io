@@ -5,7 +5,7 @@ import { setDoc } from "../core/firebase.js";
 import { ICONS } from "../core/icons.js";
 import { go, render } from "../core/navigation.js";
 import { S } from "../core/state.js";
-import { $, dayName, esc } from "../core/utils.js";
+import { $, dayName, esc, t12 } from "../core/utils.js";
 import { DAY, annOf, answered, critMax, critsOn, dayMax, dayPts, dnNow, hm, isoOf, lastAnn, lastClosed, openDay, spanOf, verAt, winOf } from "../shared/comp-core.js";
 import { bindFill, fillForm } from "../shared/comp-form.js";
 import { cref, critDesc, dayOf, daysTxt, dm, fillOf, lenOf, myComps, num, phase, phaseTxt, placeTxt, ptsTxt, readRank, saveFill, whenTxt } from "../shared/competitions.js";
@@ -14,7 +14,7 @@ const row = (c, sub, k, btn, act) =>
   `<div class="cr ${k}"><button class="crb" data-open="${esc(c.id)}"><span class="i">${k === "ok" ? ICONS.check : ICONS.trophy}</span><span class="t"><b data-notr>${esc(c.name)}</b><small>${sub}</small></span></button>${
     btn ? `<button class="cgo ${k ? "g" : ""}" data-act="${act}" data-id="${esc(c.id)}">${btn}</button>` : ""
   }</div>`;
-const T = m => `<span dir="ltr">${hm(m)}</span>`;
+const T = m => `<span data-notr>${t12(hm(m))}</span>`;
 // حالة التعبئة الآن. today: يوم له وقت لم يبدأ أو أُغلق
 async function rowOf(c) {
   const now = Date.now();
@@ -124,7 +124,7 @@ async function viewAbout(c, hash) {
       ${c.me === "opt" ? '<button class="btn block" id="cj" style="margin-top:14px">انضم</button><p class="mu ctr">بعد الانضمام لا يمكنك الانسحاب</p>' : c.me === "late" ? '<p class="mu" style="margin:10px 0 0">لم تشارك في هذه المسابقة.</p>' : ""}</div>
     ${r && p !== "done" ? `<div class="card cw">${r}</div>` : ""}
     ${canRank ? `<button class="btn block soft" id="crk" style="margin-bottom:14px"><span class="ii">${ICONS.trophy}</span>${c.done ? "النتائج النهائية" : c.rk?.on ? "الترتيب" : "نقاطي"}</button>` : ""}
-    <div class="card">${ln("المدة", `<span dir="ltr">${dm(c.fd)} – ${dm(c.td)}</span> · ${daysTxt(lenOf(c))}`)}${ln("وقت التعبئة", `<span dir="ltr">${hm(c.o)} – ${hm(c.cl)}</span>`, c.cl <= c.o ? "تُغلق في اليوم التالي" : "")}${
+    <div class="card">${ln("المدة", `<span dir="ltr">${dm(c.fd)} – ${dm(c.td)}</span> · ${daysTxt(lenOf(c))}`)}${ln("وقت التعبئة", `<span data-notr>${t12(hm(c.o), hm(c.cl))}</span>`, c.cl <= c.o ? "تُغلق في اليوم التالي" : "")}${
       c.rk?.on ? ln("إعلان الترتيب", T(c.an), "كل يوم، لليوم السابق") : ""
     }${c.cnt ? ln("المشاركون", c.cnt) : ""}</div>
     ${pointsHTML(c, dn)}

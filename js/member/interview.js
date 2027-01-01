@@ -5,7 +5,7 @@ import { audit, db, doc, updateDoc, writeBatch } from "../core/firebase.js";
 import { ICONS } from "../core/icons.js";
 import { go } from "../core/navigation.js";
 import { S, has } from "../core/state.js";
-import { $, dayName, esc } from "../core/utils.js";
+import { $, dayName, esc, t12 } from "../core/utils.js";
 import { evalPdf, sumPdf } from "../shared/interview-pdf.js";
 import { IV_C, IV_K, IV_N, IV_Q, IV_R, IV_S, avgOf, dayGap, dmy, ivAllIn, ivDecided, myInterviews, n1, sumOf } from "../shared/interviews.js";
 import { exportPdf } from "../shared/pdf.js";
@@ -47,7 +47,7 @@ export async function renderIvCard() {
       return `<div class="card ivc"><div class="between"><h3>لديك مقابلة انتساب</h3><span class="badge ${n === 0 ? "no" : n > 0 ? "wait" : ""}">${n === 0 ? "اليوم" : n === 1 ? "غداً" : esc(dmy(v.date))}</span></div>
       <p class="ivn" data-notr>${esc(v.name)}</p>${ivMeta([
         ["cal", `<span>${dayName(v.date)}</span> ${ltr(dmy(v.date))}`],
-        ["clock", ltr(v.start)],
+        ["clock", `<span data-notr>${t12(v.start)}</span>`],
         ["pin", `<span data-notr>${esc(v.place)}</span>`],
         v.scribe === me() && ["edit", "أنت الكاتب"],
       ])}${need ? `<p class="ivneed">${need}</p>` : ""}<button class="btn block" data-iv="${esc(v.id)}">فتح المقابلة</button></div>`;
@@ -304,7 +304,7 @@ export async function viewInterview(sub) {
     $("#main").innerHTML = `<div class="ivw0"><div class="card"><h3 data-notr>${esc(v.name)}</h3>${ivMeta([
       v.age && ["user", `<span>${v.age}</span> <span>سنة</span>`],
       ["apps", `<span>طلب رقم</span> <span>${v.no}</span>`],
-      ["cal", `${ltr(dmy(v.date))} · ${ltr(v.start)}`],
+      ["cal", `${ltr(dmy(v.date))} · <span data-notr>${t12(v.start)}</span>`],
       ["pin", `<span data-notr>${esc(v.place)}</span>`],
     ])}${v.edu ? `<p class="muted">${esc(v.edu)}</p>` : ""}${v.skills ? `<p class="muted"><span>المهارات</span>: ${esc(v.skills)}</p>` : ""}<div class="seg ivtabs" style="grid-template-columns:repeat(${T.length},1fr)">${T.map(([k, t]) => `<button data-t="${k}">${t}</button>`).join("")}</div></div><div id="iv-b"></div></div>`;
     root = $("#main");

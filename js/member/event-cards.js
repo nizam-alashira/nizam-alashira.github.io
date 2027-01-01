@@ -2,9 +2,10 @@
 import { RSVP } from "../core/constants.js";
 import { editSheet, toast } from "../core/dialogs.js";
 import { collection, db, doc, getDoc, getDocs, limit, orderBy, query, where } from "../core/firebase.js";
+import { LANG } from "../core/i18n.js";
 import { ICONS } from "../core/icons.js";
 import { S } from "../core/state.js";
-import { $, dayName, dayTile, daysTo, esc, fmtDay, fmtMoney, today } from "../core/utils.js";
+import { $, dayName, dayTile, daysTo, esc, fmtDay, fmtMoney, t12, today } from "../core/utils.js";
 import { calBtn } from "../shared/calendar.js";
 import {
   UNREG,
@@ -19,7 +20,7 @@ import {
   regMember,
   sendReply,
 } from "../shared/events.js";
-import { axesHTML } from "../shared/tasks.js";
+import { planAxes } from "../shared/tasks.js";
 
 // المواعيد القادمة كلها عند العضو، الأقرب أولاً، ولكل موعد رده أو تسجيله وزر تقويمه
 async function eventsUp() {
@@ -38,6 +39,18 @@ const calSaved = () => {
   }
 };
 const calStamp = mt => `${mt.date} ${mt.start || ""}`;
+// أجزاء البطاقة: العنوان، ثم المحاور مرقّمة، ثم الموعد والمكان، كل معلومة في سطر
+const NEXT = { نشاط: "النشاط القادم", مؤتمر: "المؤتمر القادم" };
+const evHead = (date, kind, when, title, next = true) =>
+  `<div class="mt">${dayTile(date)}<div class="grow"><div class="muted"><span>${next ? NEXT[kind] || "اللقاء القادم" : esc(kind)}</span> · <span>${esc(when)}</span></div>${title}</div></div>`;
+const evRow = (icon, html, cls = "") => `<div class="evr ${cls}">${ICONS[icon]}${html}</div>`;
+const axesBox = (p, kind) => {
+  const a = planAxes(p),
+    one = a.length === 1;
+  return a.length
+    ? `<div class="evx"><small>${one ? "محور" : "محاور"} ${kind === "نشاط" ? "النشاط" : kind === "مؤتمر" ? "المؤتمر" : "اللقاء"}</small>${a.map((x, i) => `<div class="evr">${one ? ICONS.activities : `<b>${i + 1}</b>`}<span dir="auto" data-notr>${esc(x)}</span></div>`).join("")}</div>`
+    : "";
+};
 export async function renderMeetingCard(plan, D) {
   const box = $("#mt-card");
   if (!box) return;
@@ -50,7 +63,7 @@ export async function renderMeetingCard(plan, D) {
   if (D && !(D.k === "in" && D.over)) l = l.filter(m => m.id !== D.mt.id || (D.k !== "in" && !evStarted(m)));
   if (!l.length) {
     if (plan && !D)
-      box.innerHTML = `<div class="card"><div class="mt">${dayTile(plan.date)}<div class="grow"><span class="muted">اللقاء القادم</span><h3 data-notr>${esc(plan.title)}</h3><span class="muted">${esc(plan.type || "")}</span></div></div>${axesHTML(plan)}<p class="muted" style="margin:10px 0 0">لم يُحدَّد موعد اللقاء بعد.</p></div>`;
+      box.innerHTML = `<div class="card ev">${evHead(plan.date, evKind(plan), dayName(plan.date), `<h3 data-notr>${esc(plan.title)}</h3>`)}${axesBox(plan, evKind(plan))}<div class="evx">${evRow("clock", "<span>الوقت والمكان يُحدَّدان قريباً</span>", "muted")}</div></div>`;
     return;
   }
   const more = l.filter(m => m.id !== D?.mt.id).length > 1 || (D && l.some(m => m.id !== D.mt.id));
@@ -85,22 +98,17 @@ async function eventCard(el, mt, { first, day, plan }) {
       moved = calSaved()[mt.id] && calSaved()[mt.id] !== calStamp(mt),
       P = mt.reg ? evPos(mt, mine) : null,
       left = evLeft(mt);
-    const head =
-      first || day
-        ? `<div class="mt">${dayTile(mt.date)}<div class="grow"><div class="muted"><span>${evKind(mt) === "نشاط" ? "النشاط القادم" : evKind(mt) === "مؤتمر" ? "المؤتمر القادم" : "اللقاء القادم"}</span> · <span>${daysTo(mt.date)}</span></div><h3>${esc(dayName(mt.date))}</h3>${mt.start ? `<span class="muted" dir="ltr">${esc(mt.start)}${mt.end ? " – " + esc(mt.end) : ""}</span>` : ""}</div></div>${name ? `<p style="margin:6px 0 0;font-weight:600" data-notr>${esc(name)}</p>${pl ? axesHTML(pl) : ""}` : `<p class="muted" style="margin:4px 0 0">${esc(evKind(mt))}</p>`}`
-        : `<div class="mtr">${dayTile(mt.date)}<div class="grow"><b ${name ? "data-notr" : ""}>${esc(name || mtName(mt))}</b><small class="muted"><span>${esc(evKind(mt))}</span> · <span>${esc(dayName(mt.date))}</span>${mt.start ? ` · <span dir="ltr">${esc(mt.start)}</span>` : ""} · <span>${daysTo(mt.date)}</span></small></div></div>`;
+    const kind = evKind(mt),
+      head = day
+        ? ""
+        : evHead(mt.date, kind, daysTo(mt.date), `<h3 ${name ? "data-notr" : ""}>${esc(name || mtName(mt))}</h3>`, first) + (pl ? axesBox(pl, kind) : "");
     const info = [
-      mt.place && `<span class="evi">${ICONS.pin}<span data-notr>${esc(mt.place)}</span></span>`,
-      mt.reg && `<span class="evi">${ICONS.fees}<span>${+mt.fee ? fmtMoney(mt.fee) : "مجاني"}</span></span>`,
-      mt.reg &&
-        left != null &&
-        !started &&
-        `<span class="evi">${ICONS.user}<span>${left ? `باقي ${left} من ${+mt.seats} مقعد` : "اكتملت المقاعد"}</span></span>`,
-      mt.reg &&
-        !started &&
-        mt.deadline &&
-        mt.deadline < mt.date &&
-        `<span class="evi">${ICONS.clock}<span>التسجيل حتى ${esc(fmtDay(mt.deadline))}</span></span>`,
+      !day && mt.start && evRow("clock", `<span data-notr>${esc(dayName(mt.date))}${LANG === "en" ? "," : "،"} ${t12(mt.start, mt.end)}</span>`),
+      mt.place && evRow("pin", `<span dir="auto" data-notr>${esc(mt.place)}</span>`),
+      mt.reg && evRow("fees", `<span>${+mt.fee ? fmtMoney(mt.fee) : "مجاني"}</span>`),
+      mt.reg && left != null && !started && evRow("user", `<span>${left ? `باقي ${left} من ${+mt.seats} مقعد` : "اكتملت المقاعد"}</span>`),
+      mt.reg && !started && mt.deadline && mt.deadline < mt.date && evRow("cal", `<span>التسجيل حتى ${esc(fmtDay(mt.deadline))}</span>`),
+      mt.details && evRow("info", `<span class="evd" dir="auto" data-notr>${esc(mt.details)}</span>`),
     ]
       .filter(Boolean)
       .join("");
@@ -128,8 +136,8 @@ async function eventCard(el, mt, { first, day, plan }) {
               .map(([k, t]) => `<button data-v="${k}" class="${st === k ? "on" : ""}">${t}</button>`)
               .join("")}</div>
         <div data-more class="${RSVP[st] && st !== "حاضر" ? "" : "hidden"}"><label>السبب <span class="req">*</span><input data-note maxlength="150" placeholder="مثال: لديّ امتحان حتى الساعة 5" value="${esc(mine?.note || "")}"></label><button class="btn block" data-a="send">إرسال</button></div>`;
-    el.innerHTML = `<div class="card ev ${day ? "dayc" : ""}">${day && RSVP[st] && !edit ? '<h3 style="margin:0 0 8px">حضورك اليوم</h3>' : ""}${head}${info ? `<div class="evs">${info}</div>` : ""}${mt.details ? `<p class="evd" data-notr>${esc(mt.details)}</p>` : ""}
-      ${moved ? `<div class="alert gap" style="margin:12px 0 0"><span class="ii">${ICONS.warn}</span><span>تغيّر الموعد. أضفه من جديد إلى تقويمك.</span></div>` : ""}${act}${!started ? calBtn(mt, pl) : ""}</div>`;
+    el.innerHTML = `<div class="card ev ${day ? "dayc" : ""}">${day && RSVP[st] && !edit ? '<h3 style="margin:0 0 8px">حضورك اليوم</h3>' : ""}${head}${info ? `<div class="evx"><small>${day ? "المكان والتفاصيل" : mt.place ? "الموعد والمكان" : "الموعد"}</small>${info}</div>` : ""}
+      ${moved ? `<div class="alert gap" style="margin:12px 0 0"><span class="ii">${ICONS.warn}</span><span>تغيّر الموعد. أضفه من جديد إلى تقويمك.</span></div>` : ""}<div class="evx evact">${act}</div>${!started ? calBtn(mt, pl) : ""}</div>`;
   };
   let pick = mine?.status;
   const redo = async fn => {
