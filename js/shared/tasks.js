@@ -21,6 +21,8 @@ export const planAxes = p =>
         .split(/\n|،|,/)
         .map(x => x.trim())
         .filter(Boolean);
+// بند الخطة التابع للموعد: اسم الموعد إن كُتب، والمحاور دائماً من الخطة
+export const planOf = (mt, plan) => (!mt.extra && plan?.date === mt.date ? { ...plan, title: mt.title || plan.title } : mt.title ? { title: mt.title, axes: [] } : null);
 export async function tasksOfYear(y) {
   const q = await getDocs(query(collection(db, "tasks"), where("year", "==", y)));
   return q.docs

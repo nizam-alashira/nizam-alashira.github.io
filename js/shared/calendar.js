@@ -11,7 +11,7 @@ function calEvent(mt, pl) {
     z = d => d.toISOString().replace(/[-:]|\.\d+/g, "");
   const ty = mt.type || "لقاء",
     title = mt.title ? `${mt.title} – عشيرة الجوالة` : `${ty} عشيرة الجوالة`,
-    desc = [pl?.title, mt.details, pl && planAxes(pl).length ? "المحاور: " + planAxes(pl).join("، ") : "", location.origin]
+    desc = [pl?.title !== mt.title && pl?.title, mt.details, pl && planAxes(pl).length ? "المحاور: " + planAxes(pl).join("، ") : "", location.origin]
       .filter(Boolean)
       .join("\n");
   const e = t => t.replace(/[\\;,]/g, x => "\\" + x).replace(/\n/g, "\\n");
