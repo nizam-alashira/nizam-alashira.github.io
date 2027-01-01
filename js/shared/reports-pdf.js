@@ -1,5 +1,5 @@
 // كشوفات PDF: الرسوم وسند القبض والصندوق والأعضاء والحضور والتقرير الشهري. قراءة فقط، من البيانات المعروضة في الصفحة
-import { fmtMoney, today } from "../core/utils.js";
+import { fmtMoney, t12, today } from "../core/utils.js";
 import { dmy } from "./interviews.js";
 import { pdfDoc } from "./pdf.js";
 
@@ -184,15 +184,15 @@ export async function attendancePdf(mt, list, scope) {
   d.info([
     ["الموعد", mt.name, 2],
     ["التاريخ", dmy(mt.date)],
-    ["الوقت", [mt.start, mt.end].filter(Boolean).join(" - ")],
+    ["الوقت", t12(mt.start, mt.end, "ar")],
     ["المجموعة", scope, 2],
     ["حضروا", n(s => ["حاضر", "متأخر", "مغادرة مبكرة"].some(k => s.startsWith(k)))],
     ["غابوا", n(s => s.startsWith("غائب"))],
   ]);
   d.gap(5);
   d.table(
-    [{ t: "#", w: 1, c: 1 }, { t: "الاسم", w: 5.2 }, { t: "الرقم", w: 1.9, c: 1 }, { t: "الرهط", w: 3 }, { t: "الحالة", w: 3.4 }, { t: "الوصول", w: 1.8, c: 1 }, { t: "المغادرة", w: 1.9, c: 1 }, { t: "ملاحظة", w: 4, wr: 1 }],
-    list.map((r, i) => [i + 1, { t: r.m.name, b: 1 }, "#" + r.m.num, r.m.raht || r.m.rank || "—", { t: r.st || "لم يُسجَّل", k: !r.st ? "" : r.st === "حاضر" ? "ok" : r.st === "غائب" ? "bad" : "wait" }, r.time || "", r.leave || "", r.note || ""]),
+    [{ t: "#", w: 1, c: 1 }, { t: "الاسم", w: 5.2 }, { t: "الرقم", w: 1.9, c: 1 }, { t: "الرهط", w: 3 }, { t: "الحالة", w: 3.4 }, { t: "الوصول", w: 2.3, c: 1 }, { t: "المغادرة", w: 2.3, c: 1 }, { t: "ملاحظة", w: 3.3, wr: 1 }],
+    list.map((r, i) => [i + 1, { t: r.m.name, b: 1 }, "#" + r.m.num, r.m.raht || r.m.rank || "—", { t: r.st || "لم يُسجَّل", k: !r.st ? "" : r.st === "حاضر" ? "ok" : r.st === "غائب" ? "bad" : "wait" }, t12(r.time, "", "ar"), t12(r.leave, "", "ar"), r.note || ""]),
   );
   d.sign([
     ["", "قائد الحضور والغياب"],

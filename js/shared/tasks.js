@@ -21,12 +21,6 @@ export const planAxes = p =>
         .split(/\n|،|,/)
         .map(x => x.trim())
         .filter(Boolean);
-export const axesHTML = p => {
-  const a = planAxes(p);
-  return a.length
-    ? `<p style="margin:4px 0 0"><b>${a.length > 1 ? "المحاور" : "المحور"}:</b> <span data-notr>${a.map(esc).join(" · ")}</span></p>`
-    : "";
-};
 export async function tasksOfYear(y) {
   const q = await getDocs(query(collection(db, "tasks"), where("year", "==", y)));
   return q.docs

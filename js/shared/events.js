@@ -9,7 +9,7 @@ import {
 import { INACTIVE, MONTHS, RSVP } from "../core/constants.js";
 import { collection, db, doc, getDoc, getDocs, limit, orderBy, query, where, writeBatch } from "../core/firebase.js";
 import { S, activeYear, monthKey } from "../core/state.js";
-import { esc, fmtDay, fmtMoney, nowHM, today } from "../core/utils.js";
+import { esc, fmtDay, fmtMoney, nowHM, t12, today } from "../core/utils.js";
 import { allMembers, meetingsOf, recordsOf } from "./data.js";
 
 export async function meetingNear(dir) {
@@ -85,7 +85,7 @@ export const evErr = v =>
         : "";
 export const okEvMonth = (d, m, yr, T) => d.startsWith(monthKey(m, yr)) || (T[m - 1] === "مؤتمر" && d.startsWith(monthKey(Math.max(1, m - 1), yr)));
 export const evShareText = a =>
-  `*${mtName(a)}*\n${fmtDay(a.date)}${a.start ? ` الساعة ${a.start}` : ""}${a.place ? "\nالمكان: " + a.place : ""}${a.reg ? `\nالرسوم: ${+a.fee ? fmtMoney(a.fee) : "مجاني"}${+a.seats ? `\nالمقاعد: ${a.seats} (باقي ${evLeft(a)})` : ""}\nالتسجيل حتى: ${fmtDay(a.deadline || a.date)}` : ""}${a.details ? "\n\n" + a.details : ""}\n\n${a.reg ? "سجّل" : "أعلن حضورك"} من تطبيق العشيرة ← «بطاقتي»:\n${location.origin}`;
+  `*${mtName(a)}*\n${fmtDay(a.date)}${a.start ? ` الساعة ${t12(a.start, "", "ar")}` : ""}${a.place ? "\nالمكان: " + a.place : ""}${a.reg ? `\nالرسوم: ${+a.fee ? fmtMoney(a.fee) : "مجاني"}${+a.seats ? `\nالمقاعد: ${a.seats} (باقي ${evLeft(a)})` : ""}\nالتسجيل حتى: ${fmtDay(a.deadline || a.date)}` : ""}${a.details ? "\n\n" + a.details : ""}\n\n${a.reg ? "سجّل" : "أعلن حضورك"} من تطبيق العشيرة ← «بطاقتي»:\n${location.origin}`;
 // سجل الردود، ومعه من دخل من الاحتياط: يُستنتج من ترتيب التسجيل والانسحاب
 export function logHTML(L, mt, nm, at, only) {
   const q = [],
